@@ -19,7 +19,7 @@
 
 - [x] 4.1 [scaffold] Add `LabelRepository`, `LabelSaveError`, `LabelNameFieldError`, `LabelNameRules`, `LabelPlacement`, `findNameClash` and `LabelSaveError.mayHaveBeenStored()` with the signatures in design.md §2 and `TODO()` bodies. Verify with `./gradlew :feature:labels:domain:compileAndroidHostTestSources` passing.
 - [x] 4.2 [red] Write C07 as `FindNameClashTest`, C08–C09 as `LabelPlacementTest` and C10 as `MayHaveBeenStoredTest` in `:feature:labels:domain` commonTest.
-- [ ] 4.3 [green] Implement `findNameClash` (via `caseFold`), `LabelPlacement` (via `LabelOrder`) and `mayHaveBeenStored` as design.md §2 describes. Verify with the tests of 4.2 passing.
+- [x] 4.3 [green] Implement `findNameClash` (via `caseFold`), `LabelPlacement` (via `LabelOrder`) and `mayHaveBeenStored` as design.md §2 describes. Verify with the tests of 4.2 passing.
 
 ## 5. Label picker and busy button (`:core:designsystem`)
 

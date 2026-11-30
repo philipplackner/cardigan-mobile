@@ -1,6 +1,7 @@
 package com.plcoding.cardiganapp.feature.labels.domain
 
 import com.plcoding.cardiganapp.core.domain.label.Label
+import com.plcoding.cardiganapp.core.domain.text.caseFold
 import kotlin.uuid.Uuid
 
 /** Limits for label names from cardigan-shared-specs `text-length`. */
@@ -13,4 +14,7 @@ fun findNameClash(
     labels: List<Label>,
     name: String,
     exceptId: Uuid? = null,
-): Label? = TODO()
+): Label? {
+    val folded = caseFold(name)
+    return labels.firstOrNull { it.id != exceptId && caseFold(it.name) == folded }
+}

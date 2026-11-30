@@ -34,4 +34,19 @@ sealed interface LabelNameFieldError {
 }
 
 /** True when a create that failed with this error may have reached the server (D10). */
-fun LabelSaveError.mayHaveBeenStored(): Boolean = TODO()
+fun LabelSaveError.mayHaveBeenStored(): Boolean =
+    when (this) {
+        is LabelSaveError.Network -> error in possiblyStoredErrors
+        is LabelSaveError.InvalidName, LabelSaveError.NotFound -> false
+    }
+
+// SERIALIZATION and UNKNOWN count because an unreadable response may follow a stored write.
+private val possiblyStoredErrors =
+    setOf(
+        DataError.Network.NO_INTERNET,
+        DataError.Network.REQUEST_TIMEOUT,
+        DataError.Network.SERVER_ERROR,
+        DataError.Network.SERVICE_UNAVAILABLE,
+        DataError.Network.SERIALIZATION,
+        DataError.Network.UNKNOWN,
+    )

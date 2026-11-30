@@ -8,11 +8,18 @@ object LabelPlacement {
     fun insert(
         labels: List<Label>,
         label: Label,
-    ): List<Label> = TODO()
+    ): List<Label> {
+        val index = labels.indexOfFirst { LabelOrder.compare(it, label) > 0 }
+        return if (index < 0) {
+            labels + label
+        } else {
+            labels.subList(0, index) + label + labels.subList(index, labels.size)
+        }
+    }
 
     /** Removes the label with [label]'s id, then inserts [label]. */
     fun replace(
         labels: List<Label>,
         label: Label,
-    ): List<Label> = TODO()
+    ): List<Label> = insert(labels.filterNot { it.id == label.id }, label)
 }
