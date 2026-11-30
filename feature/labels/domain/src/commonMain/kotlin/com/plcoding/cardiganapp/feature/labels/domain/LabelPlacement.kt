@@ -3,7 +3,10 @@ package com.plcoding.cardiganapp.feature.labels.domain
 import com.plcoding.cardiganapp.core.domain.label.Label
 import com.plcoding.cardiganapp.core.domain.label.LabelOrder
 
-/** Places one label into a list sorted by [LabelOrder]. */
+/**
+ * Places one label into a list sorted by [LabelOrder]. A label whose case-folded name equals an
+ * existing label's goes directly after that label.
+ */
 object LabelPlacement {
     fun insert(
         labels: List<Label>,
