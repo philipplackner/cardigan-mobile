@@ -38,8 +38,8 @@
 
 - [x] 7.1 [scaffold] Add `LabelsState`, `LabelUi`, `LabelDialog` (with `canSubmit` as `get() = TODO()`), `LabelsAction`, `LabelsViewModel` (state and `onAction` stubbed), the `toPalette()` / `toDomain()` color mappings and `labelsPresentationModule`, as design.md §4 names them. Add the page's string resources and `labels_count` plurals with the copy from proposal.md. Verify with `./gradlew :feature:labels:presentation:compileAndroidHostTestSources` passing.
 - [x] 7.2 [red] Write C14–C41, C59–C63 and C65–C68 as `LabelsViewModelTest` in `:feature:labels:presentation` commonTest, with a `FakeLabelRepository` and a fake `ToastController`.
-- [ ] 7.3 [green] Implement loading, retry, refresh, the load generation counter for background reloads and writes, and the overlap rules (design.md §4, D20, D22). Verify with the load and refresh tests of 7.2 (C14–C22, C59–C61, C66) passing.
-- [ ] 7.4 [green] Implement the editor and delete dialogs: validation with live clash check, normalized payloads, server field errors, unchanged edit, placement, 404 handling, background reload after 409 and after a lost create, create from the load error state (`createdWhileUnloaded`), and the submit guards. Verify with all tests of 7.2 passing.
+- [x] 7.3 [green] Implement loading, retry, refresh, the load generation counter for background reloads and writes, and the overlap rules (design.md §4, D20, D22). Verify with the load and refresh tests of 7.2 (C14–C22, C59–C61, C66) passing.
+- [x] 7.4 [green] Implement the editor and delete dialogs: validation with live clash check, normalized payloads, server field errors, unchanged edit, placement, 404 handling, background reload after 409 and after a lost create, create from the load error state (`createdWhileUnloaded`), and the submit guards. Verify with all tests of 7.2 passing.
 
 ## 8. Labels page UI and navigation (`:feature:labels:presentation`, `:composeApp`)
 

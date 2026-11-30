@@ -34,7 +34,7 @@ sealed interface LabelDialog {
     ) : LabelDialog {
         /** False while [nameError] shows, a save runs or the reload after a lost create runs. */
         val canSubmit: Boolean
-            get() = TODO()
+            get() = nameError == null && !isSaving && !isWaitingForReload
     }
 
     data class Delete(
