@@ -56,7 +56,7 @@
 ## 10. Integration
 
 - [x] 10.1 [plain] Run `openspec validate add-labels-ui --strict` and the full check from `.claude/tdd/project.md` (`./gradlew :androidApp:assembleDebug testAndroidHostTest iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64`). Verify both pass.
-- [x] 10.2 [plain] Run `./gradlew ktlintCheck staticAnalysis` and fix findings in the changed code. Verify both pass.
+- [ ] 10.2 [plain] Run `./gradlew ktlintCheck staticAnalysis` and fix findings in the changed code. Verify both pass.
 
 ## Workflow follow-up
 
