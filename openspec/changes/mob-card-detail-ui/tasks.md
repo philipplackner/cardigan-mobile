@@ -37,11 +37,11 @@
 
 - [x] 7.1 [scaffold] Add `CardDetailState`, `CardContent`, `CardDialog`, `LabelUi`, `LabelPickerState`, `PickerStatus`, `LabelOptionUi`, `CardDetailAction`, `CardDetailEvent` and `CardDetailRoute(cardId)` in full. Add `CardDetailViewModel(cardRepository, labelSource, toastController, clock, timeZone, savedStateHandle)` with `state`/`events` and an `onAction` that is a `TODO()`. Add every string resource from proposal.md "Copy" and the accessibility labels. Verify with the compile command of 6.1.
 - [x] 7.2 [red] Write C12–C18, C21–C24, C26–C28, C30–C32, C34–C44 and C51–C54 from tests.md as `CardDetailViewModelTest`, split into files by topic if that helps (load, form and save, leave and delete, picker, restore), in `:feature:cards:presentation` commonTest.
-- [ ] 7.3 [green] Implement load, retry, NotFound handling and the before-load rules (C12–C15, C52) as design.md "Rules" describes. Verify with those tests of 7.2 passing.
-- [ ] 7.4 [green] Implement the form: `isChanged`, validation visibility, server field errors and their clearing, Save with its result table, and the saving guard (C16–C18, C21–C24, C51). Verify with those tests of 7.2 passing.
-- [ ] 7.5 [green] Implement the close and leave flow, including leave requests while saving, deleting, with the picker or a dialog open, the picker-first close, Manage labels, and delete with its dialog and results (C26–C28, C30–C32, C53). Verify with those tests of 7.2 passing.
-- [ ] 7.6 [green] Implement the picker data: load on every open, the cache, failure without and with a cache, dropping missing labels, toggles, trimmed search (C34–C41). Verify with those tests of 7.2 passing.
-- [ ] 7.7 [green] Implement the draft in `SavedStateHandle` (`draftCardId`, `draftTitle`, `draftDescription`, `draftLabels` as JSON) and restore it over the reloaded card only when `draftCardId` matches (C42–C44, C54). Verify with all tests of 7.2 passing.
+- [x] 7.3 [green] Implement load, retry, NotFound handling and the before-load rules (C12–C15, C52) as design.md "Rules" describes. Verify with those tests of 7.2 passing.
+- [x] 7.4 [green] Implement the form: `isChanged`, validation visibility, server field errors and their clearing, Save with its result table, and the saving guard (C16–C18, C21–C24, C51). Verify with those tests of 7.2 passing.
+- [x] 7.5 [green] Implement the close and leave flow, including leave requests while saving, deleting, with the picker or a dialog open, the picker-first close, Manage labels, and delete with its dialog and results (C26–C28, C30–C32, C53). Verify with those tests of 7.2 passing.
+- [x] 7.6 [green] Implement the picker data: load on every open, the cache, failure without and with a cache, dropping missing labels, toggles, trimmed search (C34–C41). Verify with those tests of 7.2 passing.
+- [x] 7.7 [green] Implement the draft in `SavedStateHandle` (`draftCardId`, `draftTitle`, `draftDescription`, `draftLabels` as JSON) and restore it over the reloaded card only when `draftCardId` matches (C42–C44, C54). Verify with all tests of 7.2 passing.
 
 ## 8. Card detail UI (`:feature:cards:presentation`)
 
