@@ -133,7 +133,12 @@ fun validateName(
 fun validateMultiLineText(
     normalized: String,
     max: Int,
-): MultiLineTextError? = TODO()
+): MultiLineTextError? =
+    when {
+        hasInvalidCharacter(normalized, multiLine = true) -> MultiLineTextError.InvalidCharacter
+        codePointLength(normalized) > max -> MultiLineTextError.TooLong(max)
+        else -> null
+    }
 
 // Kotlin's isWhitespace() differs from the Unicode White_Space property that the shared spec names.
 private fun isUnicodeWhiteSpace(char: Char): Boolean =
