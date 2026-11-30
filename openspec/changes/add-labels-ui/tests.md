@@ -8,10 +8,10 @@ Scope: the `Workflow` line in decisions.md is "Test-first" for the whole change,
 
 Common setup, used by the tests below unless a test says otherwise:
 
-- **Labels page UI (`LabelsRootUiTest`, `:feature:labels:presentation` commonTest).** `LabelsRoot` with a real `LabelsViewModel`, a `FakeLabelRepository` and a recording `FakeToastController` (both new in the module's test code, modeled on `feature/transfer/presentation/.../fakes/FakeToastController.kt`). Inside `AppTheme(darkTheme = false, windowClass = …)` in a `Box(Modifier.requiredSize(…))`: Phone 390×844, Tablet 834×1112, Desktop 1440×900, as in `BoardListUiTest`. `FakeLabelRepository` returns queued results per call, counts calls per method, records arguments, and can hold a call open with a gate (`CompletableDeferred`) so the "while running" states can be observed. Toasts are checked by resolving the recorded `ToastMessage` text with `UiText.asStringAsync()` and comparing with the English copy. Texts are matched literally against the copy in proposal.md "Copy" (decisions.md D20). `LabelsRoot(onBack, viewModel)` is built as in design.md §4 (D20), passing the ViewModel like `BoardRootUiTest` does.
-- **ViewModel unit tests (`LabelsViewModelTest`).** Same fakes, `Dispatchers.setMain(StandardTestDispatcher())` (or `UnconfinedTestDispatcher` where no intermediate state is checked), `runTest`, Turbine or `state.value`. `UiText` values are resolved with `asStringAsync()` and compared with the English copy.
+- **Labels page UI (`LabelsRootUiTest` for the acceptance tests, `LabelsRootStatesUiTest` for C42–C48, `:feature:labels:presentation` commonTest).** `LabelsRoot` with a real `LabelsViewModel`, a `FakeLabelRepository` and a recording `FakeToastController` (both new in the module's test code, modeled on `feature/transfer/presentation/.../fakes/FakeToastController.kt`). Inside `AppTheme(darkTheme = false, windowClass = …)` in a `Box(Modifier.requiredSize(…))`: Phone 390×844, Tablet 834×1112, Desktop 1440×900, as in `BoardListUiTest`. `FakeLabelRepository` returns queued results per call, counts calls per method, records arguments, and can hold a call open with a gate (`CompletableDeferred`) so the "while running" states can be observed. Toasts are checked by resolving the recorded `ToastMessage` text with `UiText.asStringAsync()` and comparing with the English copy. Texts are matched literally against the copy in proposal.md "Copy" (decisions.md D20). The "Refreshing" indicator may expose that copy as text or as a content description; tests accept either. `LabelsRoot(onBack, viewModel)` is built as in design.md §4 (D20), passing the ViewModel like `BoardRootUiTest` does.
+- **ViewModel unit tests (`LabelsViewModelTest`).** Same fakes, `Dispatchers.setMain(StandardTestDispatcher())` (or `UnconfinedTestDispatcher` where no intermediate state is checked), `runTest`, Turbine or `state.value`. `UiText` values are resolved by resource id against the English copy, not with `asStringAsync()`.
 - **Labels used in many tests.** `api` (Blue), `bug` (Red), `frontend` (Green), each with a fixed `Uuid`. "Server order" means the order of cardigan-shared-specs `api-conventions` "Label list order", which is what the real repository returns.
-- **Picker UI (`LabelPickerUiTest`, `:core:designsystem` commonTest).** `LabelPickerContent` inside a small stateful test host that holds `options`, `selectedIds`, `query` and `loadState` in `mutableStateOf`, records every callback, and changes its state only when the test tells it to. The picker has no Root or ViewModel, so this host is its public interface (design.md §5). The host places the content in a plain `Box`; the bottom sheet and popover belong to card detail (design.md §5, review D1).
+- **Picker UI (`LabelPickerUiTest` for the acceptance tests, `LabelPickerContentUiTest` for C50 and C53–C58, `:core:designsystem` commonTest).** `LabelPickerContent` inside a small stateful test host that holds `options`, `selectedIds`, `query` and `loadState` in `mutableStateOf`, records every callback, and changes its state only when the test tells it to. The picker has no Root or ViewModel, so this host is its public interface (design.md §5). The host places the content in a plain `Box`; the bottom sheet and popover belong to card detail (design.md §5, review D1).
 - **App flows (`:composeApp` commonTest).** Koin with `appModules()` plus test overrides, as in `AppFlowsUiTest`: `FakeRemoteBoardDataSource`, `FakeLabelRepository` (bound as `LabelRepository`), `RecordingToastController`.
 
 ## Coverage
@@ -610,7 +610,7 @@ Common setup, used by the tests below unless a test says otherwise:
 - Level: UI, `LabelsRootUiTest`
 - Arrange: first `labels()` returns `[api]`; `createLabel` returns `InvalidName(AlreadyUsed)`; the second `labels()` (background reload) and the third (refresh) are each held by their own gate.
 - Act: New label, type `deploy`, tap "Create label"; tap "Cancel"; while the background reload is held, swipe down on `labels_list`.
-- Expect: `labels()` was called three times; the indicator with content description "Refreshing" shows while the third call is held.
+- Expect: `labels()` was called three times; the indicator reading "Refreshing" (as text or content description) shows while the third call is held.
 - Must fail when: the background reload shares the refresh's "load running" guard, so the pull is ignored.
 
 ### A64: A server name error disappears when the name changes
@@ -938,8 +938,8 @@ Common setup, used by the tests below unless a test says otherwise:
 - Technique: state transition (submit while loading / after failure)
 - Arrange: `labels()` gated forever, or failing; `createLabel` returns `bug`.
 - Act: `NewLabelClick`, `NameChange("bug")`, `SubmitClick`.
-- Expect: `createLabel` called once with `bug`; dialog closes; `labels == [bug]` and `loadFailed == false`.
-- Must fail when: submit is blocked until the list is loaded (no request while the first load runs), or a create in the error state leaves `loadFailed` true so the error stays over the new label.
+- Expect: `createLabel` called once with `bug`; dialog closes; `labels` stays null and `createdWhileUnloaded == [bug]` (design.md §4 "Create from the load error state", C68).
+- Must fail when: submit is blocked until the list is loaded (no request while the first load runs), or the created label alone becomes the loaded list.
 
 ### C27: Editing excludes the label itself but not the others
 - Source: specs/labels/spec.md > Duplicate name check ("The label being edited SHALL NOT count as a clash")
@@ -1099,7 +1099,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C42: The count is hidden while loading and in the error state; Desktop shows it
 - Source: specs/labels/spec.md > Label count
-- Level: UI, `LabelsRootUiTest`, parameterized
+- Level: UI, `LabelsRootStatesUiTest`, parameterized
 - Unit under test: `LabelsRoot` header
 - Technique: decision table (window class × load state), boundary (2 = first plural)
 - Arrange / Expect:
@@ -1110,7 +1110,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C43: "New label" works during the first load
 - Source: specs/labels/spec.md > Loading state ("The 'New label' button SHALL stay available")
-- Level: UI, `LabelsRootUiTest`, parameterized {Phone (+ icon), Tablet (button)}
+- Level: UI, `LabelsRootStatesUiTest`, parameterized {Phone (+ icon), Tablet (button)}
 - Unit under test: `LabelsRoot`
 - Technique: state transition (action while loading)
 - Arrange: `labels()` gated.
@@ -1120,7 +1120,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C44: The empty state's "New label" opens the dialog
 - Source: specs/labels/spec.md > Empty state ("a 'New label' button that opens the New label dialog")
-- Level: UI, `LabelsRootUiTest`
+- Level: UI, `LabelsRootStatesUiTest`
 - Unit under test: `LabelsRoot` empty state
 - Technique: equivalence class
 - Arrange: Phone, `[]`.
@@ -1130,7 +1130,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C45: Edit on phone uses the same dialog as New label
 - Source: specs/labels/spec.md > Edit label dialog ("On phones it SHALL use the New label dialog's phone layout"); design.md §4
-- Level: UI, `LabelsRootUiTest`
+- Level: UI, `LabelsRootStatesUiTest`
 - Unit under test: `LabelsRoot` editor on Phone
 - Technique: equivalence class
 - Arrange: Phone, `[bug]`.
@@ -1140,7 +1140,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C46: While saving, fields, swatches and Cancel are disabled
 - Source: specs/labels/spec.md > Dialogs while saving
-- Level: UI, `LabelsRootUiTest`, parameterized {create, delete} (A66 covers the delete button's progress)
+- Level: UI, `LabelsRootStatesUiTest`, parameterized {create, delete} (A66 covers the delete button's progress)
 - Unit under test: `LabelsRoot` dialogs while a write is gated
 - Technique: state transition
 - Arrange: `[bug]`; the write gated.
@@ -1150,7 +1150,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C47: Accessibility labels and 48 dp touch targets
 - Source: specs/labels/spec.md > Accessibility labels; decisions.md D19
-- Level: UI, `LabelsRootUiTest`
+- Level: UI, `LabelsRootStatesUiTest`
 - Unit under test: `LabelsRoot`
 - Technique: equivalence class per control
 - Arrange: Phone with `[bug]`; then the New label dialog.
@@ -1160,17 +1160,17 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C48: The refresh indicator shows while refreshing and there is no refresh button
 - Source: specs/labels/spec.md > Pull to refresh ("The app SHALL NOT show a refresh button… the indicator with 'Refreshing' SHALL show"); decisions.md D6, D20
-- Level: UI, `LabelsRootUiTest`
+- Level: UI, `LabelsRootStatesUiTest`
 - Unit under test: `LabelsRoot` in `RefreshBox`
 - Technique: state transition
 - Arrange: `[bug]`; the refresh call gated.
 - Act: swipe down on `labels_list`.
-- Expect: while gated, the indicator with content description "Refreshing" exists (proposal.md "Copy", D20); after release it's gone. At no point is there a node with content description or text "Refresh".
+- Expect: while gated, the indicator reading "Refreshing" (as text or content description) exists (proposal.md "Copy", D20); after release it's gone. At no point is there a node with content description or text "Refresh".
 - Must fail when: `isRefreshing` isn't passed to `RefreshBox`, so no indicator shows.
 
 ### C49: Labels navigation is single top and Back returns
 - Source: specs/labels/spec.md > Labels page entry ("a Back button that returns to the previous screen"); design.md §4 (`navigateToLabels`, `launchSingleTop`)
-- Level: UI, `:composeApp` app flow
+- Level: UI, `:composeApp` app flow (`LabelsNavigationUiTest`)
 - Unit under test: `navigateToLabels`, `labelsDestination(onBack)`
 - Technique: state transition (open twice, back)
 - Arrange: as A02 (Tablet) for the single-top part; as A01 (Phone) for Back.
@@ -1180,7 +1180,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C50: `LabelPickerContent` state table beyond the spec scenarios
 - Source: design.md §5 ("What shows": `Idle` with null options → error; `options` empty → empty state; a cached list ignores `Loading` and `Failed`)
-- Level: UI, `LabelPickerUiTest`, parameterized
+- Level: UI, `LabelPickerContentUiTest`, parameterized
 - Unit under test: `LabelPickerContent`
 - Technique: decision table (`options` null / empty / non-empty × `loadState`)
 - Arrange / Expect:
@@ -1211,7 +1211,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C53: Retry is reported
 - Source: specs/label-picker/spec.md > Error state ("a 'Try again' button that is reported to the host")
-- Level: UI, `LabelPickerUiTest`
+- Level: UI, `LabelPickerContentUiTest`
 - Unit under test: `LabelPickerContent` error state
 - Technique: equivalence class
 - Arrange: `options = null`, `Failed`.
@@ -1221,7 +1221,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C54: Tapping anywhere on a row toggles it
 - Source: specs/label-picker/spec.md > Label rows ("Tapping anywhere on a row SHALL report a toggle")
-- Level: UI, `LabelPickerUiTest`, parameterized over tap points {the name text, the left edge of the row (checkbox), the right edge of the row}
+- Level: UI, `LabelPickerContentUiTest`, parameterized over tap points {the name text, the left edge of the row (checkbox), the right edge of the row}
 - Unit under test: `LabelPickerContent` rows
 - Technique: equivalence class (tap positions)
 - Arrange: options `[api]`, `selectedIds = {}`.
@@ -1231,7 +1231,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C55: "Go to Labels" and the popover's "Manage labels" report the right callback
 - Source: specs/label-picker/spec.md > Links to the Labels page; design.md §5 (`onManageLabels`, `onGoToLabels`)
-- Level: UI, `LabelPickerUiTest`
+- Level: UI, `LabelPickerContentUiTest`
 - Unit under test: `LabelPickerContent` links
 - Technique: decision table (link × window class)
 - Arrange / Act / Expect:
@@ -1241,7 +1241,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C56: "Done" only reports a close
 - Source: specs/label-picker/spec.md > Toggles apply at once ("'Done' SHALL only report that the picker closes"); design.md §5
-- Level: UI, `LabelPickerUiTest`
+- Level: UI, `LabelPickerContentUiTest`
 - Unit under test: `LabelPickerContent` "Done" (swipe, outside tap and back belong to the host's container)
 - Technique: equivalence class per close path
 - Arrange: options `[api]`, `selectedIds = {api.id}`.
@@ -1251,7 +1251,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C57: The picker shows only the host's query, never its own
 - Source: specs/label-picker/spec.md > Picker shows the host's state ("SHALL show only what its host passes in… the search text"; "Every… search change… SHALL be reported")
-- Level: UI, `LabelPickerUiTest`
+- Level: UI, `LabelPickerContentUiTest`
 - Unit under test: `LabelPickerContent` search field
 - Technique: state transition (typing without host update)
 - Arrange: options `[api, bug]`, `query = ""`; the host does not apply `onQueryChange`.
@@ -1261,7 +1261,7 @@ Common setup, used by the tests below unless a test says otherwise:
 
 ### C58: Picker accessibility: search label and 48 dp targets
 - Source: specs/label-picker/spec.md > Picker accessibility; decisions.md D19, D20; design.md §5
-- Level: UI, `LabelPickerUiTest`
+- Level: UI, `LabelPickerContentUiTest`
 - Unit under test: `LabelPickerContent`
 - Technique: equivalence class per control
 - Arrange: Phone with options `[api]`; Phone with `[]`; Tablet with `[api]`; `null` + `Failed`.

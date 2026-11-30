@@ -23,4 +23,16 @@
     <string name="label_color_brown">Brown</string>
     <string name="label_color_olive">Olive</string>
     <string name="label_color_slate">Slate</string>
+    <string name="label_picker_title">Labels</string>
+    <string name="label_picker_manage">Manage labels</string>
+    <string name="label_picker_search">Find a label</string>
+    <string name="label_picker_done">Done</string>
+    <string name="label_picker_footer">Labels are shared across boards</string>
+    <string name="label_picker_load_failed">Couldn't load your labels</string>
+    <string name="label_picker_load_failed_body">Check your connection and try again.</string>
+    <string name="label_picker_retry">Try again</string>
+    <string name="label_picker_no_match">No labels match “%1$s”.</string>
+    <string name="label_picker_empty_title">You don’t have any labels yet</string>
+    <string name="label_picker_empty_body">Create labels on the Labels page, then come back to add them to this card.</string>
+    <string name="label_picker_go_to_labels">Go to Labels</string>
 </resources>

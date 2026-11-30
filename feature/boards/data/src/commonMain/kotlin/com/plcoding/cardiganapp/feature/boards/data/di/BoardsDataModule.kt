@@ -1,12 +1,10 @@
 package com.plcoding.cardiganapp.feature.boards.data.di
 
-import com.plcoding.cardiganapp.core.domain.label.LabelSource
 import com.plcoding.cardiganapp.core.domain.session.SessionScopedStore
 import com.plcoding.cardiganapp.feature.boards.data.InMemoryBoardRepository
 import com.plcoding.cardiganapp.feature.boards.data.NotConnectedRemoteBoardDataSource
 import com.plcoding.cardiganapp.feature.boards.data.detail.NotConnectedBoardDetailRepository
 import com.plcoding.cardiganapp.feature.boards.data.detail.NotConnectedCardCreateRepository
-import com.plcoding.cardiganapp.feature.boards.data.detail.NotConnectedLabelSource
 import com.plcoding.cardiganapp.feature.boards.domain.BoardRepository
 import com.plcoding.cardiganapp.feature.boards.domain.RemoteBoardDataSource
 import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardDetailRepository
@@ -27,6 +25,4 @@ val boardsDataModule =
         single<BoardDetailRepository> { NotConnectedBoardDetailRepository() }
         // TODO(mob-cards-connect): bind the Ktor card repository.
         single<CardCreateRepository> { NotConnectedCardCreateRepository() }
-        // TODO(labels): bind the labels feature's LabelSource once mob-labels-ui lands.
-        single<LabelSource> { NotConnectedLabelSource() }
     }

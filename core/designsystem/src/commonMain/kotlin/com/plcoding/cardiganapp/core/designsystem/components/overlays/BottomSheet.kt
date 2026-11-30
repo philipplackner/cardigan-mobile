@@ -128,9 +128,26 @@ private fun SheetContent(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+/** The sheet's look drawn in place, without the modal window, for previews of sheet content. */
+@Composable
+internal fun BottomSheetPreviewSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = sheetShape()
+    Column(
+        modifier =
+            modifier
+                .topBorder(shape)
+                .background(AppTheme.colors.background.surface, shape),
+    ) {
+        SheetHandle()
+        SheetContent(content = content)
+    }
+}
+
 @Composable
 private fun BottomSheetSample() {
-    val shape = sheetShape()
     Column(
         modifier =
             Modifier
@@ -138,18 +155,10 @@ private fun BottomSheetSample() {
                 .padding(top = AppTheme.space.s32)
                 .width(390.dp),
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .topBorder(shape)
-                    .background(AppTheme.colors.background.surface, shape),
-        ) {
-            SheetHandle()
-            SheetContent {
-                listOf("bug", "feature", "docs").forEachIndexed { index, name ->
-                    Option(checked = index == 0, onCheckedChange = {}) {
-                        Label(name = name, color = LabelColor.entries[index])
-                    }
+        BottomSheetPreviewSurface {
+            listOf("bug", "feature", "docs").forEachIndexed { index, name ->
+                Option(checked = index == 0, onCheckedChange = {}) {
+                    Label(name = name, color = LabelColor.entries[index])
                 }
             }
         }

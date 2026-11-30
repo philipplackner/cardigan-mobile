@@ -20,6 +20,7 @@ import com.plcoding.cardiganapp.di.AppBuildInfo
 import com.plcoding.cardiganapp.feature.auth.data.fixture.InMemorySessionManager
 import com.plcoding.cardiganapp.feature.boards.domain.BoardRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.navigateToBoard
+import com.plcoding.cardiganapp.feature.labels.presentation.navigation.navigateToLabels
 import com.plcoding.cardiganapp.navigation.AppNavHost
 import com.plcoding.cardiganapp.session.AppViewModel
 import com.plcoding.cardiganapp.session.DebugSessionOverlay
@@ -62,8 +63,7 @@ fun App(
                     String,
                     String,
                 ) -> Unit = { id, name, key -> navController.navigateToBoard(id, name, key) }
-                // TODO(labels): navigate to the labels page once mob-labels-ui lands.
-                val onLabelsClick = {}
+                val onLabelsClick: () -> Unit = navController::navigateToLabels
                 SessionGate(session = session, navController = navController) { startDestination ->
                     // Kept in one movable slot, so the NavHost survives the shell appearing at sign-in.
                     val host =

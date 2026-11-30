@@ -1,5 +1,6 @@
 package com.plcoding.cardiganapp.core.domain.label
 
+import com.plcoding.cardiganapp.core.domain.text.caseFold
 import com.plcoding.cardiganapp.core.domain.util.DataError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import kotlin.uuid.Uuid
@@ -42,10 +43,9 @@ fun interface LabelSource {
 
 /**
  * Label order on a card (cardigan-shared-specs `domain-card`): by the Unicode code points of the
- * case-folded name. Common Kotlin has no full Unicode case folding, so this uses the
- * locale-independent [lowercase]. Ties keep their original order.
+ * case-folded name ([caseFold]). Ties keep their original order.
  */
-val LabelOrder: Comparator<Label> = Comparator { a, b -> compareByCodePoints(a.name.lowercase(), b.name.lowercase()) }
+val LabelOrder: Comparator<Label> = Comparator { a, b -> compareByCodePoints(caseFold(a.name), caseFold(b.name)) }
 
 fun List<Label>.sortedForCard(): List<Label> = sortedWith(LabelOrder)
 

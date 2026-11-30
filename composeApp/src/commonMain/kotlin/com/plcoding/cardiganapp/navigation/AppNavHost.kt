@@ -16,6 +16,7 @@ import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardList
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.boardViewDestination
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.boardsGraph
 import com.plcoding.cardiganapp.feature.boards.presentation.util.boardsReloadFailedToast
+import com.plcoding.cardiganapp.feature.labels.presentation.navigation.labelsDestination
 import com.plcoding.cardiganapp.feature.transfer.presentation.navigation.ExportBoardRoute
 import com.plcoding.cardiganapp.feature.transfer.presentation.navigation.ImportBoardRoute
 import com.plcoding.cardiganapp.feature.transfer.presentation.navigation.transferGraph
@@ -77,6 +78,7 @@ fun AppNavHost(
             },
             onBoardDeleted = { navController.popBackStack(BoardListRoute, inclusive = false) },
         )
+        labelsDestination(onBack = { navController.popBackStack() })
         transferGraph(
             onImported = { reloadBoards() },
             onBoardListChanged = reloadBoards,

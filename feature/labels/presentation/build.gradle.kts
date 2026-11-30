@@ -12,5 +12,8 @@ kotlin {
             implementation(projects.feature.labels.domain)
             implementation(projects.core.domain)
         }
+        commonTest.dependencies {
+            implementation(libs.compose.uiTest)
+        }
     }
 }

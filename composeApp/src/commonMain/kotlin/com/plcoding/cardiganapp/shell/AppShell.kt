@@ -35,6 +35,7 @@ import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardList
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardRoute
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.navigateToNewBoard
 import com.plcoding.cardiganapp.feature.boards.presentation.sidebar.BoardsSidebarSection
+import com.plcoding.cardiganapp.feature.labels.presentation.navigation.LabelsRoute
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -62,6 +63,7 @@ fun AppShell(
         navController.previousNonDialogDestinationIsBoardList(
             backStackEntry?.destination?.hasRoute<BoardListRoute>() == true,
         )
+    val onLabels = backStackEntry?.let { navController.currentScreenIsLabels() } == true
     val startInset = WindowInsets.safeDrawing.only(WindowInsetsSides.Start)
     val sidebarWidth =
         if (windowClass ==
@@ -93,6 +95,7 @@ fun AppShell(
                 NavItem(
                     label = stringResource(Res.string.shell_labels),
                     icon = CardiganIcons.Label,
+                    state = if (onLabels) NavItemState.Selected else NavItemState.Default,
                     onClick = onLabelsClick,
                 )
             },
@@ -132,4 +135,14 @@ private fun NavHostController.previousNonDialogDestinationIsBoardList(currentIsB
                 it.destination.navigatorName != "navigation"
         }
     return screen?.destination?.hasRoute<BoardListRoute>() == true
+}
+
+/** True when the Labels page is the screen under any open dialog. */
+private fun NavHostController.currentScreenIsLabels(): Boolean {
+    val screen =
+        currentBackStack.value.lastOrNull {
+            it.destination.navigatorName != "dialog" &&
+                it.destination.navigatorName != "navigation"
+        }
+    return screen?.destination?.hasRoute<LabelsRoute>() == true
 }

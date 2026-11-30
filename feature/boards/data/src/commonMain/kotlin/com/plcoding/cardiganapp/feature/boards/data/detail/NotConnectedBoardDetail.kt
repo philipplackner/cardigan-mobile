@@ -3,9 +3,6 @@ package com.plcoding.cardiganapp.feature.boards.data.detail
 import com.plcoding.cardiganapp.core.domain.board.BoardContent
 import com.plcoding.cardiganapp.core.domain.board.Card
 import com.plcoding.cardiganapp.core.domain.board.Column
-import com.plcoding.cardiganapp.core.domain.label.Label
-import com.plcoding.cardiganapp.core.domain.label.LabelSource
-import com.plcoding.cardiganapp.core.domain.util.DataError
 import com.plcoding.cardiganapp.core.domain.util.EmptyResult
 import com.plcoding.cardiganapp.core.domain.util.Result
 import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardDetailRepository
@@ -53,9 +50,4 @@ class NotConnectedCardCreateRepository : CardCreateRepository {
         columnId: Uuid,
         title: String,
     ): Result<Card, CardCreateError> = Result.Error(CardCreateError.Failed)
-}
-
-/** Stands in for the user's labels until the labels feature implements [LabelSource]. Every call fails. */
-class NotConnectedLabelSource : LabelSource {
-    override suspend fun labels(): Result<List<Label>, DataError> = Result.Error(DataError.Network.UNKNOWN)
 }

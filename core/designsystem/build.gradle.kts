@@ -5,3 +5,14 @@ plugins {
     alias(libs.plugins.convention.detekt)
     alias(libs.plugins.convention.ktlint)
 }
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.core.domain)
+        }
+        commonTest.dependencies {
+            implementation(libs.compose.uiTest)
+        }
+    }
+}

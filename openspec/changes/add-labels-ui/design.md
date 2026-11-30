@@ -75,7 +75,7 @@ object LabelNameRules {
     const val MAX_LENGTH = 30
 }
 
-/** Places one label into a list sorted by [LabelOrder]. */
+/** Places one label into a list sorted by [LabelOrder]. A label whose case-folded name equals an existing label's goes directly after that label. */
 object LabelPlacement {
     fun insert(labels: List<Label>, label: Label): List<Label>
     /** Removes the label with [label]'s id, then inserts [label]. */
@@ -189,7 +189,7 @@ fun NavController.navigateToLabels() // launchSingleTop
 
 `App.kt` sets `onLabelsClick = navController::navigateToLabels`. `AppShell` gives the Labels `NavItem` `NavItemState.Selected` while `LabelsRoute` is the current non-dialog destination, and "All boards" is no longer selected there. Card detail's "Manage labels" / "Go to Labels" are wired to the same function by mobile-card.
 
-Layout: `LocalWindowClass` picks the phone app bar (Back, title, + with "New label") or the header (title, count via plurals `labels_count`, "New label" button). Both put the list, empty and error states inside `RefreshBox`. Dialogs use `CardiganDialog` with `Swatch` in a grid and `LabelChip` + `Label` for the preview; Edit on phone uses the same composable as New label.
+Layout: `LocalWindowClass` picks the phone app bar (Back, title, + with "New label") or the header (title, count via plurals `labels_count`, "New label" button). Both put the list, empty and error states inside `RefreshBox`. Dialogs use `CardiganDialog` with `Swatch` in a grid and `LabelChip` + `Label` for the preview; Edit on phone uses the same composable as New label. Loading on Phone uses the same skeleton rows as "Loading · Desktop 1440" inside the phone layout (app bar with Back and +, rows full width) (D27).
 
 Test tags (`LabelsTestTags`): `labels_skeleton`, `labels_list`, `labels_row_<id>`, `labels_editor_dialog`, `labels_delete_dialog`, `labels_swatch_<Name>` with the design-system `LabelColor` entry name as in code, e.g. `labels_swatch_Red` (D20).
 
@@ -237,6 +237,7 @@ object LabelPickerTestTags {
 ```
 
 - What shows: `options == null` → skeleton when `loadState == Loading`, error when `Failed` (also for `Idle`, which a host should not pass without options); `options` empty → empty state; otherwise the search field and either the filtered rows or the no-match line. A cached list ignores `Loading` and `Failed` (D13, Q18).
+- States without a Figma frame (D23–D26): loading shows the design-system `Skeleton` shaped like `Option` rows in place of the list, with title, search, "Manage labels" and footer as in the loaded frames; the error state reuses the board list's load-error layout (title, body text, "Try again" button) where the rows go, with search and footer kept; the no-match line uses the body text style of the phone empty-state frame 40:13463 where the rows would be; the empty state in the wide layout shows only the same title, body and "Go to Labels" button as 40:13463 inside the popover's width, with no search field and no footer. All apply to both layouts.
 - "Done" (phone layout only) calls `onDismiss` (D14). Swipe-down, outside tap and back belong to the host's `BottomSheet` or `Popover`; the host closes the picker through them without the content's help.
 - Hosts pass the full cached list and never filter it themselves; `LabelPickerContent` filters with `filterLabelOptions`. A pre-filtered empty list would show the empty state instead of the no-match line.
 - Content only, so a host that already places the picker in its own `BottomSheet`/`Popover` (card detail, with its own test tags) doesn't get a container inside a container. Alternative: `LabelPicker` with `visible` and `anchor` that owns the container — rejected because card detail already owns the container, its tags and back handling.

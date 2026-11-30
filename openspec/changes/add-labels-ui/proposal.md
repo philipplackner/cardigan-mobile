@@ -25,7 +25,7 @@ From Figma, unchanged: "Labels", "Labels are shared across all your boards.", "N
 
 Confirmed via the orchestrator (D5, D6, D9, D10, D13, D15, D20):
 - Labels page: "Couldn’t load your labels" / "Check your connection and try again." / "Try again"
-- Picker: "Couldn't load your labels" (straight apostrophe) / "Try again"
+- Picker: "Couldn't load your labels" (straight apostrophe) / "Check your connection and try again." (`label_picker_load_failed_body`) / "Try again"
 - "Refreshing" (pull-to-refresh indicator)
 - "Couldn't refresh your labels. Check your connection and try again."
 - "Enter a name." / "Use at most {n} characters." / "Use a single line without control characters."
