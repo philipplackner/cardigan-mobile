@@ -54,7 +54,7 @@
 ## 9. App wiring (`:composeApp`)
 
 - [x] 9.1 [red] Write C50 from tests.md by extending `AppModulesTest` in `:composeApp` commonTest.
-- [ ] 9.2 [green] Move the `Clock` and `TimeZone` bindings from `boardsPresentationModule` to `appModule`, and add `cardsDataModule` and `cardsPresentationModule` to `appModules()`. Leave `AppNavHost`'s `onCardClick` TODO for `mob-cards-connect`. Verify with the test of 9.1 passing and the existing boards tests still passing (`./gradlew :feature:boards:presentation:testAndroidHostTest`).
+- [x] 9.2 [green] Move the `Clock` and `TimeZone` bindings from `boardsPresentationModule` to `appModule`, and add `cardsDataModule` and `cardsPresentationModule` to `appModules()`. Leave `AppNavHost`'s `onCardClick` TODO for `mob-cards-connect`. Verify with the test of 9.1 passing and the existing boards tests still passing (`./gradlew :feature:boards:presentation:testAndroidHostTest`).
 
 ## 10. Integration
 

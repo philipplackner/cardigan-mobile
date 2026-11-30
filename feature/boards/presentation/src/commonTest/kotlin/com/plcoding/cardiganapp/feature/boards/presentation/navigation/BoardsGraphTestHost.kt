@@ -17,12 +17,15 @@ import com.plcoding.cardiganapp.core.presentation.toast.ToastController
 import com.plcoding.cardiganapp.feature.boards.domain.BoardRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.di.boardsPresentationModule
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeBoardRepository
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeClock
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeToastController
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.board
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import kotlin.time.Clock
 
 @Serializable
 data object TestCallerRoute
@@ -50,6 +53,8 @@ class BoardsGraphTestHost {
                 module {
                     single<BoardRepository> { repository }
                     single<ToastController> { toasts }
+                    single<Clock> { FakeClock() }
+                    single<TimeZone> { TimeZone.of("Europe/Berlin") }
                 },
             )
         }
