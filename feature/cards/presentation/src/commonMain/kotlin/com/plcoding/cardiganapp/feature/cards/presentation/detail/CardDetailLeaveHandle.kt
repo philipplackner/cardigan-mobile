@@ -7,11 +7,22 @@ import androidx.compose.runtime.remember
 /** Lets the host ask the card detail before it leaves, and report taps outside the side panel. */
 @Stable
 class CardDetailLeaveHandle {
-    /** Runs [onLeave] now when nothing is unsaved, or after the user confirms "Discard". */
-    fun requestLeave(onLeave: () -> Unit): Unit = TODO()
+    internal var onRequestLeave: ((onLeave: () -> Unit) -> Unit)? = null
+    internal var onOutsideClick: (() -> Unit)? = null
+
+    /**
+     * Runs [onLeave] now when nothing is unsaved, or after the user confirms "Discard". Dropped
+     * while a save or delete runs. Runs at once when no card detail is shown.
+     */
+    fun requestLeave(onLeave: () -> Unit) {
+        val request = onRequestLeave
+        if (request == null) onLeave() else request(onLeave)
+    }
 
     /** Reports a tap outside the side panel; behaves like the close button. */
-    fun outsideClick(): Unit = TODO()
+    fun outsideClick() {
+        onOutsideClick?.invoke()
+    }
 }
 
 @Composable

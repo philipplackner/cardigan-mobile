@@ -51,6 +51,7 @@ fun Panel(
     onCloseClick: () -> Unit,
     closeContentDescription: String,
     modifier: Modifier = Modifier,
+    isCloseEnabled: Boolean = true,
     footer: @Composable RowScope.() -> Unit,
     body: @Composable ColumnScope.() -> Unit,
 ) {
@@ -107,6 +108,7 @@ fun Panel(
                 icon = CardiganIcons.Close,
                 contentDescription = closeContentDescription,
                 onClick = onCloseClick,
+                enabled = isCloseEnabled,
             )
         }
         Column(
