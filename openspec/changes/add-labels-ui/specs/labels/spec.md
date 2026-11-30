@@ -55,7 +55,7 @@ Each row SHALL show the label's color dot and its name as returned by the server
 - **THEN** `zeta` shows as the last row
 
 ### Requirement: Loading state
-While the first load runs, the page SHALL show the loading skeleton rows. The "New label" button SHALL stay available.
+While the first load runs, the page SHALL show the loading skeleton rows. The "New label" button SHALL stay available. When a create finishes while the first load runs, that load's result SHALL be dropped; if the background reload then fails, the list SHALL stay not loaded (count hidden, local clash check skipped).
 
 #### Scenario: First load
 - **WHEN** the Labels page opens
@@ -64,6 +64,10 @@ While the first load runs, the page SHALL show the loading skeleton rows. The "N
 #### Scenario: Create while loading
 - **WHEN** the first load runs and the user taps "New label"
 - **THEN** the New label dialog opens and a submitted name is sent without a local clash check
+
+#### Scenario: Create finishes while the first load runs
+- **WHEN** a create succeeds while the first load still runs, and the background reload that follows fails
+- **THEN** the first load's result is dropped and the list stays not loaded: the created label shows, the count stays hidden and the local clash check stays skipped
 
 ### Requirement: Empty state
 When the load returns no labels, the page SHALL show "No labels yet" with "Labels work across all your boards. Create one, then add it to cards from the card detail." and a "New label" button that opens the New label dialog.
@@ -275,11 +279,15 @@ After a create fails without a response or with a 5xx response, the list SHALL r
 - **THEN** "Create label" is enabled again after the reload and a retry sends the request
 
 ### Requirement: Label no longer exists
-An edit that gets 404 `NOT_FOUND` SHALL close the dialog, remove the row and show the error toast "“{name}” no longer exists.". A delete that gets 404 `NOT_FOUND` SHALL be handled as a successful delete.
+An edit that gets 404 `NOT_FOUND` SHALL close the dialog, remove the row and show the error toast "“{name}” no longer exists.". A delete that gets 404 `NOT_FOUND` SHALL be handled as a successful delete. Saving an edit whose label is no longer in the shown list SHALL close the dialog silently, with no request and no toast.
 
 #### Scenario: Edit a deleted label
 - **WHEN** the user edits `bug`, which was deleted on another device
 - **THEN** the dialog closes, `bug` disappears and the toast "“bug” no longer exists." shows
+
+#### Scenario: Edited label left the list
+- **WHEN** the Edit label dialog is open for `bug`, a reload removes `bug` from the list, and the user taps "Save"
+- **THEN** the dialog closes with no request and no toast
 
 #### Scenario: Delete a deleted label
 - **WHEN** the user deletes `bug` and the server answers 404

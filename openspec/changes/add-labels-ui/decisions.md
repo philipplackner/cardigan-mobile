@@ -194,7 +194,7 @@ This change builds chunk `mob-labels-ui`: the Labels page in `:feature:labels` (
 
 ### D26 — Picker empty state in the wide layout
 - **Question**: How does the empty state look in the tablet/desktop popover? Figma has only the phone frame.
-- **Decision**: The same title, body and "Go to Labels" button as frame 40:13463, inside the popover's width.
+- **Decision**: Only the same title, body and "Go to Labels" button as frame 40:13463, inside the popover's width. No search field and no footer.
 - **Alternatives**: Wait for a design.
 - **Why**: Answered by the user during implementation.
 - **Depends on**: D13
