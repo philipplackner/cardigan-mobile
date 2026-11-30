@@ -215,8 +215,7 @@ internal fun CardDetailLoadError(onRetry: () -> Unit) {
     )
 }
 
-internal fun Modifier.contentDescription(description: String): Modifier =
-    semantics { contentDescription = description }
+internal fun Modifier.contentDescription(description: String): Modifier = semantics { contentDescription = description }
 
 /** Like [UiText.asString], but also resolves arguments that are [UiText] themselves. */
 @Composable

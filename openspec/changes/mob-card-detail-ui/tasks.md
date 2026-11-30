@@ -58,8 +58,8 @@
 
 ## 10. Integration
 
-- [ ] 10.1 [plain] Run `openspec validate mob-card-detail-ui --strict` and the full check `./gradlew :androidApp:assembleDebug testAndroidHostTest iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64`. Verify both pass.
-- [ ] 10.2 [plain] Check the project rules: no Material icon stand-ins, all user text and content descriptions from string resources, touch targets of at least 48 dp, no comments that explain what the code does. Verify by reading the diff; optionally run `./gradlew staticAnalysis ktlintCheck` (not gates).
+- [x] 10.1 [plain] Run `openspec validate mob-card-detail-ui --strict` and the full check `./gradlew :androidApp:assembleDebug testAndroidHostTest iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64`. Verify both pass.
+- [x] 10.2 [plain] Check the project rules: no Material icon stand-ins, all user text and content descriptions from string resources, touch targets of at least 48 dp, no comments that explain what the code does. Verify by reading the diff; optionally run `./gradlew staticAnalysis ktlintCheck` (not gates).
 
 ## Workflow follow-up
 

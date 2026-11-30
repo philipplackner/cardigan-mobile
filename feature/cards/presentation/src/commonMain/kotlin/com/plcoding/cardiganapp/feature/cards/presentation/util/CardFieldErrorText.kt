@@ -30,6 +30,11 @@ fun MultiLineTextError.toCardUiText(): UiText =
 
 internal fun groupThousands(value: Int): String {
     val digits = kotlin.math.abs(value).toString()
-    val grouped = digits.reversed().chunked(3).joinToString(",").reversed()
+    val grouped =
+        digits
+            .reversed()
+            .chunked(3)
+            .joinToString(",")
+            .reversed()
     return if (value < 0) "-$grouped" else grouped
 }

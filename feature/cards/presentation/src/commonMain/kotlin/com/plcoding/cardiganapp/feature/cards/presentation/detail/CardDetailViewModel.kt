@@ -442,11 +442,17 @@ class CardDetailViewModel(
                 boardName = card?.boardName.orEmpty(),
                 createdText =
                     card?.let {
-                        UiText.Resource(Res.string.card_detail_created, arrayOf(formatCardTime(it.createdAt, now, timeZone)))
+                        UiText.Resource(
+                            Res.string.card_detail_created,
+                            arrayOf(formatCardTime(it.createdAt, now, timeZone)),
+                        )
                     },
                 updatedText =
                     card?.let {
-                        UiText.Resource(Res.string.card_detail_updated, arrayOf(formatCardTime(it.updatedAt, now, timeZone)))
+                        UiText.Resource(
+                            Res.string.card_detail_updated,
+                            arrayOf(formatCardTime(it.updatedAt, now, timeZone)),
+                        )
                     },
                 title = title,
                 description = description,
