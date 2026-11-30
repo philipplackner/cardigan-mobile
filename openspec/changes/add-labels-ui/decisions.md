@@ -171,6 +171,41 @@ This change builds chunk `mob-labels-ui`: the Labels page in `:feature:labels` (
 - **Alternatives**: Last response wins.
 - **Depends on**: D10, D20
 
+### D23 — Picker loading state
+- **Question**: How does the picker's loading state look? It has no Figma frame.
+- **Decision**: The design-system `Skeleton`, shaped like `Option` rows, replaces the list. Title, search, "Manage labels" and the footer stay as in the loaded frames (phone sheet and tablet/desktop popover).
+- **Alternatives**: Wait for a design.
+- **Why**: Answered by the user during implementation.
+- **Depends on**: D13
+
+### D24 — Picker error state
+- **Question**: How does the picker's error state ("Couldn't load your labels" + "Try again") look? It has no Figma frame.
+- **Decision**: The board list's load-error layout (title, body text, "Try again" button), placed where the rows go. Search and footer stay. Both layouts.
+- **Alternatives**: Wait for a design.
+- **Why**: Answered by the user during implementation.
+- **Depends on**: D13
+
+### D25 — Picker no-match line
+- **Question**: How does "No labels match “{query}”." look? It has no Figma frame.
+- **Decision**: The body text style of the phone empty-state frame 40:13463, placed where the rows would be. Both layouts.
+- **Alternatives**: Wait for a design.
+- **Why**: Answered by the user during implementation.
+- **Depends on**: D15
+
+### D26 — Picker empty state in the wide layout
+- **Question**: How does the empty state look in the tablet/desktop popover? Figma has only the phone frame.
+- **Decision**: The same title, body and "Go to Labels" button as frame 40:13463, inside the popover's width.
+- **Alternatives**: Wait for a design.
+- **Why**: Answered by the user during implementation.
+- **Depends on**: D13
+
+### D27 — Labels page loading on phone
+- **Question**: How does the Labels page's loading state look at Phone 390? Figma has only "Loading · Desktop 1440" (47:14485).
+- **Decision**: The same skeleton rows as "Loading · Desktop 1440", inside the phone layout (app bar with Back and +, rows full width).
+- **Alternatives**: Wait for a design.
+- **Why**: Answered by the user during implementation.
+- **Depends on**: D5
+
 ## Facts
 
 - The board list has "Labels" in the phone menu and the sidebar, with an empty `onLabelsClick` in `App.kt` — source: `composeApp/src/commonMain/kotlin/com/plcoding/cardiganapp/App.kt`, `openspec/specs/board-list/spec.md` "Phone menu".

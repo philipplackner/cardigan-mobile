@@ -24,7 +24,7 @@
 ## 5. Label picker and busy button (`:core:designsystem`)
 
 - [x] 5.1 [scaffold] Add `LabelPickerOption`, `LabelPickerLoadState`, `LabelPickerContent` (empty composable body with the full parameter list), `filterLabelOptions` (`TODO()`) and `LabelPickerTestTags` in `components/labelpicker/`, plus the picker string resources (`label_picker_title`, `_manage`, `_search`, `_done`, `_footer`, `_load_failed` with a straight apostrophe, `_retry`, `_no_match`, `_empty_title`, `_empty_body`, `_go_to_labels`) with the copy from proposal.md. Verify with `./gradlew :core:designsystem:compileAndroidHostTestSources` passing.
-- [x] 5.2 [red] Write C52 as `FilterLabelOptionsTest`, C50 and C53–C58 as `LabelPickerUiTest`, and C64 as `CardiganButtonUiTest`, all in `:core:designsystem` commonTest.
+- [x] 5.2 [red] Write C52 as `FilterLabelOptionsTest`, C50 and C53–C58 as `LabelPickerContentUiTest`, and C64 as `CardiganButtonUiTest`, all in `:core:designsystem` commonTest.
 - [ ] 5.3 [green] Implement `filterLabelOptions` (trim, `toNfc()`, `contains(ignoreCase = true)`) and `CardiganButton`'s indeterminate progress semantics while `isLoading`. Verify with C52 and C64 passing.
 - [ ] 5.4 [green] Implement `LabelPickerContent` without a container: phone layout (title, "Manage labels", search, rows, "Done") in the Phone window class, wide layout (search, rows, footer) otherwise; skeleton, error, empty, no-match and row states as design.md §5 lists; permanent "Find a label" accessible name; "Done" calls `onDismiss`. Add previews per state in light and dark next to the composable, shown in a `BottomSheet` or `Popover` there. Verify with C50 and C53–C58 passing, and every state checked against Figma frames 40:12415, 40:11522 and 40:13463 with `get_design_context`.
 
@@ -44,7 +44,7 @@
 ## 8. Labels page UI and navigation (`:feature:labels:presentation`, `:composeApp`)
 
 - [x] 8.1 [scaffold] Add `LabelsRoot(onBack, viewModel)` and `LabelsScreen` (empty bodies with full parameter lists), `LabelsTestTags`, `LabelsRoute`, `labelsDestination(onBack)` and `navigateToLabels()` (`TODO()`). Verify with `./gradlew :feature:labels:presentation:compileAndroidHostTestSources` passing.
-- [x] 8.2 [red] Write C42–C48 as `LabelsRootUiTest` cases in `:feature:labels:presentation` commonTest, and C13 (`AppModulesTest`) and C49 (app flow) in `:composeApp` commonTest.
+- [x] 8.2 [red] Write C42–C48 as `LabelsRootStatesUiTest` in `:feature:labels:presentation` commonTest, and C13 (`AppModulesTest`) and C49 (`LabelsNavigationUiTest`) in `:composeApp` commonTest.
 - [ ] 8.3 [green] Implement `LabelsScreen` and `LabelsRoot`: phone app bar and tablet/desktop header with count, rows, skeleton, empty and error states in `RefreshBox` with "Refreshing", the New/Edit and Delete dialogs with swatches and preview, accessibility labels and test tags. Add previews per state and window class next to the composables. Verify with C42–C48 passing, and every frame of Figma page 9:8 at phone, tablet and desktop checked with `get_design_context`.
 - [ ] 8.4 [green] Wire `labelsDestination` into `AppNavHost`, set `onLabelsClick = navController::navigateToLabels` in `App.kt`, give the sidebar Labels `NavItem` the Selected state on `LabelsRoute`, and add `labelsDataModule` and `labelsPresentationModule` to `initKoin`. Verify with C13 and C49 passing.
 - [ ] 8.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew testAndroidHostTest iosSimulatorArm64Test` passing.
