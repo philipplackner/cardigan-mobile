@@ -72,6 +72,19 @@ class LabelOrderTest {
         assertThat(LabelOrder.compare(label("\uD800\uDC00"), label("\uD800\uDC01"))).isLessThan(0)
     }
 
+    // tests.md: add-labels-ui C06
+    @Test
+    fun sortsByFullCaseFolding() {
+        val sorted = listOf(label("STRASSE2"), label("straße1")).sortedForCard()
+        assertThat(sorted.names()).containsExactly("straße1", "STRASSE2")
+    }
+
+    // tests.md: add-labels-ui C06
+    @Test
+    fun namesEqualUnderFullCaseFoldingCompareEqual() {
+        assertThat(LabelOrder.compare(label("Straße"), label("STRASSE"))).isEqualTo(0)
+    }
+
     @Test
     fun loneHighSurrogateAtTheEndSortsBeforeAFullPair() {
         assertThat(LabelOrder.compare(label("a\uD83D"), label("a\uD83D\uDE00"))).isLessThan(0)
