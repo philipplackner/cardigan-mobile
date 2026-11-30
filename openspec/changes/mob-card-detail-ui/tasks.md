@@ -19,7 +19,7 @@
 
 - [x] 4.1 [scaffold] Add `CardDetail` (with a `displayId` getter stub), `CardUpdate`, `CardRepository`, `CardLoadError`, `CardSaveError` (with `InvalidFields(title, description, hasUnknownRule)`), `CardDeleteError` and `CardRules` in full, plus `validateCardTitle` and `validateCardDescription` with `TODO()` bodies, as design.md shows. Verify with `./gradlew :feature:cards:domain:compileAndroidHostTestSources :feature:cards:domain:compileTestKotlinIosSimulatorArm64`.
 - [x] 4.2 [red] Write C05–C08 from tests.md as `CardRulesTest` and `CardDetailTest` in `:feature:cards:domain` commonTest.
-- [ ] 4.3 [green] Implement `displayId`, `validateCardTitle` (normalize, then `validateName` with 200) and `validateCardDescription` (normalize multi-line, then `validateMultiLineText` with 10,000). Verify with the tests of 4.2 passing.
+- [x] 4.3 [green] Implement `displayId`, `validateCardTitle` (normalize, then `validateName` with 200) and `validateCardDescription` (normalize multi-line, then `validateMultiLineText` with 10,000). Verify with the tests of 4.2 passing.
 
 ## 5. Stand-in repository (`:feature:cards:data`)
 

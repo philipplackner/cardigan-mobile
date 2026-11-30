@@ -21,7 +21,7 @@ data class CardDetail(
     val updatedAt: Instant,
 ) {
     /** The card's display ID, such as `CRD-109`. Not its identity (cardigan-shared-specs `domain-card`). */
-    val displayId: String get() = TODO()
+    val displayId: String get() = "$boardKey-$number"
 }
 
 /** The editable fields of a card, sent with normalized text. */
