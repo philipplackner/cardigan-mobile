@@ -8,7 +8,8 @@ import com.plcoding.cardiganapp.core.domain.label.LabelColor
 import kotlin.test.Test
 import kotlin.uuid.Uuid
 
-// Break vectors: appending, raw or lowercased compare, replacing in place, duplicate id, matching by name.
+// Break vectors: appending, raw or lowercased compare, placing before a fold-equal name, replacing in place,
+// duplicate id, matching by name.
 class LabelPlacementTest {
     private fun label(
         name: String,
@@ -51,6 +52,44 @@ class LabelPlacementTest {
         val strasse2 = label("STRASSE2")
         val strasse1 = label("straße1")
         assertThat(LabelPlacement.insert(listOf(strasse2), strasse1)).containsExactly(strasse1, strasse2)
+    }
+
+    // tests.md: add-labels-ui C08
+    @Test
+    fun insertPutsAFoldEqualNameAfterTheExistingLabel() {
+        val upperBug = label("BUG")
+        assertThat(LabelPlacement.insert(listOf(api, bug, frontend), upperBug))
+            .containsExactly(api, bug, upperBug, frontend)
+    }
+
+    // tests.md: add-labels-ui C08
+    @Test
+    fun insertPutsAFoldEqualNameAfterTheFirstLabel() {
+        val upperBug = label("BUG")
+        assertThat(LabelPlacement.insert(listOf(bug, frontend), upperBug)).containsExactly(bug, upperBug, frontend)
+    }
+
+    // tests.md: add-labels-ui C08
+    @Test
+    fun insertPutsAFoldEqualNameAfterTheLastLabel() {
+        val strasse = label("STRASSE")
+        val strasseSharpS = label("straße")
+        assertThat(LabelPlacement.insert(listOf(api, strasse), strasseSharpS))
+            .containsExactly(api, strasse, strasseSharpS)
+    }
+
+    // tests.md: add-labels-ui C09
+    @Test
+    fun replacePutsAFoldEqualRenameAfterTheExistingLabel() {
+        val renamed = Label(api.id, "BUG", LabelColor.Blue)
+        assertThat(LabelPlacement.replace(listOf(api, bug, frontend), renamed)).containsExactly(bug, renamed, frontend)
+    }
+
+    // tests.md: add-labels-ui C09
+    @Test
+    fun replacePutsAFoldEqualRenameAfterTheExistingLabelWhenItWasAfterItAlready() {
+        val renamed = Label(zeta.id, "BUG", LabelColor.Blue)
+        assertThat(LabelPlacement.replace(listOf(api, bug, zeta), renamed)).containsExactly(api, bug, renamed)
     }
 
     // tests.md: add-labels-ui C09
