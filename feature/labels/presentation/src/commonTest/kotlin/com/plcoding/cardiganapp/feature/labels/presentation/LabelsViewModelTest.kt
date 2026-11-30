@@ -1306,6 +1306,84 @@ class LabelsViewModelTest {
             assertThat(viewModel.state.value.labels).isEqualTo(listOf(api, deploys).ui())
         }
 
+    // tests.md: add-labels-ui C67
+    @Test
+    fun refreshOlderThanAnEditKeepsTheEditedLabel() =
+        runTest {
+            val defect = Label(bug.id, "defect", LabelColor.Orange)
+            val viewModel = loaded(api, bug)
+            val refresh = repository.gateLabels(api, bug)
+            repository.returnUpdate(Result.Success(defect))
+
+            act(
+                viewModel,
+                LabelsAction.Refresh,
+                LabelsAction.EditClick(bug.id),
+                LabelsAction.NameChange("defect"),
+                LabelsAction.ColorSelect(PaletteColor.Orange),
+                LabelsAction.SubmitClick,
+            )
+            refresh.complete(Unit)
+            advanceUntilIdle()
+
+            assertThat(viewModel.state.value.labels).isEqualTo(listOf(api, defect).ui())
+            assertThat(viewModel.state.value.isRefreshing).isFalse()
+            assertThat(toasts.messages).isEmpty()
+        }
+
+    // tests.md: add-labels-ui C67
+    @Test
+    fun backgroundReloadOlderThanARefreshAndACreateIsDropped() =
+        runTest {
+            val deploy = label("deploy")
+            val deploys = label("deploys")
+            val viewModel = loaded(api)
+            repository.returnCreate(Result.Error(LabelSaveError.InvalidName(LabelNameFieldError.AlreadyUsed)))
+            repository.returnCreate(Result.Success(deploys))
+            val background = repository.gateLabels(api, deploy)
+            val refresh = repository.gateLabels(api)
+
+            submitNew(viewModel, "deploy")
+            act(viewModel, LabelsAction.Refresh, LabelsAction.NameChange("deploys"), LabelsAction.SubmitClick)
+            refresh.complete(Unit)
+            advanceUntilIdle()
+            background.complete(Unit)
+            advanceUntilIdle()
+
+            assertThat(viewModel.state.value.labels).isEqualTo(listOf(api, deploys).ui())
+            assertThat(viewModel.state.value.isRefreshing).isFalse()
+            assertThat(toasts.messages).isEmpty()
+        }
+
+    // tests.md: add-labels-ui C67
+    @Test
+    fun backgroundReloadOlderThanARefreshAndAnEditIsDropped() =
+        runTest {
+            val defect = Label(bug.id, "defect", LabelColor.Orange)
+            val viewModel = loaded(api, bug)
+            repository.returnUpdate(Result.Error(LabelSaveError.InvalidName(LabelNameFieldError.AlreadyUsed)))
+            repository.returnUpdate(Result.Success(defect))
+            val background = repository.gateLabels(api, bug)
+            val refresh = repository.gateLabels(api, bug)
+
+            act(viewModel, LabelsAction.EditClick(bug.id), LabelsAction.NameChange("deploy"), LabelsAction.SubmitClick)
+            act(
+                viewModel,
+                LabelsAction.Refresh,
+                LabelsAction.NameChange("defect"),
+                LabelsAction.ColorSelect(PaletteColor.Orange),
+                LabelsAction.SubmitClick,
+            )
+            refresh.complete(Unit)
+            advanceUntilIdle()
+            background.complete(Unit)
+            advanceUntilIdle()
+
+            assertThat(viewModel.state.value.labels).isEqualTo(listOf(api, defect).ui())
+            assertThat(viewModel.state.value.isRefreshing).isFalse()
+            assertThat(toasts.messages).isEmpty()
+        }
+
     private val backendLabel = Label(Uuid.random(), "backend", LabelColor.Violet)
 
     private fun TestScope.assertCreatedWhileUnloaded(viewModel: LabelsViewModel) {
@@ -1350,7 +1428,37 @@ class LabelsViewModelTest {
             assertThat(viewModel.state.value.createdWhileUnloaded).containsExactly(backendLabel.ui())
             assertThat(toasts.messages).isEmpty()
 
+            val upperBackend = Label(Uuid.random(), "BACKEND", LabelColor.Red)
+            repository.returnCreate(Result.Success(upperBackend))
             submitNew(viewModel, "BACKEND")
             assertThat(repository.createCalls).containsExactly(write("backend", LabelColor.Red), write("BACKEND"))
+
+            val zeta = Label(backendLabel.id, "zeta", LabelColor.Orange)
+            repository.returnUpdate(Result.Success(zeta))
+            act(viewModel, LabelsAction.EditClick(backendLabel.id))
+            assertThat(viewModel.editor.editingId).isEqualTo<Uuid?>(backendLabel.id)
+            assertThat(viewModel.editor.name).isEqualTo("backend")
+            assertThat(viewModel.editor.color).isEqualTo(PaletteColor.Violet)
+
+            act(
+                viewModel,
+                LabelsAction.NameChange("zeta"),
+                LabelsAction.ColorSelect(PaletteColor.Orange),
+                LabelsAction.SubmitClick,
+            )
+            assertThat(repository.updateCalls).containsExactly(write("zeta", LabelColor.Orange, backendLabel.id))
+            assertThat(viewModel.state.value.dialog).isNull()
+            assertThat(viewModel.state.value.labels).isNull()
+            assertThat(viewModel.state.value.createdWhileUnloaded).containsExactly(upperBackend.ui(), zeta.ui())
+
+            act(viewModel, LabelsAction.DeleteClick(upperBackend.id))
+            assertThat(viewModel.state.value.dialog).isEqualTo(LabelDialog.Delete(upperBackend.id, "BACKEND"))
+
+            act(viewModel, LabelsAction.ConfirmDeleteClick)
+            assertThat(repository.deleteCalls).containsExactly(upperBackend.id)
+            assertThat(viewModel.state.value.dialog).isNull()
+            assertThat(viewModel.state.value.labels).isNull()
+            assertThat(viewModel.state.value.createdWhileUnloaded).containsExactly(zeta.ui())
+            assertThat(toasts.messages).isEmpty()
         }
 }
