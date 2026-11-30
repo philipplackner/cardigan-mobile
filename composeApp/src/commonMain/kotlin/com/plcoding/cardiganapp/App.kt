@@ -30,6 +30,7 @@ import com.plcoding.cardiganapp.toast.AppToastHost
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.plcoding.cardiganapp.feature.labels.presentation.navigation.navigateToLabels
 
 /**
  * The app root. While the session restores, it draws only the app background (Android keeps its
@@ -62,8 +63,7 @@ fun App(
                     String,
                     String,
                 ) -> Unit = { id, name, key -> navController.navigateToBoard(id, name, key) }
-                // TODO(labels): navigate to the labels page once mob-labels-ui lands.
-                val onLabelsClick = {}
+                val onLabelsClick: () -> Unit = navController::navigateToLabels
                 SessionGate(session = session, navController = navController) { startDestination ->
                     // Kept in one movable slot, so the NavHost survives the shell appearing at sign-in.
                     val host =

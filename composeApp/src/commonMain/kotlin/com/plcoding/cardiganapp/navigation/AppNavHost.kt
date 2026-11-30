@@ -24,6 +24,7 @@ import com.plcoding.cardiganapp.feature.transfer.presentation.platform.PickedFil
 import com.plcoding.cardiganapp.feature.transfer.presentation.platform.rememberFilePicker
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import com.plcoding.cardiganapp.feature.labels.presentation.navigation.labelsDestination
 
 /**
  * The app's navigation. [startDestination] comes from the session gate. [accountEmail] and
@@ -77,6 +78,7 @@ fun AppNavHost(
             },
             onBoardDeleted = { navController.popBackStack(BoardListRoute, inclusive = false) },
         )
+        labelsDestination(onBack = { navController.popBackStack() })
         transferGraph(
             onImported = { reloadBoards() },
             onBoardListChanged = reloadBoards,

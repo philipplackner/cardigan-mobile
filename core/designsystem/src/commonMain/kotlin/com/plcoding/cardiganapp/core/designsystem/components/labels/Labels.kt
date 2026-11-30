@@ -144,13 +144,14 @@ fun LabelChip(
     }
 }
 
-/** Color choice in the label dialog. Screen readers read the color name. */
+/** Color choice in the label dialog. Screen readers read the color name. Disable it while the dialog saves. */
 @Composable
 fun Swatch(
     color: LabelColor,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val name = stringResource(color.displayName)
     val ringColor = AppTheme.colors.text.primary
@@ -162,6 +163,7 @@ fun Swatch(
                 .selectable(
                     selected = selected,
                     onClick = onClick,
+                    enabled = enabled,
                     role = Role.RadioButton,
                     interactionSource = null,
                     indication = ripple(bounded = false, radius = SwatchSize / 2 + SwatchRingGap + SwatchRingWidth),

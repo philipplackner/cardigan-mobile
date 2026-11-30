@@ -3,6 +3,7 @@ package com.plcoding.cardiganapp.di
 import androidx.lifecycle.SavedStateHandle
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
@@ -40,6 +41,9 @@ import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardList
 import com.plcoding.cardiganapp.feature.boards.presentation.newboard.NewBoardViewModel
 import com.plcoding.cardiganapp.feature.boards.presentation.renameboard.RenameBoardViewModel
 import com.plcoding.cardiganapp.feature.boards.presentation.sidebar.BoardsSidebarViewModel
+import com.plcoding.cardiganapp.feature.labels.data.NotConnectedLabelRepository
+import com.plcoding.cardiganapp.feature.labels.data.RepositoryLabelSource
+import com.plcoding.cardiganapp.feature.labels.domain.LabelRepository
 import com.plcoding.cardiganapp.feature.transfer.domain.BoardKeyOwnerLookup
 import com.plcoding.cardiganapp.feature.transfer.domain.BoardTransferRepository
 import com.plcoding.cardiganapp.feature.transfer.domain.ExportError
@@ -205,4 +209,16 @@ class AppModulesTest {
                 .isEqualTo(Result.Error(CardCreateError.Failed))
             assertThat(koin.get<LabelSource>().labels()).isInstanceOf<Result.Error<*>>()
         }
+
+    // tests.md: add-labels-ui C13
+    @Test
+    fun theLabelsFeatureBindsTheOnlyLabelSource() {
+        val koin = koinApplication { modules(appModules()) }.also { apps += it }.koin
+
+        val sources = koin.getAll<LabelSource>()
+        assertThat(sources).hasSize(1)
+        assertThat(sources.single()).isInstanceOf<RepositoryLabelSource>()
+        assertThat(koin.get<LabelSource>()).isInstanceOf<RepositoryLabelSource>()
+        assertThat(koin.get<LabelRepository>()).isInstanceOf<NotConnectedLabelRepository>()
+    }
 }

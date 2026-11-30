@@ -6,6 +6,7 @@ import com.plcoding.cardiganapp.feature.auth.presentation.di.authPresentationMod
 import com.plcoding.cardiganapp.feature.boards.data.di.boardsDataModule
 import com.plcoding.cardiganapp.feature.boards.presentation.di.boardsPresentationModule
 import com.plcoding.cardiganapp.feature.labels.data.di.labelsDataModule
+import com.plcoding.cardiganapp.feature.labels.presentation.di.labelsPresentationModule
 import com.plcoding.cardiganapp.feature.transfer.data.di.transferDataModule
 import com.plcoding.cardiganapp.feature.transfer.presentation.di.transferPresentationModule
 import org.koin.core.context.startKoin
@@ -41,6 +42,7 @@ fun appModules(isDebug: Boolean = false): List<Module> =
         boardsDataModule,
         boardsPresentationModule,
         labelsDataModule,
+        labelsPresentationModule,
         transferDataModule,
         transferPresentationModule,
     ) + if (isDebug) listOf(fixtureAuthModule) else emptyList()
