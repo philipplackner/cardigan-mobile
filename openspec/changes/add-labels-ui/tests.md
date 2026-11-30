@@ -11,7 +11,7 @@ Common setup, used by the tests below unless a test says otherwise:
 - **Labels page UI (`LabelsRootUiTest`, `:feature:labels:presentation` commonTest).** `LabelsRoot` with a real `LabelsViewModel`, a `FakeLabelRepository` and a recording `FakeToastController` (both new in the module's test code, modeled on `feature/transfer/presentation/.../fakes/FakeToastController.kt`). Inside `AppTheme(darkTheme = false, windowClass = …)` in a `Box(Modifier.requiredSize(…))`: Phone 390×844, Tablet 834×1112, Desktop 1440×900, as in `BoardListUiTest`. `FakeLabelRepository` returns queued results per call, counts calls per method, records arguments, and can hold a call open with a gate (`CompletableDeferred`) so the "while running" states can be observed. Toasts are checked by resolving the recorded `ToastMessage` text with `UiText.asStringAsync()` and comparing with the English copy. Texts are matched literally against the copy in proposal.md "Copy" (decisions.md D20). `LabelsRoot(onBack, viewModel)` is built as in design.md §4 (D20), passing the ViewModel like `BoardRootUiTest` does.
 - **ViewModel unit tests (`LabelsViewModelTest`).** Same fakes, `Dispatchers.setMain(StandardTestDispatcher())` (or `UnconfinedTestDispatcher` where no intermediate state is checked), `runTest`, Turbine or `state.value`. `UiText` values are resolved with `asStringAsync()` and compared with the English copy.
 - **Labels used in many tests.** `api` (Blue), `bug` (Red), `frontend` (Green), each with a fixed `Uuid`. "Server order" means the order of cardigan-shared-specs `api-conventions` "Label list order", which is what the real repository returns.
-- **Picker UI (`LabelPickerUiTest`, `:core:designsystem` commonTest).** `LabelPicker` inside a small stateful test host that holds `visible`, `options`, `selectedIds`, `query` and `loadState` in `mutableStateOf`, records every callback, and changes its state only when the test tells it to. The picker has no Root or ViewModel, so this host is its public interface (design.md §5).
+- **Picker UI (`LabelPickerUiTest`, `:core:designsystem` commonTest).** `LabelPickerContent` inside a small stateful test host that holds `options`, `selectedIds`, `query` and `loadState` in `mutableStateOf`, records every callback, and changes its state only when the test tells it to. The picker has no Root or ViewModel, so this host is its public interface (design.md §5). The host places the content in a plain `Box`; the bottom sheet and popover belong to card detail (design.md §5, review D1).
 - **App flows (`:composeApp` commonTest).** Koin with `appModules()` plus test overrides, as in `AppFlowsUiTest`: `FakeRemoteBoardDataSource`, `FakeLabelRepository` (bound as `LabelRepository`), `RecordingToastController`.
 
 ## Coverage
@@ -30,7 +30,7 @@ Common setup, used by the tests below unless a test says otherwise:
 | `labels` > Label rows > Placing with case folding | A08, C06, C08 |
 | `labels` > Label rows > Renamed label moves | A09, C09 |
 | `labels` > Loading state > First load | A10, C14 |
-| `labels` > Loading state > (promise: "New label" stays available) | C43 |
+| `labels` > Loading state > Create while loading | C43 |
 | `labels` > Empty state > No labels | A11, C44 |
 | `labels` > Load error state > Load fails | A12, C15 |
 | `labels` > Load error state > Try again | A13, C16 |
@@ -38,6 +38,7 @@ Common setup, used by the tests below unless a test says otherwise:
 | `labels` > Pull to refresh > Refresh from the error state | A15, C19 |
 | `labels` > Pull to refresh > Pull during a refresh | A62, C60 |
 | `labels` > Pull to refresh > Pull during a background reload | A63, C61, C66 |
+| `labels` > Stale loads don't undo writes > Refresh older than a write | C67 |
 | `labels` > Pull to refresh > (promise: empty state too, "Refreshing" indicator, no refresh button, Retry ignored while loading) | C19, C48, C60 |
 | `labels` > Failed refresh keeps the page > Refresh without network | A16, C18 |
 | `labels` > New label dialog > Open | A17, C20 |
@@ -48,6 +49,7 @@ Common setup, used by the tests below unless a test says otherwise:
 | `labels` > Name errors > Error clears while typing | A22, C24 |
 | `labels` > Name errors > Server error clears on change | A64, C63 |
 | `labels` > Name errors > Normalized name sent | A65, C23, C65 |
+| `labels` > Primary button state > Enabled before the first submit | A22, C31, C32 |
 | `labels` > Name error texts > Too long | A23, C23 |
 | `labels` > Name error texts > Unknown server code | A24, C28 |
 | `labels` > Duplicate name check > Different case | A25, C07, C25 |
@@ -57,6 +59,7 @@ Common setup, used by the tests below unless a test says otherwise:
 | `labels` > Duplicate name check > Server clash | A29, C29 |
 | `labels` > Reload after a server clash > Label created elsewhere | A30, C30 |
 | `labels` > Create result > Created | A31, C33 |
+| `labels` > Create result > Created from the load error state | C68 |
 | `labels` > Edit result > Recolored | A32, C34 |
 | `labels` > Delete label dialog > Confirm | A33 |
 | `labels` > Delete label dialog > Deleted | A34, C38 |
@@ -92,6 +95,7 @@ Common setup, used by the tests below unless a test says otherwise:
 | `label-picker` > Error state > Load fails without a cache | A57, C50, C53 |
 | `label-picker` > Error state > Reload fails with a cache | A58, C50 |
 | `label-picker` > Empty state > No labels | A59, C50 |
+| `label-picker` > Host provides the container > Content in a plain box | A46 |
 | `label-picker` > Links to the Labels page > Manage labels | A60, C55 |
 | `label-picker` > Links to the Labels page > (promise: "Go to Labels" reported, no navigation) | C55 |
 | `label-picker` > Picker accessibility > Checked row | A61 |
@@ -101,7 +105,7 @@ Common setup, used by the tests below unless a test says otherwise:
 | design.md §2 Labels domain (`findNameClash`, `LabelPlacement`, `mayHaveBeenStored`) | C07–C10 |
 | design.md §3 Labels data (NotConnected, `RepositoryLabelSource`, single `LabelSource` binding) | C11–C13 |
 | design.md §4 `LabelsViewModel` behavior notes, Root layout, `CardiganButton` progress | C14–C49, C59–C66 |
-| design.md §5 `LabelPicker` visibility, state table and `filterLabelOptions` | C50–C52 |
+| design.md §5 `LabelPickerContent` state table and `filterLabelOptions` | C50, C52 |
 
 ## Acceptance tests
 
@@ -452,7 +456,7 @@ Common setup, used by the tests below unless a test says otherwise:
 ### A44: The picker shows the host's selection
 - Source: specs/label-picker/spec.md > Picker shows the host's state > Host changes the selection
 - Level: UI, `LabelPickerUiTest`
-- Arrange: Phone, `visible = true`, options `api`, `bug`, `web`, `loadState = Idle`, `selectedIds = {}`.
+- Arrange: Phone, options `api`, `bug`, `web`, `loadState = Idle`, `selectedIds = {}`.
 - Act: the host sets `selectedIds = {api.id}`.
 - Expect: `LabelPickerTestTags.row(api.id)` is On (`assertIsOn`); `bug` and `web` rows are Off.
 - Must fail when: the picker copies `selectedIds` into its own `remember` state on first composition and ignores later changes.
@@ -465,21 +469,21 @@ Common setup, used by the tests below unless a test says otherwise:
 - Expect: `onToggle` recorded `[web.id]`; after the tap, `web` is still Off; after the host change, `web` is On.
 - Must fail when: the picker checks the row itself on tap (keeps its own selection).
 
-### A46: Phone shows a bottom sheet with title, link, search, rows and Done
+### A46: Phone layout shows title, link, search, rows and Done
 - Source: specs/label-picker/spec.md > Layout follows the window class > Phone
 - Level: UI, `LabelPickerUiTest`
-- Arrange: Phone 390×844, `visible = true`, options `api`, `bug`.
+- Arrange: Phone 390×844, options `api`, `bug`.
 - Act: show.
-- Expect: "Labels", "Manage labels", the `SEARCH` field reading "Find a label", both rows and "Done" exist; the footer text "Labels are shared across boards" does not; the "Done" button's bottom is in the lower half of the window.
-- Must fail when: the phone window class gets the popover (no "Done", footer shows).
+- Expect: "Labels", "Manage labels", the `SEARCH` field reading "Find a label", both rows and "Done" exist; the footer text "Labels are shared across boards" does not.
+- Must fail when: the phone window class gets the wide layout (no "Done", footer shows).
 
-### A47: Tablet shows a popover below the trigger
+### A47: Tablet shows the wide layout
 - Source: specs/label-picker/spec.md > Layout follows the window class > Tablet
 - Level: UI, `LabelPickerUiTest`
-- Arrange: Tablet 834×1112, anchor is a 48 dp box with test tag `anchor` near the top, `visible = true`, options `api`, `bug`.
+- Arrange: Tablet 834×1112, options `api`, `bug`.
 - Act: show.
-- Expect: the `SEARCH` field, both rows and the footer "Labels are shared across boards" with "Manage labels" exist; "Done" does not; the `SEARCH` field's top is at or below the anchor's bottom.
-- Must fail when: tablets get the bottom sheet, or the popover isn't anchored to the trigger.
+- Expect: the `SEARCH` field, both rows and the footer "Labels are shared across boards" with "Manage labels" exist; "Done" and the title "Labels" do not.
+- Must fail when: tablets get the phone layout.
 
 ### A48: Rows show checked state and name
 - Source: specs/label-picker/spec.md > Label rows > Row content
@@ -493,7 +497,7 @@ Common setup, used by the tests below unless a test says otherwise:
 - Source: specs/label-picker/spec.md > Toggles apply at once > Close after toggles
 - Level: UI, `LabelPickerUiTest`
 - Arrange: Phone, options `api`, `web`, `selectedIds = {}`.
-- Act: tap `web`; then swipe the sheet down (`swipeDown` on the sheet content from the "Labels" title).
+- Act: tap `web`; then tap "Done".
 - Expect: the callback log is exactly `[toggle(web.id), dismiss]`, in that order.
 - Must fail when: toggles are buffered and reported on close, or a close reports toggles again.
 
@@ -988,7 +992,7 @@ Common setup, used by the tests below unless a test says otherwise:
 - Must fail when: the wait ends only on a successful reload (button stuck after a failed reload), or `SERVER_ERROR` doesn't trigger the reload.
 
 ### C32: A create that surely didn't land does not wait
-- Source: design.md §2 (`mayHaveBeenStored` false for 4xx), §4 ("after a create whose error `mayHaveBeenStored()`"); specs/labels/spec.md > Name errors ("disabled only while an error shows or a request runs")
+- Source: design.md §2 (`mayHaveBeenStored` false for 4xx), §4 ("after a create whose error `mayHaveBeenStored()`"); specs/labels/spec.md > Primary button state ("disabled only while a name error shows, a request runs, or the background reload after a lost create runs")
 - Level: unit, `LabelsViewModelTest`
 - Unit under test: `SubmitClick` after a create error with `mayHaveBeenStored() == false`
 - Technique: decision table (complement of C31)
@@ -1001,10 +1005,10 @@ Common setup, used by the tests below unless a test says otherwise:
 - Source: specs/labels/spec.md > Create result; cardigan-shared-specs `text-length` > Backend stores and returns normalized text ("Clients SHALL display the value returned by the backend")
 - Level: unit, `LabelsViewModelTest`
 - Unit under test: `SubmitClick` success
-- Technique: equivalence class, parameterized over start state {`[api, bug]`, `[]`, load error}
+- Technique: equivalence class, parameterized over start state {`[api, bug]`, `[]`} (the load error start is C68)
 - Arrange: `createLabel` returns `Label(id = new, name = "backend", color = Violet)`.
 - Act: New label, `NameChange("backend")`, `ColorSelect(Violet)`, Submit.
-- Expect: `dialog == null`; `labels` is `[api, backend, bug]` / `[backend]` / `[backend]` with `backend`'s color `Violet` and the server's id; `loadFailed == false`; no toast.
+- Expect: `dialog == null`; `labels` is `[api, backend, bug]` / `[backend]` with `backend`'s color `Violet` and the server's id; `loadFailed == false`; no toast.
 - Must fail when: the ViewModel builds the row from the typed input instead of the server's label, or appends it.
 
 ### C34: A successful edit replaces the row with the server's label
@@ -1084,7 +1088,7 @@ Common setup, used by the tests below unless a test says otherwise:
 - Must fail when: `DismissDialog` closes a running write's dialog, or dismissal drops the result.
 
 ### C41: A failed edit does not wait for a reload
-- Source: specs/labels/spec.md > Create retry after a lost response (applies to creates); Name errors ("disabled only while an error shows or a request runs")
+- Source: specs/labels/spec.md > Create retry after a lost response (applies to creates); Primary button state ("disabled only while a name error shows, a request runs, or the background reload after a lost create runs")
 - Level: unit, `LabelsViewModelTest`
 - Unit under test: update failure with `Network(REQUEST_TIMEOUT)`
 - Technique: decision table (operation × may-have-been-stored)
@@ -1111,8 +1115,8 @@ Common setup, used by the tests below unless a test says otherwise:
 - Technique: state transition (action while loading)
 - Arrange: `labels()` gated.
 - Act: tap "New label" (content description on Phone, text on Tablet).
-- Expect: `labels_editor_dialog` shows with "Create label".
-- Must fail when: the header button is hidden or disabled while loading.
+- Expect: `labels_editor_dialog` shows with "Create label"; after typing `bug` and tapping "Create label", `createLabel` was called with `bug` (no local clash check while the list is not loaded).
+- Must fail when: the header button is hidden or disabled while loading, or the submit is blocked until the load ends.
 
 ### C44: The empty state's "New label" opens the dialog
 - Source: specs/labels/spec.md > Empty state ("a 'New label' button that opens the New label dialog")
@@ -1174,10 +1178,10 @@ Common setup, used by the tests below unless a test says otherwise:
 - Expect: Tablet: exactly one `LabelsRoute` entry in the back stack. Phone: the board list shows again (its board name is visible) and no Labels page title.
 - Must fail when: `navigateToLabels` pushes a second copy each time, or Back is not wired to `popBackStack`.
 
-### C50: `LabelPicker` state table beyond the spec scenarios
+### C50: `LabelPickerContent` state table beyond the spec scenarios
 - Source: design.md §5 ("What shows": `Idle` with null options → error; `options` empty → empty state; a cached list ignores `Loading` and `Failed`)
 - Level: UI, `LabelPickerUiTest`, parameterized
-- Unit under test: `LabelPicker`
+- Unit under test: `LabelPickerContent`
 - Technique: decision table (`options` null / empty / non-empty × `loadState`)
 - Arrange / Expect:
   - `null`, `Idle` → `ERROR`
@@ -1186,15 +1190,8 @@ Common setup, used by the tests below unless a test says otherwise:
   - `[api]`, `Idle` → `SEARCH` and `row(api.id)`; no `NO_MATCH`
 - Must fail when: an empty cached list under `Loading` shows the skeleton, or the `when` has no branch for `null` + `Idle` (nothing shows).
 
-### C51: `visible = false` shows only the anchor
-- Source: design.md §5 (KDoc: "Shows [anchor] and, while [visible], the picker")
-- Level: UI, `LabelPickerUiTest`, parameterized {Phone, Tablet}
-- Unit under test: `LabelPicker`
-- Technique: state transition (hidden → visible → hidden)
-- Arrange: anchor with tag `anchor`, options `[api]`.
-- Act: show with `visible = false`; set `true`; set `false`.
-- Expect: the anchor always exists; `SEARCH` and rows exist only while `visible == true`.
-- Must fail when: the picker ignores `visible`, or hides the anchor with it.
+### C51: (removed)
+- Removed by the artifact review (D1): `LabelPickerContent` has no `visible` or `anchor`; the container belongs to the host.
 
 ### C52: `filterLabelOptions` cases
 - Source: design.md §5 (`filterLabelOptions`: trimmed, NFC-normalized query, case-insensitive contains, all for a blank query, keeps input order); specs/label-picker/spec.md > Search
@@ -1215,7 +1212,7 @@ Common setup, used by the tests below unless a test says otherwise:
 ### C53: Retry is reported
 - Source: specs/label-picker/spec.md > Error state ("a 'Try again' button that is reported to the host")
 - Level: UI, `LabelPickerUiTest`
-- Unit under test: `LabelPicker` error state
+- Unit under test: `LabelPickerContent` error state
 - Technique: equivalence class
 - Arrange: `options = null`, `Failed`.
 - Act: tap "Try again".
@@ -1225,7 +1222,7 @@ Common setup, used by the tests below unless a test says otherwise:
 ### C54: Tapping anywhere on a row toggles it
 - Source: specs/label-picker/spec.md > Label rows ("Tapping anywhere on a row SHALL report a toggle")
 - Level: UI, `LabelPickerUiTest`, parameterized over tap points {the name text, the left edge of the row (checkbox), the right edge of the row}
-- Unit under test: `LabelPicker` rows
+- Unit under test: `LabelPickerContent` rows
 - Technique: equivalence class (tap positions)
 - Arrange: options `[api]`, `selectedIds = {}`.
 - Act: `performTouchInput { click(…) }` on `row(api.id)` at each point.
@@ -1235,27 +1232,27 @@ Common setup, used by the tests below unless a test says otherwise:
 ### C55: "Go to Labels" and the popover's "Manage labels" report the right callback
 - Source: specs/label-picker/spec.md > Links to the Labels page; design.md §5 (`onManageLabels`, `onGoToLabels`)
 - Level: UI, `LabelPickerUiTest`
-- Unit under test: `LabelPicker` links
+- Unit under test: `LabelPickerContent` links
 - Technique: decision table (link × window class)
 - Arrange / Act / Expect:
   - Phone, `options = []`: tap "Go to Labels" → log `[goToLabels]`
   - Tablet, options `[api]`: tap footer "Manage labels" → log `[manageLabels]`
 - Must fail when: both links share one callback wired to the wrong parameter, or the footer link isn't clickable.
 
-### C56: "Done" and an outside tap only report a close
-- Source: specs/label-picker/spec.md > Toggles apply at once ("'Done', swiping the sheet down, tapping outside and back SHALL only report that the picker closes"); design.md §5
+### C56: "Done" only reports a close
+- Source: specs/label-picker/spec.md > Toggles apply at once ("'Done' SHALL only report that the picker closes"); design.md §5
 - Level: UI, `LabelPickerUiTest`
-- Unit under test: `LabelPicker` dismiss paths (back is not sendable in `commonTest`)
+- Unit under test: `LabelPickerContent` "Done" (swipe, outside tap and back belong to the host's container)
 - Technique: equivalence class per close path
 - Arrange: options `[api]`, `selectedIds = {api.id}`.
-- Act: Phone: tap "Done". Tablet: tap a point of the root outside the popover and the anchor.
-- Expect: the log is exactly `[dismiss]` each time; `row(api.id)` stays On until the host hides the picker.
-- Must fail when: "Done" also reports toggles or `onManageLabels`, or an outside tap on the popover is not handled.
+- Act: Phone: tap "Done".
+- Expect: the log is exactly `[dismiss]`; `row(api.id)` stays On.
+- Must fail when: "Done" also reports toggles or `onManageLabels`.
 
 ### C57: The picker shows only the host's query, never its own
 - Source: specs/label-picker/spec.md > Picker shows the host's state ("SHALL show only what its host passes in… the search text"; "Every… search change… SHALL be reported")
 - Level: UI, `LabelPickerUiTest`
-- Unit under test: `LabelPicker` search field
+- Unit under test: `LabelPickerContent` search field
 - Technique: state transition (typing without host update)
 - Arrange: options `[api, bug]`, `query = ""`; the host does not apply `onQueryChange`.
 - Act: type `b` into `SEARCH`.
@@ -1265,7 +1262,7 @@ Common setup, used by the tests below unless a test says otherwise:
 ### C58: Picker accessibility: search label and 48 dp targets
 - Source: specs/label-picker/spec.md > Picker accessibility; decisions.md D19, D20; design.md §5
 - Level: UI, `LabelPickerUiTest`
-- Unit under test: `LabelPicker`
+- Unit under test: `LabelPickerContent`
 - Technique: equivalence class per control
 - Arrange: Phone with options `[api]`; Phone with `[]`; Tablet with `[api]`; `null` + `Failed`.
 - Act: inspect `SEARCH`, each row, "Done", "Manage labels", "Go to Labels", "Try again".
@@ -1358,3 +1355,24 @@ Common setup, used by the tests below unless a test says otherwise:
   - load error state; create `deploy` returns `InvalidName(AlreadyUsed)`; background reload gated (result `[deploy]`); dismiss the editor; `RetryClick` gated (result `[api]`). Release retry, then background → `labels == [api]`, `loadFailed == false`, `isLoading == false`.
   - loaded `[api]`; create `deploy` returns `Network(REQUEST_TIMEOUT)`; background reload gated (result `[api, deploy]`); `Refresh` gated (result `[api]`). Release refresh, then background → `labels == [api]`; after the background reload ends `isWaitingForReload == false` and `canSubmit == true`; a following `SubmitClick` sends a second `createLabel` (the dropped list doesn't trigger the clash check).
 - Must fail when: the last response wins, so the late background result overwrites the newer list; or a dropped background result never clears `isWaitingForReload`, leaving "Create label" disabled.
+
+### C67: A load that started before a successful write doesn't replace its result
+- Source: specs/labels/spec.md > Pull to refresh > Refresh older than a write; design.md §4 behavior notes ("A successful create, edit or delete also advances the generation…")
+- Level: unit, `LabelsViewModelTest`, parameterized
+- Unit under test: load results vs. successful writes
+- Technique: state transition, ordering of concurrent loads (stale response)
+- Arrange / Act / Expect (each call held by its own gate):
+  - loaded `[api]`; `Refresh` gated (result `[api]`); create `deploy` succeeds; release refresh → `labels == [api, deploy]`, `isRefreshing == false`, no toast.
+  - loaded `[api, bug]`; `Refresh` gated (result `[api, bug]`); delete `bug` succeeds; release refresh → `labels == [api]`.
+  - loaded `[api]`; create `deploy` returns `InvalidName(AlreadyUsed)`; background reload gated (result `[api, deploy]`); `NameChange("deploys")`, create `deploys` succeeds; release background → `labels == [api, deploys]`.
+- Must fail when: a stale load overwrites a successful write, or a dropped refresh leaves the indicator running or shows the refresh toast.
+
+### C68: A create from the load error state shows the label and reloads
+- Source: specs/labels/spec.md > Create result > Created from the load error state; design.md §4 ("Create from the load error state")
+- Level: unit, `LabelsViewModelTest`
+- Unit under test: `SubmitClick` success while `labels == null`
+- Technique: state transition (error → created → reloaded), decision table (reload succeeds / fails)
+- Arrange: first load fails; `createLabel` returns `backend` (Violet); the second `labels()` gated.
+- Act: New label, `NameChange("backend")`, Submit; check; release the reload with `[api, backend]` (case 1) or a failure (case 2).
+- Expect: after the create: `dialog == null`, `labels == null`, `createdWhileUnloaded == [backend]`, `labels()` called twice, no toast. Case 1: `labels == [api, backend]`, `createdWhileUnloaded` empty, `loadFailed == false`. Case 2: `labels == null`, `createdWhileUnloaded == [backend]`, no toast; a following create of `BACKEND` sends the request (clash check skipped).
+- Must fail when: the created label alone becomes the loaded list (count and clash check run against it), or no background reload starts.

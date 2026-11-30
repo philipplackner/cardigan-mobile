@@ -23,10 +23,10 @@
 
 ## 5. Label picker and busy button (`:core:designsystem`)
 
-- [ ] 5.1 [scaffold] Add `LabelPickerOption`, `LabelPickerLoadState`, `LabelPicker` (empty composable body with the full parameter list), `filterLabelOptions` (`TODO()`) and `LabelPickerTestTags` in `components/labelpicker/`, plus the picker string resources (`label_picker_title`, `_manage`, `_search`, `_done`, `_footer`, `_load_failed` with a straight apostrophe, `_retry`, `_no_match`, `_empty_title`, `_empty_body`, `_go_to_labels`) with the copy from proposal.md. Verify with `./gradlew :core:designsystem:compileAndroidHostTestSources` passing.
-- [ ] 5.2 [red] Write C52 as `FilterLabelOptionsTest`, C50, C51 and C53–C58 as `LabelPickerUiTest`, and C64 as `CardiganButtonUiTest`, all in `:core:designsystem` commonTest.
+- [ ] 5.1 [scaffold] Add `LabelPickerOption`, `LabelPickerLoadState`, `LabelPickerContent` (empty composable body with the full parameter list), `filterLabelOptions` (`TODO()`) and `LabelPickerTestTags` in `components/labelpicker/`, plus the picker string resources (`label_picker_title`, `_manage`, `_search`, `_done`, `_footer`, `_load_failed` with a straight apostrophe, `_retry`, `_no_match`, `_empty_title`, `_empty_body`, `_go_to_labels`) with the copy from proposal.md. Verify with `./gradlew :core:designsystem:compileAndroidHostTestSources` passing.
+- [ ] 5.2 [red] Write C52 as `FilterLabelOptionsTest`, C50 and C53–C58 as `LabelPickerUiTest`, and C64 as `CardiganButtonUiTest`, all in `:core:designsystem` commonTest.
 - [ ] 5.3 [green] Implement `filterLabelOptions` (trim, `toNfc()`, `contains(ignoreCase = true)`) and `CardiganButton`'s indeterminate progress semantics while `isLoading`. Verify with C52 and C64 passing.
-- [ ] 5.4 [green] Implement `LabelPicker`: bottom sheet in the Phone window class, popover otherwise; skeleton, error, empty, no-match and row states as design.md §5 lists; permanent "Find a label" accessible name; every close path calls `onDismiss`. Add previews per state in light and dark next to the composable. Verify with C50, C51 and C53–C58 passing, and every state checked against Figma frames 40:12415, 40:11522 and 40:13463 with `get_design_context`.
+- [ ] 5.4 [green] Implement `LabelPickerContent` without a container: phone layout (title, "Manage labels", search, rows, "Done") in the Phone window class, wide layout (search, rows, footer) otherwise; skeleton, error, empty, no-match and row states as design.md §5 lists; permanent "Find a label" accessible name; "Done" calls `onDismiss`. Add previews per state in light and dark next to the composable, shown in a `BottomSheet` or `Popover` there. Verify with C50 and C53–C58 passing, and every state checked against Figma frames 40:12415, 40:11522 and 40:13463 with `get_design_context`.
 
 ## 6. Labels data and DI (`:feature:labels:data`)
 
@@ -37,9 +37,9 @@
 ## 7. Labels page ViewModel (`:feature:labels:presentation`)
 
 - [ ] 7.1 [scaffold] Add `LabelsState`, `LabelUi`, `LabelDialog` (with `canSubmit` as `get() = TODO()`), `LabelsAction`, `LabelsViewModel` (state and `onAction` stubbed), the `toPalette()` / `toDomain()` color mappings and `labelsPresentationModule`, as design.md §4 names them. Add the page's string resources and `labels_count` plurals with the copy from proposal.md. Verify with `./gradlew :feature:labels:presentation:compileAndroidHostTestSources` passing.
-- [ ] 7.2 [red] Write C14–C41, C59–C63, C65 and C66 as `LabelsViewModelTest` in `:feature:labels:presentation` commonTest, with a `FakeLabelRepository` and a fake `ToastController`.
-- [ ] 7.3 [green] Implement loading, retry, refresh, the load generation counter for background reloads, and the overlap rules (design.md §4, D20, D22). Verify with the load and refresh tests of 7.2 (C14–C22, C59–C61, C66) passing.
-- [ ] 7.4 [green] Implement the editor and delete dialogs: validation with live clash check, normalized payloads, server field errors, unchanged edit, placement, 404 handling, background reload after 409 and after a lost create, and the submit guards. Verify with all tests of 7.2 passing.
+- [ ] 7.2 [red] Write C14–C41, C59–C63 and C65–C68 as `LabelsViewModelTest` in `:feature:labels:presentation` commonTest, with a `FakeLabelRepository` and a fake `ToastController`.
+- [ ] 7.3 [green] Implement loading, retry, refresh, the load generation counter for background reloads and writes, and the overlap rules (design.md §4, D20, D22). Verify with the load and refresh tests of 7.2 (C14–C22, C59–C61, C66) passing.
+- [ ] 7.4 [green] Implement the editor and delete dialogs: validation with live clash check, normalized payloads, server field errors, unchanged edit, placement, 404 handling, background reload after 409 and after a lost create, create from the load error state (`createdWhileUnloaded`), and the submit guards. Verify with all tests of 7.2 passing.
 
 ## 8. Labels page UI and navigation (`:feature:labels:presentation`, `:composeApp`)
 
@@ -61,5 +61,5 @@
 ## Workflow follow-up
 
 - `mob-labels-connect` replaces `NotConnectedLabelRepository` with the Ktor data source; until then the running app shows only the Labels page's load error state (D17).
-- `mob-card-detail-ui` uses `LabelPicker`, its strings and test tags, and wires "Manage labels" / "Go to Labels" to `navigateToLabels()`.
+- `mob-card-detail-ui` shows `LabelPickerContent` in its own `BottomSheet` / `Popover`, passes the full unfiltered label list with the query (no own search filter), uses the picker's strings and test tags, and wires "Manage labels" / "Go to Labels" to `navigateToLabels()`.
 - Archive the change after review.

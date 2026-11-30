@@ -18,7 +18,7 @@ The picker SHALL show only what its host passes in: the load state, the list of 
 - **THEN** the picker reports a toggle of `web` and checks it only once the host passes it as selected
 
 ### Requirement: Layout follows the window class
-The picker SHALL provide only its content, without a container; the host SHALL show it in a bottom sheet in the Phone window class and in a popover anchored to its trigger in the Tablet and Desktop window classes. In the Phone window class, the content SHALL have the title "Labels", a "Manage labels" link, the "Find a label" search field, the label rows and a "Done" button. In the Tablet and Desktop window classes, it SHALL have the search field, the label rows and a footer with "Labels are shared across boards" and "Manage labels", and no "Done".
+In the Phone window class, the content SHALL have the title "Labels", a "Manage labels" link, the "Find a label" search field, the label rows and a "Done" button. In the Tablet and Desktop window classes, it SHALL have the search field, the label rows and a footer with "Labels are shared across boards" and "Manage labels", and no "Done".
 
 #### Scenario: Phone
 - **WHEN** the picker shows in a 390 dp window
@@ -27,6 +27,13 @@ The picker SHALL provide only its content, without a container; the host SHALL s
 #### Scenario: Tablet
 - **WHEN** the picker shows in an 834 dp window
 - **THEN** it shows the search field, the rows and the footer, and no "Done"
+
+### Requirement: Host provides the container
+The picker SHALL provide only its content, without a container. The host SHALL show it in a bottom sheet in the Phone window class and in a popover anchored to its trigger in the Tablet and Desktop window classes.
+
+#### Scenario: Content in a plain box
+- **WHEN** a host places the picker in a plain box in a 390 dp window
+- **THEN** the picker's title, search field and rows show inside that box and no bottom sheet opens
 
 ### Requirement: Label rows
 Each row SHALL show a checkbox, the label's color dot and its name, in the order the host passes them. Tapping anywhere on a row SHALL report a toggle of that label.

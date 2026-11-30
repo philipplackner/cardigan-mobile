@@ -84,7 +84,7 @@ When the first load fails, the page SHALL show "Couldn’t load your labels" wit
 - **THEN** the skeleton shows and the labels load again
 
 ### Requirement: Pull to refresh
-On every window class, the user SHALL refresh the list by pulling it down, also in the empty and load error states. The app SHALL NOT show a refresh button. While a refresh runs, the indicator with "Refreshing" SHALL show above the list. A pull to refresh or "Try again" while the first load or a refresh runs SHALL be ignored; a background reload SHALL NOT block a pull to refresh. A refresh or reload that started before a create, edit or delete succeeded SHALL NOT replace the list; the write's result stays.
+On every window class, the user SHALL refresh the list by pulling it down, also in the empty and load error states. The app SHALL NOT show a refresh button. While a refresh runs, the indicator with "Refreshing" SHALL show above the list. A pull to refresh or "Try again" while the first load or a refresh runs SHALL be ignored; a background reload SHALL NOT block a pull to refresh.
 
 #### Scenario: Refresh shows new labels
 - **WHEN** a label was created on another device and the user pulls to refresh
@@ -101,6 +101,9 @@ On every window class, the user SHALL refresh the list by pulling it down, also 
 #### Scenario: Pull during a background reload
 - **WHEN** a background reload after a 409 runs and the user pulls to refresh
 - **THEN** the refresh starts and "Refreshing" shows
+
+### Requirement: Stale loads don't undo writes
+A refresh or reload that started before a create, edit or delete succeeded SHALL NOT replace the list; the write's result stays.
 
 #### Scenario: Refresh older than a write
 - **WHEN** a refresh runs, the user creates `deploy`, and the create succeeds before the refresh returns a list without `deploy`
@@ -139,7 +142,7 @@ If the normalized name equals the current name and the color is unchanged, "Save
 - **THEN** the dialog closes and no request is sent
 
 ### Requirement: Name errors
-Before the first submit, the dialogs SHALL show no field errors. On submit, the app SHALL check the name per cardigan-shared-specs `text-length` with the limit 30 and SHALL NOT send the request if a check fails. After the first submit, typing SHALL re-run these checks and the duplicate name check, and a server field error SHALL disappear as soon as the name changes. The primary button SHALL be disabled only while an error shows, a request runs, or the background reload after a lost create runs. Requests SHALL carry the normalized name.
+Before the first submit, the dialogs SHALL show no field errors. On submit, the app SHALL check the name per cardigan-shared-specs `text-length` with the limit 30 and SHALL NOT send the request if a check fails. After the first submit, typing SHALL re-run these checks and the duplicate name check, and a server field error SHALL disappear as soon as the name changes. Requests SHALL carry the normalized name.
 
 #### Scenario: Empty name
 - **WHEN** the user submits an empty name
@@ -156,6 +159,13 @@ Before the first submit, the dialogs SHALL show no field errors. On submit, the 
 #### Scenario: Normalized name sent
 - **WHEN** the user creates `  backend ` and the check passes
 - **THEN** the create request carries `backend`
+
+### Requirement: Primary button state
+The dialog's primary button SHALL be disabled only while a name error shows, a request runs, or the background reload after a lost create runs.
+
+#### Scenario: Enabled before the first submit
+- **WHEN** the New label dialog is open, no name error shows and no request runs
+- **THEN** "Create label" is enabled
 
 ### Requirement: Name error texts
 Name errors SHALL read: required "Enter a name."; over the limit "Use at most {n} characters." with `{n}` = 30; a forbidden character "Use a single line without control characters.". A server field error for `name` SHALL show the same text, using the server's `max` for `{n}`. An unknown server code for `name` SHALL show "Use a single line without control characters.".
