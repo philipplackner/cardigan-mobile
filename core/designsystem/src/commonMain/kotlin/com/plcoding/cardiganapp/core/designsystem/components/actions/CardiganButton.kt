@@ -24,7 +24,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -109,7 +111,10 @@ fun CardiganButton(
                 modifier
                     .alpha(if (enabled) 1f else DISABLED_ALPHA)
                     .then(shadowModifier)
-                    .semantics { role = Role.Button },
+                    .semantics {
+                        role = Role.Button
+                        if (isLoading) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                    },
             enabled = enabled && !isLoading,
             shape = shape,
             color = containerColor,

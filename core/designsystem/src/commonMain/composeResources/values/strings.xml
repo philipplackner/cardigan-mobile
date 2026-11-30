@@ -29,6 +29,7 @@
     <string name="label_picker_done">Done</string>
     <string name="label_picker_footer">Labels are shared across boards</string>
     <string name="label_picker_load_failed">Couldn't load your labels</string>
+    <string name="label_picker_load_failed_body">Check your connection and try again.</string>
     <string name="label_picker_retry">Try again</string>
     <string name="label_picker_no_match">No labels match “%1$s”.</string>
     <string name="label_picker_empty_title">You don’t have any labels yet</string>

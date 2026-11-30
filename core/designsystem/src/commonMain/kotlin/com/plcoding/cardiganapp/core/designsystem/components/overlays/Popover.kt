@@ -42,8 +42,9 @@ fun Popover(
     }
 }
 
+/** The popover's look without the popup window. Also used in place by previews of popover content. */
 @Composable
-private fun PopoverSurface(
+internal fun PopoverSurface(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
