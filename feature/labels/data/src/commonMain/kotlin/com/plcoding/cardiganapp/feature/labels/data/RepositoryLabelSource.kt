@@ -10,5 +10,5 @@ import com.plcoding.cardiganapp.feature.labels.domain.LabelRepository
 class RepositoryLabelSource(
     private val repository: LabelRepository,
 ) : LabelSource {
-    override suspend fun labels(): Result<List<Label>, DataError> = TODO()
+    override suspend fun labels(): Result<List<Label>, DataError> = repository.labels()
 }

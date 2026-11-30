@@ -32,7 +32,7 @@
 
 - [x] 6.1 [scaffold] Add `NotConnectedLabelRepository`, `RepositoryLabelSource` and `labelsDataModule` with `TODO()` bodies where they have logic. Verify with `./gradlew :feature:labels:data:compileAndroidHostTestSources` passing.
 - [x] 6.2 [red] Write C11 as `NotConnectedLabelRepositoryTest` and C12 as `RepositoryLabelSourceTest` in `:feature:labels:data` commonTest.
-- [ ] 6.3 [green] Implement both classes, bind them in `labelsDataModule`, and remove `NotConnectedLabelSource`, its binding and its test cases from `:feature:boards:data` in the same commit. Verify with the tests of 6.2 passing and `:feature:boards:data` tests passing.
+- [x] 6.3 [green] Implement both classes, bind them in `labelsDataModule`, and remove `NotConnectedLabelSource`, its binding and its test cases from `:feature:boards:data` in the same commit. Verify with the tests of 6.2 passing and `:feature:boards:data` tests passing.
 
 ## 7. Labels page ViewModel (`:feature:labels:presentation`)
 

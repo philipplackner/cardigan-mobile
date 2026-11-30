@@ -2,7 +2,6 @@ package com.plcoding.cardiganapp.feature.boards.data.detail
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import com.plcoding.cardiganapp.core.domain.util.DataError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardLoadError
 import com.plcoding.cardiganapp.feature.boards.domain.detail.CardCreateError
@@ -35,11 +34,5 @@ class NotConnectedBoardDetailTest {
         runTest {
             assertThat(NotConnectedCardCreateRepository().createCard(boardId, columnId, "Fix login"))
                 .isEqualTo(Result.Error(CardCreateError.Failed))
-        }
-
-    @Test
-    fun labelsFailWithANetworkError() =
-        runTest {
-            assertThat(NotConnectedLabelSource().labels()).isEqualTo(Result.Error(DataError.Network.UNKNOWN))
         }
 }
