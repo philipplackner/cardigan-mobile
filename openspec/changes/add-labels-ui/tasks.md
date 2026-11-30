@@ -6,44 +6,44 @@
 
 ## 2. Setup
 
-- [ ] 2.1 [plain] Check in `core/domain/unicode/CaseFolding.txt` (Unicode 16.0.0, unchanged with its header) and register the hand-run task `generateCaseFoldingTable` in `core/domain/build.gradle.kts` that writes `core/domain/src/commonMain/kotlin/com/plcoding/cardiganapp/core/domain/text/CaseFoldingTable.kt` (C and F mappings, sorted source `IntArray` + parallel target array, `internal`). Run it and commit the output. Verify with `./gradlew :core:domain:generateCaseFoldingTable` producing the same file twice and `./gradlew :core:domain:compileKotlinIosSimulatorArm64` passing.
-- [ ] 2.2 [plain] Add `implementation(projects.core.domain)` to `core/designsystem/build.gradle.kts` (design.md §5). Verify with `./gradlew :core:designsystem:compileAndroidHostTestSources` passing.
+- [x] 2.1 [plain] Check in `core/domain/unicode/CaseFolding.txt` (Unicode 16.0.0, unchanged with its header) and register the hand-run task `generateCaseFoldingTable` in `core/domain/build.gradle.kts` that writes `core/domain/src/commonMain/kotlin/com/plcoding/cardiganapp/core/domain/text/CaseFoldingTable.kt` (C and F mappings, sorted source `IntArray` + parallel target array, `internal`). Run it and commit the output. Verify with `./gradlew :core:domain:generateCaseFoldingTable` producing the same file twice and `./gradlew :core:domain:compileKotlinIosSimulatorArm64` passing.
+- [x] 2.2 [plain] Add `implementation(projects.core.domain)` to `core/designsystem/build.gradle.kts` (design.md §5). Verify with `./gradlew :core:designsystem:compileAndroidHostTestSources` passing.
 
 ## 3. Case folding (`:core:domain`)
 
-- [ ] 3.1 [scaffold] Add `fun caseFold(text: String): String = TODO()` in `core/domain/.../text/CaseFolding.kt`. Verify with `./gradlew :core:domain:compileAndroidHostTestSources` passing.
+- [x] 3.1 [scaffold] Add `fun caseFold(text: String): String = TODO()` in `core/domain/.../text/CaseFolding.kt`. Verify with `./gradlew :core:domain:compileAndroidHostTestSources` passing.
 - [ ] 3.2 [red] Write C01–C05 as `CaseFoldTest` and C06 as new cases in the existing `LabelOrderTest`, both in `:core:domain` commonTest.
 - [ ] 3.3 [green] Implement `caseFold` with binary search over the generated table, and switch `LabelOrder` to compare `caseFold(name)`; update its KDoc to drop the approximation note. Verify with the tests of 3.2 passing on Android host and iOS simulator, and the existing `:feature:boards` tests still passing.
 
 ## 4. Labels domain (`:feature:labels:domain`)
 
-- [ ] 4.1 [scaffold] Add `LabelRepository`, `LabelSaveError`, `LabelNameFieldError`, `LabelNameRules`, `LabelPlacement`, `findNameClash` and `LabelSaveError.mayHaveBeenStored()` with the signatures in design.md §2 and `TODO()` bodies. Verify with `./gradlew :feature:labels:domain:compileAndroidHostTestSources` passing.
+- [x] 4.1 [scaffold] Add `LabelRepository`, `LabelSaveError`, `LabelNameFieldError`, `LabelNameRules`, `LabelPlacement`, `findNameClash` and `LabelSaveError.mayHaveBeenStored()` with the signatures in design.md §2 and `TODO()` bodies. Verify with `./gradlew :feature:labels:domain:compileAndroidHostTestSources` passing.
 - [ ] 4.2 [red] Write C07 as `FindNameClashTest`, C08–C09 as `LabelPlacementTest` and C10 as `MayHaveBeenStoredTest` in `:feature:labels:domain` commonTest.
 - [ ] 4.3 [green] Implement `findNameClash` (via `caseFold`), `LabelPlacement` (via `LabelOrder`) and `mayHaveBeenStored` as design.md §2 describes. Verify with the tests of 4.2 passing.
 
 ## 5. Label picker and busy button (`:core:designsystem`)
 
-- [ ] 5.1 [scaffold] Add `LabelPickerOption`, `LabelPickerLoadState`, `LabelPickerContent` (empty composable body with the full parameter list), `filterLabelOptions` (`TODO()`) and `LabelPickerTestTags` in `components/labelpicker/`, plus the picker string resources (`label_picker_title`, `_manage`, `_search`, `_done`, `_footer`, `_load_failed` with a straight apostrophe, `_retry`, `_no_match`, `_empty_title`, `_empty_body`, `_go_to_labels`) with the copy from proposal.md. Verify with `./gradlew :core:designsystem:compileAndroidHostTestSources` passing.
+- [x] 5.1 [scaffold] Add `LabelPickerOption`, `LabelPickerLoadState`, `LabelPickerContent` (empty composable body with the full parameter list), `filterLabelOptions` (`TODO()`) and `LabelPickerTestTags` in `components/labelpicker/`, plus the picker string resources (`label_picker_title`, `_manage`, `_search`, `_done`, `_footer`, `_load_failed` with a straight apostrophe, `_retry`, `_no_match`, `_empty_title`, `_empty_body`, `_go_to_labels`) with the copy from proposal.md. Verify with `./gradlew :core:designsystem:compileAndroidHostTestSources` passing.
 - [ ] 5.2 [red] Write C52 as `FilterLabelOptionsTest`, C50 and C53–C58 as `LabelPickerUiTest`, and C64 as `CardiganButtonUiTest`, all in `:core:designsystem` commonTest.
 - [ ] 5.3 [green] Implement `filterLabelOptions` (trim, `toNfc()`, `contains(ignoreCase = true)`) and `CardiganButton`'s indeterminate progress semantics while `isLoading`. Verify with C52 and C64 passing.
 - [ ] 5.4 [green] Implement `LabelPickerContent` without a container: phone layout (title, "Manage labels", search, rows, "Done") in the Phone window class, wide layout (search, rows, footer) otherwise; skeleton, error, empty, no-match and row states as design.md §5 lists; permanent "Find a label" accessible name; "Done" calls `onDismiss`. Add previews per state in light and dark next to the composable, shown in a `BottomSheet` or `Popover` there. Verify with C50 and C53–C58 passing, and every state checked against Figma frames 40:12415, 40:11522 and 40:13463 with `get_design_context`.
 
 ## 6. Labels data and DI (`:feature:labels:data`)
 
-- [ ] 6.1 [scaffold] Add `NotConnectedLabelRepository`, `RepositoryLabelSource` and `labelsDataModule` with `TODO()` bodies where they have logic. Verify with `./gradlew :feature:labels:data:compileAndroidHostTestSources` passing.
+- [x] 6.1 [scaffold] Add `NotConnectedLabelRepository`, `RepositoryLabelSource` and `labelsDataModule` with `TODO()` bodies where they have logic. Verify with `./gradlew :feature:labels:data:compileAndroidHostTestSources` passing.
 - [ ] 6.2 [red] Write C11 as `NotConnectedLabelRepositoryTest` and C12 as `RepositoryLabelSourceTest` in `:feature:labels:data` commonTest.
 - [ ] 6.3 [green] Implement both classes, bind them in `labelsDataModule`, and remove `NotConnectedLabelSource`, its binding and its test cases from `:feature:boards:data` in the same commit. Verify with the tests of 6.2 passing and `:feature:boards:data` tests passing.
 
 ## 7. Labels page ViewModel (`:feature:labels:presentation`)
 
-- [ ] 7.1 [scaffold] Add `LabelsState`, `LabelUi`, `LabelDialog` (with `canSubmit` as `get() = TODO()`), `LabelsAction`, `LabelsViewModel` (state and `onAction` stubbed), the `toPalette()` / `toDomain()` color mappings and `labelsPresentationModule`, as design.md §4 names them. Add the page's string resources and `labels_count` plurals with the copy from proposal.md. Verify with `./gradlew :feature:labels:presentation:compileAndroidHostTestSources` passing.
+- [x] 7.1 [scaffold] Add `LabelsState`, `LabelUi`, `LabelDialog` (with `canSubmit` as `get() = TODO()`), `LabelsAction`, `LabelsViewModel` (state and `onAction` stubbed), the `toPalette()` / `toDomain()` color mappings and `labelsPresentationModule`, as design.md §4 names them. Add the page's string resources and `labels_count` plurals with the copy from proposal.md. Verify with `./gradlew :feature:labels:presentation:compileAndroidHostTestSources` passing.
 - [ ] 7.2 [red] Write C14–C41, C59–C63 and C65–C68 as `LabelsViewModelTest` in `:feature:labels:presentation` commonTest, with a `FakeLabelRepository` and a fake `ToastController`.
 - [ ] 7.3 [green] Implement loading, retry, refresh, the load generation counter for background reloads and writes, and the overlap rules (design.md §4, D20, D22). Verify with the load and refresh tests of 7.2 (C14–C22, C59–C61, C66) passing.
 - [ ] 7.4 [green] Implement the editor and delete dialogs: validation with live clash check, normalized payloads, server field errors, unchanged edit, placement, 404 handling, background reload after 409 and after a lost create, create from the load error state (`createdWhileUnloaded`), and the submit guards. Verify with all tests of 7.2 passing.
 
 ## 8. Labels page UI and navigation (`:feature:labels:presentation`, `:composeApp`)
 
-- [ ] 8.1 [scaffold] Add `LabelsRoot(onBack, viewModel)` and `LabelsScreen` (empty bodies with full parameter lists), `LabelsTestTags`, `LabelsRoute`, `labelsDestination(onBack)` and `navigateToLabels()` (`TODO()`). Verify with `./gradlew :feature:labels:presentation:compileAndroidHostTestSources` passing.
+- [x] 8.1 [scaffold] Add `LabelsRoot(onBack, viewModel)` and `LabelsScreen` (empty bodies with full parameter lists), `LabelsTestTags`, `LabelsRoute`, `labelsDestination(onBack)` and `navigateToLabels()` (`TODO()`). Verify with `./gradlew :feature:labels:presentation:compileAndroidHostTestSources` passing.
 - [ ] 8.2 [red] Write C42–C48 as `LabelsRootUiTest` cases in `:feature:labels:presentation` commonTest, and C13 (`AppModulesTest`) and C49 (app flow) in `:composeApp` commonTest.
 - [ ] 8.3 [green] Implement `LabelsScreen` and `LabelsRoot`: phone app bar and tablet/desktop header with count, rows, skeleton, empty and error states in `RefreshBox` with "Refreshing", the New/Edit and Delete dialogs with swatches and preview, accessibility labels and test tags. Add previews per state and window class next to the composables. Verify with C42–C48 passing, and every frame of Figma page 9:8 at phone, tablet and desktop checked with `get_design_context`.
 - [ ] 8.4 [green] Wire `labelsDestination` into `AppNavHost`, set `onLabelsClick = navController::navigateToLabels` in `App.kt`, give the sidebar Labels `NavItem` the Selected state on `LabelsRoute`, and add `labelsDataModule` and `labelsPresentationModule` to `initKoin`. Verify with C13 and C49 passing.
