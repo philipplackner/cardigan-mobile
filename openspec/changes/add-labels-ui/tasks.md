@@ -51,7 +51,7 @@
 
 ## 9. Adversarial pass
 
-- [ ] 9.1 [adversary] Run mutation testing on `:core:domain`, `:feature:labels:domain` and `:feature:labels:presentation` and do the white-box adversarial pass, focusing on case folding, the load generation counter and the submit guards. Verify with the new tests passing and no surviving mutant left unexplained.
+- [x] 9.1 [adversary] Run mutation testing on `:core:domain`, `:feature:labels:domain` and `:feature:labels:presentation` and do the white-box adversarial pass, focusing on case folding, the load generation counter and the submit guards. Verify with the new tests passing and no surviving mutant left unexplained.
 
 ## 10. Integration
 

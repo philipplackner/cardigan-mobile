@@ -99,7 +99,10 @@ class LabelsViewModel(
             }
             when (kind) {
                 LoadKind.First, LoadKind.Retry -> {
-                    _state.update { it.copy(isLoading = false, loadFailed = it.loadFailed || isCurrent) }
+                    // A failed load is shown even when a write made it stale: the list is still unknown.
+                    _state.update {
+                        it.copy(isLoading = false, loadFailed = it.loadFailed || (result is Result.Error && it.labels == null))
+                    }
                 }
 
                 LoadKind.Refresh -> {
