@@ -25,7 +25,7 @@
 
 - [x] 5.1 [scaffold] Add `NotConnectedCardRepository` with `TODO()` bodies and `cardsDataModule` binding it with the comment `// TODO(mob-cards-connect): bind the Ktor card repository.` Verify with `./gradlew :feature:cards:data:compileAndroidHostTestSources :feature:cards:data:compileTestKotlinIosSimulatorArm64`.
 - [x] 5.2 [red] Write C09 from tests.md as `NotConnectedCardRepositoryTest` in `:feature:cards:data` commonTest.
-- [ ] 5.3 [green] Return `Failed(DataError.Network.UNKNOWN)` from every call. Verify with the tests of 5.2 passing.
+- [x] 5.3 [green] Return `Failed(DataError.Network.UNKNOWN)` from every call. Verify with the tests of 5.2 passing.
 
 ## 6. Timestamp formatting (`:feature:cards:presentation`)
 
