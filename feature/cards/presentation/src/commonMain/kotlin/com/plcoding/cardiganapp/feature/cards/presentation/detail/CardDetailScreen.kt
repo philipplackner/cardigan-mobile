@@ -137,17 +137,15 @@ private fun PanelCardDetail(
         modifier = modifier,
         isCloseEnabled = !state.isSaving,
         footer = {
-            if (isLoaded) {
-                DeleteButton(state, onAction)
-                Box(modifier = Modifier.weight(1f))
-                CardiganButton(
-                    text = stringResource(Res.string.card_detail_cancel),
-                    onClick = { onAction(CardDetailAction.CloseClick) },
-                    style = ButtonStyle.Secondary,
-                    enabled = !state.isSaving,
-                )
-                SaveButton(state, onAction)
-            }
+            if (isLoaded) DeleteButton(state, onAction)
+            Box(modifier = Modifier.weight(1f))
+            CardiganButton(
+                text = stringResource(Res.string.card_detail_cancel),
+                onClick = { onAction(CardDetailAction.CloseClick) },
+                style = ButtonStyle.Secondary,
+                enabled = !state.isSaving,
+            )
+            if (isLoaded) SaveButton(state, onAction)
         },
     ) {
         CardDetailBody(state, onAction)
