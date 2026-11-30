@@ -31,7 +31,7 @@
 
 - [x] 6.1 [scaffold] Add `formatCardTime(instant, now, timeZone): UiText` in `util/` with a `TODO()` body, plus the string resources it and the ViewModel use: "today", "yesterday", the months Jan–Dec, "Created {date}", "Updated {date}". Verify with `./gradlew :feature:cards:presentation:compileAndroidHostTestSources :feature:cards:presentation:compileTestKotlinIosSimulatorArm64`.
 - [x] 6.2 [red] Write C10–C11 from tests.md as `FormatCardTimeTest` in `:feature:cards:presentation` commonTest.
-- [ ] 6.3 [green] Implement `formatCardTime`: device time zone, 24-hour clock, "today"/"yesterday" only for exact day matches, the full date for every other day including future days. Verify with the tests of 6.2 passing.
+- [x] 6.3 [green] Implement `formatCardTime`: device time zone, 24-hour clock, "today"/"yesterday" only for exact day matches, the full date for every other day including future days. Verify with the tests of 6.2 passing.
 
 ## 7. Card detail ViewModel (`:feature:cards:presentation`)
 
