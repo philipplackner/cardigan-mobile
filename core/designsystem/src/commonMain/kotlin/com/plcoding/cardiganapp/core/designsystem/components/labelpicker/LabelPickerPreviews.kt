@@ -72,31 +72,38 @@ private fun PickerPreview(
 
 @Preview(name = "Label picker · Phone · Loaded · Light", widthDp = 390)
 @Composable
-private fun PickerPhoneLoadedLightPreview() = PickerPreview(PickerPreviewState.Loaded, WindowClass.Phone, darkTheme = false)
+private fun PickerPhoneLoadedLightPreview() =
+    PickerPreview(PickerPreviewState.Loaded, WindowClass.Phone, darkTheme = false)
 
 @Preview(name = "Label picker · Phone · Loaded · Dark", widthDp = 390)
 @Composable
-private fun PickerPhoneLoadedDarkPreview() = PickerPreview(PickerPreviewState.Loaded, WindowClass.Phone, darkTheme = true)
+private fun PickerPhoneLoadedDarkPreview() =
+    PickerPreview(PickerPreviewState.Loaded, WindowClass.Phone, darkTheme = true)
 
 @Preview(name = "Label picker · Phone · Loading · Light", widthDp = 390)
 @Composable
-private fun PickerPhoneLoadingLightPreview() = PickerPreview(PickerPreviewState.Loading, WindowClass.Phone, darkTheme = false)
+private fun PickerPhoneLoadingLightPreview() =
+    PickerPreview(PickerPreviewState.Loading, WindowClass.Phone, darkTheme = false)
 
 @Preview(name = "Label picker · Phone · Loading · Dark", widthDp = 390)
 @Composable
-private fun PickerPhoneLoadingDarkPreview() = PickerPreview(PickerPreviewState.Loading, WindowClass.Phone, darkTheme = true)
+private fun PickerPhoneLoadingDarkPreview() =
+    PickerPreview(PickerPreviewState.Loading, WindowClass.Phone, darkTheme = true)
 
 @Preview(name = "Label picker · Phone · Error · Light", widthDp = 390)
 @Composable
-private fun PickerPhoneErrorLightPreview() = PickerPreview(PickerPreviewState.Failed, WindowClass.Phone, darkTheme = false)
+private fun PickerPhoneErrorLightPreview() =
+    PickerPreview(PickerPreviewState.Failed, WindowClass.Phone, darkTheme = false)
 
 @Preview(name = "Label picker · Phone · Error · Dark", widthDp = 390)
 @Composable
-private fun PickerPhoneErrorDarkPreview() = PickerPreview(PickerPreviewState.Failed, WindowClass.Phone, darkTheme = true)
+private fun PickerPhoneErrorDarkPreview() =
+    PickerPreview(PickerPreviewState.Failed, WindowClass.Phone, darkTheme = true)
 
 @Preview(name = "Label picker · Phone · Empty · Light", widthDp = 390)
 @Composable
-private fun PickerPhoneEmptyLightPreview() = PickerPreview(PickerPreviewState.Empty, WindowClass.Phone, darkTheme = false)
+private fun PickerPhoneEmptyLightPreview() =
+    PickerPreview(PickerPreviewState.Empty, WindowClass.Phone, darkTheme = false)
 
 @Preview(name = "Label picker · Phone · Empty · Dark", widthDp = 390)
 @Composable
@@ -104,48 +111,60 @@ private fun PickerPhoneEmptyDarkPreview() = PickerPreview(PickerPreviewState.Emp
 
 @Preview(name = "Label picker · Phone · No match · Light", widthDp = 390)
 @Composable
-private fun PickerPhoneNoMatchLightPreview() = PickerPreview(PickerPreviewState.NoMatch, WindowClass.Phone, darkTheme = false)
+private fun PickerPhoneNoMatchLightPreview() =
+    PickerPreview(PickerPreviewState.NoMatch, WindowClass.Phone, darkTheme = false)
 
 @Preview(name = "Label picker · Phone · No match · Dark", widthDp = 390)
 @Composable
-private fun PickerPhoneNoMatchDarkPreview() = PickerPreview(PickerPreviewState.NoMatch, WindowClass.Phone, darkTheme = true)
+private fun PickerPhoneNoMatchDarkPreview() =
+    PickerPreview(PickerPreviewState.NoMatch, WindowClass.Phone, darkTheme = true)
 
 @Preview(name = "Label picker · Popover · Loaded · Light", widthDp = 360)
 @Composable
-private fun PickerWideLoadedLightPreview() = PickerPreview(PickerPreviewState.Loaded, WindowClass.Desktop, darkTheme = false)
+private fun PickerWideLoadedLightPreview() =
+    PickerPreview(PickerPreviewState.Loaded, WindowClass.Desktop, darkTheme = false)
 
 @Preview(name = "Label picker · Popover · Loaded · Dark", widthDp = 360)
 @Composable
-private fun PickerWideLoadedDarkPreview() = PickerPreview(PickerPreviewState.Loaded, WindowClass.Desktop, darkTheme = true)
+private fun PickerWideLoadedDarkPreview() =
+    PickerPreview(PickerPreviewState.Loaded, WindowClass.Desktop, darkTheme = true)
 
 @Preview(name = "Label picker · Popover · Loading · Light", widthDp = 360)
 @Composable
-private fun PickerWideLoadingLightPreview() = PickerPreview(PickerPreviewState.Loading, WindowClass.Desktop, darkTheme = false)
+private fun PickerWideLoadingLightPreview() =
+    PickerPreview(PickerPreviewState.Loading, WindowClass.Desktop, darkTheme = false)
 
 @Preview(name = "Label picker · Popover · Loading · Dark", widthDp = 360)
 @Composable
-private fun PickerWideLoadingDarkPreview() = PickerPreview(PickerPreviewState.Loading, WindowClass.Desktop, darkTheme = true)
+private fun PickerWideLoadingDarkPreview() =
+    PickerPreview(PickerPreviewState.Loading, WindowClass.Desktop, darkTheme = true)
 
 @Preview(name = "Label picker · Popover · Error · Light", widthDp = 360)
 @Composable
-private fun PickerWideErrorLightPreview() = PickerPreview(PickerPreviewState.Failed, WindowClass.Desktop, darkTheme = false)
+private fun PickerWideErrorLightPreview() =
+    PickerPreview(PickerPreviewState.Failed, WindowClass.Desktop, darkTheme = false)
 
 @Preview(name = "Label picker · Popover · Error · Dark", widthDp = 360)
 @Composable
-private fun PickerWideErrorDarkPreview() = PickerPreview(PickerPreviewState.Failed, WindowClass.Desktop, darkTheme = true)
+private fun PickerWideErrorDarkPreview() =
+    PickerPreview(PickerPreviewState.Failed, WindowClass.Desktop, darkTheme = true)
 
 @Preview(name = "Label picker · Popover · Empty · Light", widthDp = 360)
 @Composable
-private fun PickerWideEmptyLightPreview() = PickerPreview(PickerPreviewState.Empty, WindowClass.Desktop, darkTheme = false)
+private fun PickerWideEmptyLightPreview() =
+    PickerPreview(PickerPreviewState.Empty, WindowClass.Desktop, darkTheme = false)
 
 @Preview(name = "Label picker · Popover · Empty · Dark", widthDp = 360)
 @Composable
-private fun PickerWideEmptyDarkPreview() = PickerPreview(PickerPreviewState.Empty, WindowClass.Desktop, darkTheme = true)
+private fun PickerWideEmptyDarkPreview() =
+    PickerPreview(PickerPreviewState.Empty, WindowClass.Desktop, darkTheme = true)
 
 @Preview(name = "Label picker · Popover · No match · Light", widthDp = 360)
 @Composable
-private fun PickerWideNoMatchLightPreview() = PickerPreview(PickerPreviewState.NoMatch, WindowClass.Desktop, darkTheme = false)
+private fun PickerWideNoMatchLightPreview() =
+    PickerPreview(PickerPreviewState.NoMatch, WindowClass.Desktop, darkTheme = false)
 
 @Preview(name = "Label picker · Popover · No match · Dark", widthDp = 360)
 @Composable
-private fun PickerWideNoMatchDarkPreview() = PickerPreview(PickerPreviewState.NoMatch, WindowClass.Desktop, darkTheme = true)
+private fun PickerWideNoMatchDarkPreview() =
+    PickerPreview(PickerPreviewState.NoMatch, WindowClass.Desktop, darkTheme = true)

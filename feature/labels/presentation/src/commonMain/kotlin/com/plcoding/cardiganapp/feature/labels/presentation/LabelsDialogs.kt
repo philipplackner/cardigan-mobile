@@ -59,43 +59,13 @@ private fun EditorDialog(
     editor: LabelDialog.Editor,
     onAction: (LabelsAction) -> Unit,
 ) {
-    val editable = !editor.isSaving
+    val isNew = editor.editingId == null
     val touch = isTouchSize
     CardiganDialog(
-        title = stringResource(if (editor.editingId == null) Res.string.labels_new_label else Res.string.labels_edit_title),
+        title = stringResource(if (isNew) Res.string.labels_new_label else Res.string.labels_edit_title),
         onDismissRequest = { onAction(LabelsAction.DismissDialog) },
         modifier = Modifier.testTag(LabelsTestTags.EDITOR_DIALOG),
-        content = {
-            Field(label = stringResource(Res.string.labels_dialog_name), modifier = Modifier.fillMaxWidth()) {
-                Input(
-                    value = editor.name,
-                    onValueChange = { onAction(LabelsAction.NameChange(it)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    isError = editor.nameError != null,
-                    enabled = editable,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onAction(LabelsAction.SubmitClick) }),
-                )
-                editor.nameError?.let { ErrorMessage(text = it.asString()) }
-            }
-            Field(label = stringResource(Res.string.labels_dialog_color), modifier = Modifier.fillMaxWidth()) {
-                Palette(selected = editor.color, enabled = editable, onSelect = { onAction(LabelsAction.ColorSelect(it)) })
-                Text(
-                    text = stringResource(editor.color.displayName),
-                    style = AppTheme.textStyles.sans12Regular145,
-                    color = AppTheme.colors.text.muted,
-                )
-            }
-            Field(label = stringResource(Res.string.labels_dialog_preview), modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(AppTheme.space.s6),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    LabelChip(name = editor.name, color = editor.color)
-                    Label(name = editor.name, color = editor.color)
-                }
-            }
-        },
+        content = { EditorFields(editor, onAction) },
         actions = {
             val modifier = if (touch) Modifier.weight(1f) else Modifier
             CardiganButton(
@@ -103,10 +73,10 @@ private fun EditorDialog(
                 onClick = { onAction(LabelsAction.DismissDialog) },
                 modifier = modifier,
                 style = ButtonStyle.Secondary,
-                enabled = editable,
+                enabled = !editor.isSaving,
             )
             CardiganButton(
-                text = stringResource(if (editor.editingId == null) Res.string.labels_create else Res.string.labels_save),
+                text = stringResource(if (isNew) Res.string.labels_create else Res.string.labels_save),
                 onClick = { onAction(LabelsAction.SubmitClick) },
                 modifier = modifier,
                 enabled = editor.canSubmit,
@@ -114,6 +84,43 @@ private fun EditorDialog(
             )
         },
     )
+}
+
+@Composable
+private fun EditorFields(
+    editor: LabelDialog.Editor,
+    onAction: (LabelsAction) -> Unit,
+) {
+    val editable = !editor.isSaving
+    Field(label = stringResource(Res.string.labels_dialog_name), modifier = Modifier.fillMaxWidth()) {
+        Input(
+            value = editor.name,
+            onValueChange = { onAction(LabelsAction.NameChange(it)) },
+            modifier = Modifier.fillMaxWidth(),
+            isError = editor.nameError != null,
+            enabled = editable,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onAction(LabelsAction.SubmitClick) }),
+        )
+        editor.nameError?.let { ErrorMessage(text = it.asString()) }
+    }
+    Field(label = stringResource(Res.string.labels_dialog_color), modifier = Modifier.fillMaxWidth()) {
+        Palette(selected = editor.color, enabled = editable, onSelect = { onAction(LabelsAction.ColorSelect(it)) })
+        Text(
+            text = stringResource(editor.color.displayName),
+            style = AppTheme.textStyles.sans12Regular145,
+            color = AppTheme.colors.text.muted,
+        )
+    }
+    Field(label = stringResource(Res.string.labels_dialog_preview), modifier = Modifier.fillMaxWidth()) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(AppTheme.space.s6),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LabelChip(name = editor.name, color = editor.color)
+            Label(name = editor.name, color = editor.color)
+        }
+    }
 }
 
 @Composable

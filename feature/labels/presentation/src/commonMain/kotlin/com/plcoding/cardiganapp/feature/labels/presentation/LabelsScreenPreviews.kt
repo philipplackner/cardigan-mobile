@@ -26,7 +26,9 @@ private val refreshingState = loadedState.copy(isRefreshing = true)
 private val editorState =
     loadedState.copy(dialog = LabelDialog.Editor(editingId = null, name = "backend", color = PaletteColor.Violet))
 private val editState =
-    loadedState.copy(dialog = LabelDialog.Editor(editingId = previewLabels[3].id, name = "bug", color = PaletteColor.Red))
+    loadedState.copy(
+        dialog = LabelDialog.Editor(editingId = previewLabels[3].id, name = "bug", color = PaletteColor.Red),
+    )
 private val deleteState = loadedState.copy(dialog = LabelDialog.Delete(previewLabels[3].id, "bug"))
 
 @Composable

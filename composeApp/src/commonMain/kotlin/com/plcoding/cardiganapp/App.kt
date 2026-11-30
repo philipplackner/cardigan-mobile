@@ -20,6 +20,7 @@ import com.plcoding.cardiganapp.di.AppBuildInfo
 import com.plcoding.cardiganapp.feature.auth.data.fixture.InMemorySessionManager
 import com.plcoding.cardiganapp.feature.boards.domain.BoardRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.navigateToBoard
+import com.plcoding.cardiganapp.feature.labels.presentation.navigation.navigateToLabels
 import com.plcoding.cardiganapp.navigation.AppNavHost
 import com.plcoding.cardiganapp.session.AppViewModel
 import com.plcoding.cardiganapp.session.DebugSessionOverlay
@@ -30,7 +31,6 @@ import com.plcoding.cardiganapp.toast.AppToastHost
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import com.plcoding.cardiganapp.feature.labels.presentation.navigation.navigateToLabels
 
 /**
  * The app root. While the session restores, it draws only the app background (Android keeps its

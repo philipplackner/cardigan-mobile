@@ -35,8 +35,8 @@ import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardList
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardRoute
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.navigateToNewBoard
 import com.plcoding.cardiganapp.feature.boards.presentation.sidebar.BoardsSidebarSection
-import org.jetbrains.compose.resources.stringResource
 import com.plcoding.cardiganapp.feature.labels.presentation.navigation.LabelsRoute
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The frame around every top-level screen (D1). Phone: only [content], the screens draw their own

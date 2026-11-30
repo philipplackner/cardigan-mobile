@@ -9,7 +9,6 @@ import cardiganapp.feature.labels.presentation.generated.resources.labels_name_t
 import cardiganapp.feature.labels.presentation.generated.resources.labels_no_longer_exists
 import cardiganapp.feature.labels.presentation.generated.resources.labels_refresh_failed
 import cardiganapp.feature.labels.presentation.generated.resources.labels_save_failed
-import com.plcoding.cardiganapp.core.domain.label.Label
 import com.plcoding.cardiganapp.core.domain.text.NameError
 import com.plcoding.cardiganapp.core.domain.text.normalizeText
 import com.plcoding.cardiganapp.core.domain.text.validateName
@@ -21,7 +20,6 @@ import com.plcoding.cardiganapp.core.presentation.toast.ToastType
 import com.plcoding.cardiganapp.core.presentation.util.UiText
 import com.plcoding.cardiganapp.feature.labels.domain.LabelNameFieldError
 import com.plcoding.cardiganapp.feature.labels.domain.LabelNameRules
-import com.plcoding.cardiganapp.feature.labels.domain.LabelPlacement
 import com.plcoding.cardiganapp.feature.labels.domain.LabelRepository
 import com.plcoding.cardiganapp.feature.labels.domain.LabelSaveError
 import com.plcoding.cardiganapp.feature.labels.domain.findNameClash
@@ -58,16 +56,47 @@ class LabelsViewModel(
 
     fun onAction(action: LabelsAction) {
         when (action) {
-            LabelsAction.RetryClick -> retry()
-            LabelsAction.Refresh -> refresh()
-            LabelsAction.NewLabelClick -> openEditor(LabelDialog.Editor(editingId = null, name = "", color = PaletteColor.Red))
-            is LabelsAction.EditClick -> findLabel(action.id)?.let { openEditor(LabelDialog.Editor(it.id, it.name, it.color)) }
-            is LabelsAction.DeleteClick -> findLabel(action.id)?.let { openDialog(LabelDialog.Delete(it.id, it.name)) }
-            is LabelsAction.NameChange -> changeName(action.name)
-            is LabelsAction.ColorSelect -> updateEditor { if (it.isSaving) it else it.copy(color = action.color) }
-            LabelsAction.SubmitClick -> submit()
-            LabelsAction.ConfirmDeleteClick -> confirmDelete()
-            LabelsAction.DismissDialog -> dismissDialog()
+            LabelsAction.RetryClick -> {
+                retry()
+            }
+
+            LabelsAction.Refresh -> {
+                refresh()
+            }
+
+            LabelsAction.NewLabelClick -> {
+                openEditor(
+                    LabelDialog.Editor(editingId = null, name = "", color = PaletteColor.Red),
+                )
+            }
+
+            is LabelsAction.EditClick -> {
+                _state.value.findLabel(action.id)?.let { openEditor(LabelDialog.Editor(it.id, it.name, it.color)) }
+            }
+
+            is LabelsAction.DeleteClick -> {
+                _state.value.findLabel(action.id)?.let { openDialog(LabelDialog.Delete(it.id, it.name)) }
+            }
+
+            is LabelsAction.NameChange -> {
+                changeName(action.name)
+            }
+
+            is LabelsAction.ColorSelect -> {
+                updateEditor { if (it.isSaving) it else it.copy(color = action.color) }
+            }
+
+            LabelsAction.SubmitClick -> {
+                submit()
+            }
+
+            LabelsAction.ConfirmDeleteClick -> {
+                confirmDelete()
+            }
+
+            LabelsAction.DismissDialog -> {
+                dismissDialog()
+            }
         }
     }
 
@@ -101,7 +130,11 @@ class LabelsViewModel(
                 LoadKind.First, LoadKind.Retry -> {
                     // A failed load is shown even when a write made it stale: the list is still unknown.
                     _state.update {
-                        it.copy(isLoading = false, loadFailed = it.loadFailed || (result is Result.Error && it.labels == null))
+                        it.copy(
+                            isLoading = false,
+                            loadFailed =
+                                it.loadFailed || (result is Result.Error && it.labels == null),
+                        )
                     }
                 }
 
@@ -120,7 +153,13 @@ class LabelsViewModel(
             val result = repository.labels()
             _state.update { current ->
                 val loaded =
-                    if (startedAt == generation && result is Result.Success) current.withLoaded(result.data) else current
+                    if (startedAt == generation &&
+                        result is Result.Success
+                    ) {
+                        current.withLoaded(result.data)
+                    } else {
+                        current
+                    }
                 val dialog = loaded.dialog
                 if (endsWait && dialog is LabelDialog.Editor && dialog.isWaitingForReload) {
                     loaded.copy(dialog = dialog.copy(isWaitingForReload = false))
@@ -130,9 +169,6 @@ class LabelsViewModel(
             }
         }
     }
-
-    private fun LabelsState.withLoaded(labels: List<Label>): LabelsState =
-        copy(labels = labels.map { it.toUi() }, createdWhileUnloaded = emptyList(), loadFailed = false)
 
     private fun openEditor(editor: LabelDialog.Editor) {
         hasSubmitted = false
@@ -144,12 +180,13 @@ class LabelsViewModel(
     }
 
     private fun dismissDialog() {
-        when (val dialog = _state.value.dialog) {
-            is LabelDialog.Editor -> if (dialog.isSaving) return
-            is LabelDialog.Delete -> if (dialog.isDeleting) return
-            null -> return
-        }
-        _state.update { it.copy(dialog = null) }
+        val canDismiss =
+            when (val dialog = _state.value.dialog) {
+                is LabelDialog.Editor -> !dialog.isSaving
+                is LabelDialog.Delete -> !dialog.isDeleting
+                null -> false
+            }
+        if (canDismiss) _state.update { it.copy(dialog = null) }
     }
 
     private fun changeName(name: String) {
@@ -167,32 +204,38 @@ class LabelsViewModel(
         editingId: Uuid?,
     ): UiText? {
         val normalized = normalizeText(name)
-        validateName(normalized, LabelNameRules.MAX_LENGTH)?.let { return it.toUiText() }
-        val labels = _state.value.labels ?: return null
-        return findNameClash(labels.map { it.toDomain() }, normalized, editingId)?.let { nameTaken(normalized) }
+        val labels = _state.value.labels
+        val clash = labels?.let { findNameClash(it.map { label -> label.toDomain() }, normalized, editingId) }
+        return validateName(normalized, LabelNameRules.MAX_LENGTH)?.toUiText()
+            ?: clash?.let { nameTaken(normalized) }
     }
 
     private fun submit() {
-        val editor = _state.value.dialog as? LabelDialog.Editor ?: return
-        if (editor.isSaving || editor.isWaitingForReload) return
+        val editor = _state.value.dialog as? LabelDialog.Editor
+        if (editor == null || editor.isSaving || editor.isWaitingForReload) return
         hasSubmitted = true
         val error = validate(editor.name, editor.editingId)
-        if (error != null) {
-            updateEditor { it.copy(nameError = error) }
-            return
-        }
         val name = normalizeText(editor.name)
-        val editingId = editor.editingId
-        if (editingId == null) {
-            create(name, editor.color)
-            return
+        val original = editor.editingId?.let(_state.value::findLabel)
+        when {
+            error != null -> {
+                updateEditor { it.copy(nameError = error) }
+            }
+
+            editor.editingId == null -> {
+                create(name, editor.color)
+            }
+
+            original == null || (original.name == name && original.color == editor.color) -> {
+                _state.update {
+                    it.copy(dialog = null)
+                }
+            }
+
+            else -> {
+                update(original, name, editor.color)
+            }
         }
-        val original = findLabel(editingId)
-        if (original == null || (original.name == name && original.color == editor.color)) {
-            _state.update { it.copy(dialog = null) }
-            return
-        }
-        update(original, name, editor.color)
     }
 
     private fun create(
@@ -209,7 +252,10 @@ class LabelsViewModel(
                         if (state.labels != null) {
                             state.copy(labels = state.labels.place(result.data), dialog = null)
                         } else {
-                            state.copy(createdWhileUnloaded = state.createdWhileUnloaded.place(result.data), dialog = null)
+                            state.copy(
+                                createdWhileUnloaded = state.createdWhileUnloaded.place(result.data),
+                                dialog = null,
+                            )
                         }
                     }
                     if (wasUnloaded) startBackgroundReload()
@@ -298,51 +344,13 @@ class LabelsViewModel(
         }
     }
 
-    private fun findLabel(id: Uuid): LabelUi? {
-        val state = _state.value
-        return state.labels?.firstOrNull { it.id == id } ?: state.createdWhileUnloaded.firstOrNull { it.id == id }
-    }
-
     private inline fun updateEditor(crossinline transform: (LabelDialog.Editor) -> LabelDialog.Editor) {
         _state.update { state ->
             val editor = state.dialog as? LabelDialog.Editor ?: return@update state
             state.copy(dialog = transform(editor))
         }
     }
-
-    private fun LabelsState.replacing(label: LabelUi): LabelsState =
-        copy(
-            labels = labels?.let { list -> if (list.any { it.id == label.id }) list.place(label, replace = true) else list },
-            createdWhileUnloaded =
-                if (createdWhileUnloaded.any { it.id == label.id }) {
-                    createdWhileUnloaded.place(label, replace = true)
-                } else {
-                    createdWhileUnloaded
-                },
-        )
-
-    private fun LabelsState.removing(id: Uuid): LabelsState =
-        copy(
-            labels = labels?.filterNot { it.id == id },
-            createdWhileUnloaded = createdWhileUnloaded.filterNot { it.id == id },
-        )
-
-    private fun List<LabelUi>.place(label: Label): List<LabelUi> = place(label.toUi(), replace = false)
-
-    private fun List<LabelUi>.place(
-        label: LabelUi,
-        replace: Boolean,
-    ): List<LabelUi> {
-        val domain = map { it.toDomain() }
-        val placed =
-            if (replace) LabelPlacement.replace(domain, label.toDomain()) else LabelPlacement.insert(domain, label.toDomain())
-        return placed.map { it.toUi() }
-    }
 }
-
-private fun Label.toUi(): LabelUi = LabelUi(id, name, color.toPalette())
-
-private fun LabelUi.toDomain(): Label = Label(id, name, color.toDomain())
 
 private fun nameTaken(name: String): UiText = UiText.Resource(Res.string.labels_name_taken, arrayOf(name))
 
