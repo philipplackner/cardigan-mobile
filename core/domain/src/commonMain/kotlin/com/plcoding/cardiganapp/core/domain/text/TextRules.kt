@@ -13,6 +13,15 @@ sealed interface NameError : Error {
     ) : NameError
 }
 
+/** Multi-line text field errors from cardigan-shared-specs `text-length`, such as a card description. */
+sealed interface MultiLineTextError : Error {
+    data object InvalidCharacter : MultiLineTextError
+
+    data class TooLong(
+        val max: Int,
+    ) : MultiLineTextError
+}
+
 /**
  * Normalizes user text per cardigan-shared-specs `text-length`: CRLF and lone CR become LF, then
  * NFC, then leading and trailing Unicode White_Space is removed. Not for passwords. The steps are
@@ -114,6 +123,20 @@ fun validateName(
         normalized.isEmpty() -> NameError.Required
         hasInvalidCharacter(normalized, multiLine = false) -> NameError.InvalidCharacter
         codePointLength(normalized) > max -> NameError.TooLong(max)
+        else -> null
+    }
+
+/**
+ * Validates already normalized multi-line text and returns the first broken rule: invalid
+ * character, then too long in code points. Empty text is valid.
+ */
+fun validateMultiLineText(
+    normalized: String,
+    max: Int,
+): MultiLineTextError? =
+    when {
+        hasInvalidCharacter(normalized, multiLine = true) -> MultiLineTextError.InvalidCharacter
+        codePointLength(normalized) > max -> MultiLineTextError.TooLong(max)
         else -> null
     }
 

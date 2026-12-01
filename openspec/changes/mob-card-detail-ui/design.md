@@ -9,7 +9,7 @@ See proposal.md for the why, decisions.md for every settled choice and `specs/ca
 - `:core:presentation` has `UiText`, `ObserveAsEvents`, `ToastController` / `ToastMessage` / `ToastType`, and `NameError.toUiText()` (board/column/label copy, "Enter a name.").
 - `:core:designsystem` has `Panel` (`cardId`, `columnText`, `onCloseClick`, `closeContentDescription`, `footer`, `body`), `CardiganDialog`, `CardiganButton` (`isLoading`, `ButtonStyle.Primary/Secondary/Danger/DangerGhost`), `TextArea`, `Field`, `ErrorMessage`, `LabelChip`, `Skeleton`, `EmptyState`, `CenteredAppBar`, `BottomSheet`, `Popover`, `LocalWindowClass` / `WindowClass`, and `AppTheme.width.panelTablet` (420 dp) / `panelDesktop` (452 dp).
 - `LabelSource` is bound to `NotConnectedLabelSource` in `boardsDataModule` today; `mob-labels-ui` replaces that binding. `Clock` and `TimeZone` are bound in `boardsPresentationModule`.
-- The stateless label picker comes from `mob-labels-ui` (planned in parallel, same repo) in `:core:designsystem`, on design-system types.
+- The stateless label picker comes from `mob-labels-ui` (the change `add-labels-ui`, merged) in `:core:designsystem`, on design-system types: `LabelPickerContent(options, selectedIds, query, loadState, onQueryChange, onToggle, onRetry, onDismiss, onManageLabels, onGoToLabels, modifier)` in `components/labelpicker/`, with `LabelPickerOption`, `LabelPickerLoadState` and `LabelPickerTestTags`. It is content only, without a container: the host shows it in its own `BottomSheet` (Phone) or `Popover` (Tablet, Desktop), as the `label-picker` spec requires.
 
 ## Goals / Non-Goals
 
@@ -142,7 +142,7 @@ data class LabelUi(val id: Uuid, val name: String, val color: LabelColor)
 data class LabelPickerState(
     val query: String,
     val status: PickerStatus,                             // Loading (no cache) | Failed (no cache) | Ready
-    val options: List<LabelOptionUi>,                     // unfiltered cached labels, sorted, with checked flag; filtering happens in LabelPicker (filterLabelOptions)
+    val options: List<LabelOptionUi>,                     // unfiltered cached labels, sorted, with checked flag; filtering happens in LabelPickerContent (filterLabelOptions)
 )
 data class LabelOptionUi(val label: LabelUi, val isChecked: Boolean)
 
@@ -200,7 +200,7 @@ Converts both to `LocalDateTime` in `timeZone`; same date → "today, HH:mm", pr
 - **Phone**: a full-size `Column` with `CenteredAppBar` (× left with "Close card", display ID title in mono), the "{column} · {board}" line, the scrolling body and a footer with Delete (`DangerGhost`) and Save (`Primary`).
 - **Tablet / Desktop**: `Panel(cardId = displayId, columnText = "in {column}")` with width `panelTablet` or `panelDesktop`, footer Delete · Cancel · Save. The host draws the scrim/board behind it and reports a tap outside through `leaveHandle.outsideClick()`.
 
-The body is shared: title `TextArea` (type Title, placeholder "Card title"), labels `Field` (chips via `LabelChip` with content description "Label {name}", "No labels", "Edit labels" ghost button), description `TextArea` with "Plain text" helper, and the two timestamp lines. Loading shows `Skeleton` blocks in the same slots; `LoadFailed` shows `EmptyState` with "Try again". Dialogs use `CardiganDialog`. The Screen renders `LabelPicker` from `mob-labels-ui` once, with `anchor` = the "Edit labels" button. It chooses the bottom sheet (phone) or popover (wide) itself. The Screen passes `visible = state.picker != null`, the full, unfiltered cached list as `List<LabelPickerOption>?` (`null` when nothing is cached), `selectedIds` from the draft (`uuid.toString()`), `query`, and `loadState` mapped from `PickerStatus`. The test tag `card_detail_picker_sheet` or `card_detail_picker_popover` goes on `LabelPicker`'s `modifier`, chosen by window class; `mob-labels-ui` puts that `modifier` on the sheet or popover container.
+The body is shared: title `TextArea` (type Title, placeholder "Card title"), labels `Field` (chips via `LabelChip` with content description "Label {name}", "No labels", "Edit labels" ghost button), description `TextArea` with "Plain text" helper, and the two timestamp lines. Loading shows `Skeleton` blocks in the same slots; `LoadFailed` shows `EmptyState` with "Try again". Dialogs use `CardiganDialog`. While `state.picker != null`, the Screen wraps `LabelPickerContent` from `mob-labels-ui` in its own container, chosen from `LocalWindowClass`: a `BottomSheet` on Phone, and a `Popover` anchored on the "Edit labels" button on Tablet and Desktop. The container's dismiss (swipe down, tap outside, back) sends `PickerClose`, like the picker's "Done". The Screen passes the full, unfiltered cached list as `List<LabelPickerOption>?` (`null` when nothing is cached), `selectedIds` from the draft (`uuid.toString()`), the raw `query`, and `loadState` mapped from `PickerStatus`; the picker filters. The test tag `card_detail_picker_sheet` goes on the `BottomSheet`'s `modifier` and `card_detail_picker_popover` on the `Popover`'s `modifier`.
 
 ### Root and host contract (D9)
 
@@ -242,7 +242,7 @@ Test tags: `card_detail_skeleton` on the loading skeleton, `card_detail_picker_s
 
 ## Risks / Trade-offs
 
-- [The label picker's API from `mob-labels-ui` isn't written yet] → The ViewModel exposes its own `LabelPickerState`; only the Screen maps it to the picker's inputs. If that change lands after this one starts, the Screen task waits for it; the ViewModel and its tests don't.
+- [The label picker from `mob-labels-ui` is content only] → Card detail owns the `BottomSheet` / `Popover` around `LabelPickerContent` (user decision). The ViewModel exposes its own `LabelPickerState`; only the Screen maps it to the picker's inputs and picks the container.
 - [Picker search is `filterLabelOptions` from `mob-labels-ui` (trim, NFC, `contains(ignoreCase = true)`), not full case folding] → The card detail spec asks only for a case-insensitive match; one filter for every host keeps the results the same.
 - [Chip order uses `sortedForCard()`, which uses `lowercase()` today] → Same as above.
 - [Clock/TimeZone move to `appModule` touches the boards Koin module] → Covered by the existing Koin check test and the boards UI tests.
@@ -255,4 +255,4 @@ New code only. No data migration. Rollback is removing the cards modules from `a
 
 ## Open Questions
 
-- Exact composable and type names of the label picker in `:core:designsystem` — follow `mob-labels-ui`'s design when it is written; only the Screen's mapping depends on them.
+- (resolved) Label picker API: `LabelPickerContent` without a container; card detail wraps it in its own `BottomSheet` / `Popover`.

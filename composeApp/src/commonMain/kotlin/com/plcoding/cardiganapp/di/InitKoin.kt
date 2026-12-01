@@ -5,6 +5,8 @@ import com.plcoding.cardiganapp.feature.auth.data.fixture.fixtureAuthModule
 import com.plcoding.cardiganapp.feature.auth.presentation.di.authPresentationModule
 import com.plcoding.cardiganapp.feature.boards.data.di.boardsDataModule
 import com.plcoding.cardiganapp.feature.boards.presentation.di.boardsPresentationModule
+import com.plcoding.cardiganapp.feature.cards.data.di.cardsDataModule
+import com.plcoding.cardiganapp.feature.cards.presentation.di.cardsPresentationModule
 import com.plcoding.cardiganapp.feature.labels.data.di.labelsDataModule
 import com.plcoding.cardiganapp.feature.labels.presentation.di.labelsPresentationModule
 import com.plcoding.cardiganapp.feature.transfer.data.di.transferDataModule
@@ -41,6 +43,8 @@ fun appModules(isDebug: Boolean = false): List<Module> =
         authPresentationModule,
         boardsDataModule,
         boardsPresentationModule,
+        cardsDataModule,
+        cardsPresentationModule,
         labelsDataModule,
         labelsPresentationModule,
         transferDataModule,

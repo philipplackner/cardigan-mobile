@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -49,6 +50,8 @@ fun TextArea(
     type: TextAreaType,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
+    enabled: Boolean = true,
+    placeholder: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     interactionSource: MutableInteractionSource? = null,
@@ -71,11 +74,14 @@ fun TextArea(
             }
         }
 
+    val textStyle = textAreaStyle(type).copy(color = colors.text.primary)
+
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        textStyle = textAreaStyle(type).copy(color = colors.text.primary),
+        enabled = enabled,
+        textStyle = textStyle,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         singleLine = false,
@@ -85,10 +91,13 @@ fun TextArea(
             Box(
                 modifier =
                     Modifier
-                        .fieldContainer(isFocused = isFocused, isError = isError, readOnly = false, enabled = true)
+                        .fieldContainer(isFocused = isFocused, isError = isError, readOnly = false, enabled = enabled)
                         .heightIn(min = minHeight)
                         .padding(padding),
             ) {
+                if (value.isEmpty() && placeholder != null) {
+                    Text(text = placeholder, style = textStyle, color = colors.text.faint)
+                }
                 innerTextField()
             }
         },

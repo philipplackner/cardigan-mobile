@@ -1,0 +1,62 @@
+<resources>
+    <string name="card_time_today">today, %1$s</string>
+    <string name="card_time_yesterday">yesterday, %1$s</string>
+    <string name="card_time_date_1">Jan %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_2">Feb %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_3">Mar %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_4">Apr %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_5">May %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_6">Jun %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_7">Jul %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_8">Aug %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_9">Sep %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_10">Oct %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_11">Nov %1$d, %2$d, %3$s</string>
+    <string name="card_time_date_12">Dec %1$d, %2$d, %3$s</string>
+    <string name="card_detail_created">Created %1$s</string>
+    <string name="card_detail_updated">Updated %1$s</string>
+
+    <string name="card_detail_column_board">%1$s · %2$s</string>
+    <string name="card_detail_in_column">in %1$s</string>
+    <string name="card_detail_title_label">Title</string>
+    <string name="card_detail_title_placeholder">Card title</string>
+    <string name="card_detail_labels_label">Labels</string>
+    <string name="card_detail_edit_labels">Edit labels</string>
+    <string name="card_detail_no_labels">No labels</string>
+    <string name="card_detail_description_label">Description</string>
+    <string name="card_detail_description_helper">Plain text</string>
+    <string name="card_detail_delete">Delete</string>
+    <string name="card_detail_cancel">Cancel</string>
+    <string name="card_detail_save">Save</string>
+    <string name="card_detail_save_changes">Save changes</string>
+    <string name="card_detail_saving">Saving…</string>
+
+    <string name="card_detail_title_required">Enter a title.</string>
+    <plurals name="card_detail_description_too_long">
+        <item quantity="one">Use at most %1$s character.</item>
+        <item quantity="other">Use at most %1$s characters.</item>
+    </plurals>
+    <string name="card_detail_description_invalid_character">Remove control characters.</string>
+
+    <string name="card_detail_save_failed">Couldn't save %1$s. Check your connection and try again.</string>
+    <string name="card_detail_delete_failed">Couldn't delete %1$s. Check your connection and try again.</string>
+    <string name="card_detail_missing">This card no longer exists.</string>
+
+    <string name="card_detail_load_failed_title">Couldn't load this card</string>
+    <string name="card_detail_load_failed_body">Check your connection and try again.</string>
+    <string name="card_detail_try_again">Try again</string>
+
+    <string name="card_detail_discard_title">Discard changes?</string>
+    <string name="card_detail_discard_body">Your changes to %1$s haven't been saved.</string>
+    <string name="card_detail_keep_editing">Keep editing</string>
+    <string name="card_detail_discard">Discard</string>
+
+    <string name="card_detail_delete_title">Delete card %1$s?</string>
+    <string name="card_detail_delete_body">“%1$s” will be deleted. This can't be undone.</string>
+    <string name="card_detail_delete_confirm">Delete card</string>
+
+    <string name="card_detail_close_description">Close card</string>
+    <string name="card_detail_edit_labels_description">Edit labels</string>
+    <string name="card_detail_delete_description">Delete card %1$s</string>
+    <string name="card_detail_label_chip_description">Label %1$s</string>
+</resources>

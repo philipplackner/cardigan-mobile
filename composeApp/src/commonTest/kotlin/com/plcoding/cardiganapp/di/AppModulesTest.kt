@@ -41,6 +41,9 @@ import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardList
 import com.plcoding.cardiganapp.feature.boards.presentation.newboard.NewBoardViewModel
 import com.plcoding.cardiganapp.feature.boards.presentation.renameboard.RenameBoardViewModel
 import com.plcoding.cardiganapp.feature.boards.presentation.sidebar.BoardsSidebarViewModel
+import com.plcoding.cardiganapp.feature.cards.data.NotConnectedCardRepository
+import com.plcoding.cardiganapp.feature.cards.domain.CardRepository
+import com.plcoding.cardiganapp.feature.cards.presentation.detail.CardDetailViewModel
 import com.plcoding.cardiganapp.feature.labels.data.NotConnectedLabelRepository
 import com.plcoding.cardiganapp.feature.labels.data.RepositoryLabelSource
 import com.plcoding.cardiganapp.feature.labels.domain.LabelRepository
@@ -70,7 +73,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.uuid.Uuid
 
-/** Resolves the auth, session, board and transfer definitions of [appModules]. */
+/** Resolves the auth, session, board, card and transfer definitions of [appModules]. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppModulesTest {
     @BeforeTest
@@ -209,6 +212,18 @@ class AppModulesTest {
                 .isEqualTo(Result.Error(CardCreateError.Failed))
             assertThat(koin.get<LabelSource>().labels()).isInstanceOf<Result.Error<*>>()
         }
+
+    // tests.md: mob-card-detail-ui C50
+    @Test
+    fun cardDetailResolvesWithTheStandInRepository() {
+        val koin = koinApplication { modules(appModules()) }.also { apps += it }.koin
+
+        assertThat(koin.get<CardRepository>()).isInstanceOf<NotConnectedCardRepository>()
+        koin.get<CardDetailViewModel> {
+            parametersOf(SavedStateHandle(mapOf("cardId" to Uuid.random().toString())))
+        }
+        get(koin)
+    }
 
     // tests.md: add-labels-ui C13
     @Test

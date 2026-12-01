@@ -60,6 +60,7 @@ fun CardiganIconButton(
     size: IconButtonSize = IconButtonSize.Medium,
     selected: Boolean = false,
     badge: String? = null,
+    enabled: Boolean = true,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(AppTheme.radius.r6)
@@ -99,6 +100,7 @@ fun CardiganIconButton(
                 IconButton(
                     onClick = onClick,
                     modifier = buttonModifier,
+                    enabled = enabled,
                     colors = buttonColors,
                     shape = shape,
                     content = content,
@@ -108,6 +110,7 @@ fun CardiganIconButton(
             IconButtonStyle.Boxed -> {
                 OutlinedIconButton(
                     onClick = onClick,
+                    enabled = enabled,
                     modifier =
                         Modifier
                             .dropShadow(shape, AppTheme.shadows.small)

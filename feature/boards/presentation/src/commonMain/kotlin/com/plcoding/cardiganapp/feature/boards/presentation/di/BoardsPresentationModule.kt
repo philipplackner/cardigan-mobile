@@ -10,17 +10,13 @@ import com.plcoding.cardiganapp.feature.boards.presentation.sidebar.BoardsSideba
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.datetime.TimeZone
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
-import kotlin.time.Clock
 
 val boardsPresentationModule =
     module {
         single { BoardListReloader(get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
-        single<Clock> { Clock.System }
-        factory<TimeZone> { TimeZone.currentSystemDefault() }
 
         viewModelOf(::BoardListViewModel)
         viewModelOf(::NewBoardViewModel)
