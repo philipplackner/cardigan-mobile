@@ -2,6 +2,7 @@ package com.plcoding.cardiganapp.feature.labels.presentation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.plcoding.cardiganapp.core.designsystem.preview.NoInitialFocus
 import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.designsystem.theme.WindowClass
 import kotlin.uuid.Uuid
@@ -38,7 +39,9 @@ private fun LabelsPreview(
     darkTheme: Boolean = false,
 ) {
     AppTheme(darkTheme = darkTheme, windowClass = windowClass) {
-        LabelsScreen(state = state, onAction = {}, onBack = {})
+        NoInitialFocus {
+            LabelsScreen(state = state, onAction = {}, onBack = {})
+        }
     }
 }
 
