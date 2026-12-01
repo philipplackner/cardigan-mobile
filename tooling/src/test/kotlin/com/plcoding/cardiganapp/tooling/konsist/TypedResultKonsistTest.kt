@@ -20,7 +20,7 @@ class TypedResultKonsistTest {
             requireMatches(
                 "Domain *Repository and *DataSource interfaces",
                 projectScope.interfaces().filter { declaration ->
-                    declaration.packagee?.name?.contains(".domain") == true &&
+                    (declaration.isInDomainModule || declaration.packagee?.name?.contains(".domain") == true) &&
                         (declaration.name.endsWith("Repository") || declaration.name.endsWith("DataSource"))
                 },
             )

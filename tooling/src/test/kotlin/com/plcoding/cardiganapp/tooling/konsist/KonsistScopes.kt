@@ -25,6 +25,12 @@ val KoPathProvider.sourceSet: String?
             .substringBefore('/')
             .ifEmpty { null }
 
+private val domainModule = Regex("^(core/domain|feature/[^/]+/domain)$")
+
+/** True for files of `:core:domain` and the feature domain modules, whatever their package line says. */
+val KoPathProvider.isInDomainModule: Boolean
+    get() = modulePath?.let { domainModule.matches(it) } == true
+
 val KoPathProvider.isInMainSourceSet: Boolean
     get() = sourceSet?.let { it == "main" || it.endsWith("Main") } == true
 

@@ -20,7 +20,7 @@ A Konsist check SHALL fail when a file in a `*.domain` package of a core or feat
 ## ADDED Requirements
 
 ### Requirement: Repository and data source functions return typed results
-A Konsist check SHALL fail when a function declared in an interface whose name ends in `Repository` or `DataSource`, in a `*.domain` package, has a return type other than `Result`, `EmptyResult`, or a `Flow` (or `StateFlow`/`SharedFlow`) whose element type is `Result` or `EmptyResult`. Properties of those interfaces SHALL NOT be checked.
+A Konsist check SHALL fail when a function declared in an interface whose name ends in `Repository` or `DataSource`, in a `*.domain` package or in a file of `:core:domain` or a feature domain module (whatever its package line says), has a return type other than `Result`, `EmptyResult`, or a `Flow` (or `StateFlow`/`SharedFlow`) whose element type is `Result` or `EmptyResult`. Properties of those interfaces SHALL NOT be checked.
 
 #### Scenario: Function returns a plain value
 - **WHEN** a domain interface `LabelRepository` declares `suspend fun labels(): List<Label>`
@@ -41,6 +41,10 @@ A Konsist check SHALL fail when a function declared in an interface whose name e
 #### Scenario: Property is not checked
 - **WHEN** a domain `*Repository` interface declares `val boards: StateFlow<List<BoardSummary>?>`
 - **THEN** the check does not report it
+
+#### Scenario: Domain module file without a package line
+- **WHEN** a file in `:feature:cards:domain` has no package line and declares `interface DemoRepository { fun getItems(): List<String> }`
+- **THEN** `./gradlew konsist` fails and names `DemoRepository.getItems`
 
 #### Scenario: Other interfaces
 - **WHEN** a domain interface not named `*Repository` or `*DataSource` declares `suspend fun logout()`
