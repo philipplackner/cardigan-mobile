@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Domain code stays free of other layers and frameworks
-A Konsist check SHALL fail when a file in a `*.domain` package of a core or feature domain module imports from `*.data`, `*.presentation`, `*.designsystem`, `io.ktor`, `org.koin`, `androidx` (including `androidx.compose`), `org.jetbrains.compose` or `kotlinx.serialization`.
+A Konsist check SHALL fail when a file in `:core:domain` or a feature domain module (any source set, whatever its package line says) imports from `*.data`, `*.presentation`, `*.designsystem`, `io.ktor`, `org.koin`, `androidx` (including `androidx.compose`), `org.jetbrains.compose` or `kotlinx.serialization`.
 
 #### Scenario: Domain imports Ktor
 - **WHEN** a file in `:feature:boards:domain` imports `io.ktor.client.HttpClient`
@@ -11,6 +11,10 @@ A Konsist check SHALL fail when a file in a `*.domain` package of a core or feat
 
 #### Scenario: Domain imports kotlinx.serialization
 - **WHEN** a file in `:core:domain` imports `kotlinx.serialization.Serializable`
+- **THEN** `./gradlew konsist` fails and names the file and import
+
+#### Scenario: Domain file without a package line
+- **WHEN** a file in `:feature:cards:domain` has no package line and imports `io.ktor.client.HttpClient`
 - **THEN** `./gradlew konsist` fails and names the file and import
 
 #### Scenario: Clean domain
@@ -59,7 +63,7 @@ A Konsist check SHALL fail when a function of a `*Repository` or `*DataSource` i
 - **THEN** the check does not report it
 
 ### Requirement: Presentation code does not reach the network or data layer
-A Konsist check SHALL fail when a file in a `*.presentation` or `*.designsystem` package of a feature presentation module, `:core:presentation` or `:core:designsystem` imports from `io.ktor` or from a `*.data` package.
+A Konsist check SHALL fail when a file in a feature presentation module, `:core:presentation` or `:core:designsystem` (any source set, whatever its package line says) imports from `io.ktor` or from a `*.data` package.
 
 #### Scenario: Presentation imports Ktor
 - **WHEN** a file in `:feature:labels:presentation` imports `io.ktor.client.HttpClient`
@@ -68,6 +72,10 @@ A Konsist check SHALL fail when a file in a `*.presentation` or `*.designsystem`
 #### Scenario: Presentation imports a data package
 - **WHEN** a file in `:feature:boards:presentation` imports `com.plcoding.cardiganapp.feature.boards.data.InMemoryBoardRepository`
 - **THEN** `./gradlew konsist` fails
+
+#### Scenario: Presentation file without a package line
+- **WHEN** a file in `:feature:labels:presentation` has no package line and imports `io.ktor.client.HttpClient`
+- **THEN** `./gradlew konsist` fails and names the file and import
 
 #### Scenario: Clean presentation
 - **WHEN** presentation files import domain, core presentation, design system, Compose and Koin packages only

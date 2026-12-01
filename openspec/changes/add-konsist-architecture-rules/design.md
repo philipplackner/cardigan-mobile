@@ -53,7 +53,7 @@ A function is accepted when its return type resolves to `com.plcoding.cardiganap
 
 ### Presentation imports
 
-Select files whose module path is `feature/*/presentation/`, `core/presentation/` or `core/designsystem/`. Fail on an import whose name is `io.ktor` or starts with `io.ktor.`, or that has a `data` package segment. Same matching style as the domain check.
+Select every file whose module path is `feature/*/presentation`, `core/presentation` or `core/designsystem`, in any source set and whatever its package line says, so a missing or wrong package line can't hide a file. The domain check selects files the same way from `core/domain` and `feature/*/domain`. Fail on an import whose name is `io.ktor` or starts with `io.ktor.`, or that has a `data` package segment. Same matching style as the domain check.
 
 ### Screen states
 

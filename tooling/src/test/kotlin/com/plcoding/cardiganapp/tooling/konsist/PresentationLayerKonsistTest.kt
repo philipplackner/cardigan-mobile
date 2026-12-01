@@ -3,10 +3,7 @@ package com.plcoding.cardiganapp.tooling.konsist
 import kotlin.test.Test
 
 class PresentationLayerKonsistTest {
-    private val presentationModulePath =
-        Regex("^(core/presentation/src/|core/designsystem/src/|feature/[^/]+/presentation/src/)")
-
-    private val presentationPackage = Regex("\\.(presentation|designsystem)(\\.|$)")
+    private val presentationModule = Regex("^(core/presentation|core/designsystem|feature/[^/]+/presentation)$")
 
     private fun isForbidden(importName: String): Boolean =
         importName == "io.ktor" || importName.startsWith("io.ktor.") || "data" in importName.split('.')
@@ -17,8 +14,7 @@ class PresentationLayerKonsistTest {
             requireMatches(
                 "Presentation files",
                 projectScope.files.filter { file ->
-                    presentationModulePath.containsMatchIn(file.projectPath.removePrefix("/")) &&
-                        file.packagee?.name?.let { presentationPackage.containsMatchIn(it) } == true
+                    file.modulePath?.let { presentationModule.matches(it) } == true
                 },
             )
 

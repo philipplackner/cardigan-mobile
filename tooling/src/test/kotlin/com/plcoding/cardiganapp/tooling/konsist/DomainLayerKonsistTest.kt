@@ -4,8 +4,6 @@ import com.lemonappdev.konsist.api.verify.assertFalse
 import kotlin.test.Test
 
 class DomainLayerKonsistTest {
-    private val domainModulePath = Regex("^(core/domain/src/|feature/[^/]+/domain/src/)")
-
     private val forbiddenSegments = listOf("data", "presentation", "designsystem")
 
     private val forbiddenRoots =
@@ -20,10 +18,7 @@ class DomainLayerKonsistTest {
         val domainFiles =
             requireMatches(
                 "Domain files",
-                projectScope.files.filter { file ->
-                    domainModulePath.containsMatchIn(file.projectPath.removePrefix("/")) &&
-                        file.packagee?.name?.contains(".domain") == true
-                },
+                projectScope.files.filter { it.isInDomainModule },
             )
 
         domainFiles.flatMap { it.imports }.assertFalse { isForbidden(it.name) }
