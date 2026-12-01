@@ -42,5 +42,6 @@ val konsistTest by tasks.registering(Test::class) {
     testClassesDirs = testSourceSet.output.classesDirs
     classpath = konsistTestRuntimeClasspath + testSourceSet.output + sourceSets.main.get().output
     include("com/plcoding/cardiganapp/tooling/konsist/**")
+    systemProperty("cardigan.project.dir", rootProject.layout.projectDirectory.asFile.absolutePath)
     doNotTrackState("Konsist reads source files that are not task inputs.")
 }
