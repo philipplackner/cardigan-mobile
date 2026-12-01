@@ -45,14 +45,11 @@ A file's module is its project path before `/src/`, its source set the path segm
 
 `requireMatches(ruleName, items)` fails with `<ruleName> matched nothing` when `items` is empty and returns them otherwise. Every check passes its selection through it before asserting. The existing `isNotEmpty()` assertion in the domain check is replaced by it.
 
-### Typed results by return type text
+### Typed results by resolved type name
 
-Select interfaces in `*.domain` packages whose name ends in `Repository` or `DataSource`, then their functions (not properties). For each function take the return type text, drop a package qualifier and nullability, and accept it when:
+Select interfaces named `*Repository` or `*DataSource` that are in a domain module (`core/domain`, `feature/*/domain`) or in a `*.domain` package, then their functions (not properties). Konsist has no type resolution, so the check resolves each written type name itself, in Kotlin's lookup order: a package-qualified name as written; an explicit import or import alias; a declaration with that name in the file's own package; a star import whose package holds that name (project declarations, or the known `kotlinx.coroutines.flow` types). Anything else would come from a default import such as `kotlin.Result`, or is unknown, and is rejected.
 
-- the outer type is `Result` or `EmptyResult`, or
-- the outer type is `Flow`, `StateFlow` or `SharedFlow` and its single type argument's outer type is `Result` or `EmptyResult`.
-
-A function without a declared return type (implicit `Unit`) fails. Alternative considered: resolving `EmptyResult` through its type alias. Not possible without type resolution, and not needed because the alias name is accepted directly.
+A function is accepted when its return type resolves to `com.plcoding.cardiganapp.core.domain.util.Result` or `EmptyResult`, or to `kotlinx.coroutines.flow.Flow`, `StateFlow` or `SharedFlow` whose single type argument resolves to one of those two. A function without a declared return type (implicit `Unit`) fails. `EmptyResult` is accepted by name rather than by expanding its alias.
 
 ### Presentation imports
 
@@ -82,7 +79,7 @@ Per module, collect the production declarations (classes, interfaces, objects, t
 
 ## Risks / Trade-offs
 
-- [Text-based types miss aliases and fully qualified names] → Qualifiers are stripped; an import alias for `Result` would be reported as a false positive and is fixed by not aliasing. Acceptable for this codebase.
+- [The check resolves type names itself instead of with compiler type resolution] → It covers qualified names, imports, aliases, the same package and star imports. It doesn't follow type aliases of `Result` declared elsewhere, or a `Flow` star-imported from a package other than `kotlinx.coroutines.flow`; those show up as named failures.
 - [Konsist is beta and its API may change] → The version stays pinned in the version catalog; the checks use only basic declaration and import APIs.
 - [The seven-source-set guard fails when a source set disappears from the whole repo (e.g. the last `androidDeviceTest` file is removed)] → Intended: the list is then updated on purpose.
 - [The folder check depends on the system property] → It fails with a clear message when the property is missing instead of passing.

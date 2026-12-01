@@ -20,7 +20,7 @@ A Konsist check SHALL fail when a file in a `*.domain` package of a core or feat
 ## ADDED Requirements
 
 ### Requirement: Repository and data source functions return typed results
-A Konsist check SHALL fail when a function declared in an interface whose name ends in `Repository` or `DataSource`, in a `*.domain` package or in a file of `:core:domain` or a feature domain module (whatever its package line says), has a return type other than `Result`, `EmptyResult`, or a `Flow` (or `StateFlow`/`SharedFlow`) whose element type is `Result` or `EmptyResult`. Properties of those interfaces SHALL NOT be checked.
+A Konsist check SHALL fail when a function of a `*Repository` or `*DataSource` interface in a domain module or `*.domain` package does not return the project's `Result` or `EmptyResult` (`com.plcoding.cardiganapp.core.domain.util`), or a `kotlinx.coroutines.flow` `Flow`, `StateFlow` or `SharedFlow` of one. Type names SHALL be resolved from the file's package, imports and aliases. Properties SHALL NOT be checked.
 
 #### Scenario: Function returns a plain value
 - **WHEN** a domain interface `LabelRepository` declares `suspend fun labels(): List<Label>`
@@ -32,6 +32,14 @@ A Konsist check SHALL fail when a function declared in an interface whose name e
 
 #### Scenario: Accepted return types
 - **WHEN** functions of a domain `*Repository` or `*DataSource` interface return `Result<Board, BoardLoadError>`, `EmptyResult<DataError.Network>`, `Flow<Result<List<Board>, DataError>>` or `StateFlow<EmptyResult<DataError>>`
+- **THEN** the check passes
+
+#### Scenario: Kotlin's Result
+- **WHEN** a domain `*Repository` function returns `Result<List<String>>` and the file doesn't import the project's `Result`, so the name refers to `kotlin.Result`
+- **THEN** `./gradlew konsist` fails and names the interface and function
+
+#### Scenario: Import alias
+- **WHEN** a file imports `com.plcoding.cardiganapp.core.domain.util.Result as DomainResult` and a domain `*Repository` function returns `DomainResult<Int, DataError>`
 - **THEN** the check passes
 
 #### Scenario: Flow of a plain value
