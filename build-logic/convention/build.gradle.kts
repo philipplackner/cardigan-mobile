@@ -197,6 +197,13 @@ gradlePlugin {
                     .pluginId
             implementationClass = "StaticAnalysisRootConventionPlugin"
         }
+        register("duplicationRoot") {
+            id =
+                libs.plugins.convention.duplication.root
+                    .get()
+                    .pluginId
+            implementationClass = "DuplicationRootConventionPlugin"
+        }
         register("ktlint") {
             id =
                 libs.plugins.convention.ktlint

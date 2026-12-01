@@ -108,13 +108,4 @@ abstract class CoverageDiffTask
                 )
             }
         }
-
-        private fun findOnPath(executable: String): File? =
-            System
-                .getenv("PATH")
-                .orEmpty()
-                .split(File.pathSeparator)
-                .filter { it.isNotBlank() }
-                .map { File(it, executable) }
-                .firstOrNull { it.isFile && it.canExecute() }
     }

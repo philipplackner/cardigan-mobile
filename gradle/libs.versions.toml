@@ -134,3 +134,4 @@ convention-jvm-library = { id = "com.plcoding.cardiganapp.convention.jvm.library
 convention-detekt = { id = "com.plcoding.cardiganapp.convention.detekt" }
 convention-static-analysis-root = { id = "com.plcoding.cardiganapp.convention.static.analysis.root" }
 convention-ktlint = { id = "com.plcoding.cardiganapp.convention.ktlint" }
+convention-duplication-root = { id = "com.plcoding.cardiganapp.convention.duplication.root" }

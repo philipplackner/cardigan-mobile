@@ -15,4 +15,5 @@ plugins {
     alias(libs.plugins.convention.mutation.root)
     alias(libs.plugins.convention.static.analysis.root)
     alias(libs.plugins.convention.ktlint)
+    alias(libs.plugins.convention.duplication.root)
 }
