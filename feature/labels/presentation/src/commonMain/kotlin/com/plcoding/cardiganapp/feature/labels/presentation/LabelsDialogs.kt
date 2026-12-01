@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -142,7 +143,11 @@ private fun Palette(
                             selected = color == selected,
                             onClick = { onSelect(color) },
                             enabled = enabled,
-                            modifier = Modifier.testTag(LabelsTestTags.swatch(color)),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .testTag(LabelsTestTags.swatch(color)),
                         )
                     }
                 }
