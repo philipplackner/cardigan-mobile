@@ -1,0 +1,94 @@
+# Design
+
+## Context
+
+See proposal.md for the motivation and decisions.md for every rule shape.
+
+- `:tooling` is a JVM module. Konsist checks live in `tooling/src/test/kotlin/com/plcoding/cardiganapp/tooling/konsist/` and run only through the `konsistTest` task, which includes `com/plcoding/cardiganapp/tooling/konsist/**`. The root `konsist` and `staticAnalysis` tasks (`StaticAnalysisRootConventionPlugin`) call it. Any new class in that package is picked up without build changes.
+- Konsist 1.0.0-beta.1 runs on its own runtime classpath (`konsistTestRuntimeClasspath`) because it bundles a different Kotlin compiler than detekt. That stays as it is.
+- Konsist parses source text. It has no type resolution, so type checks work on the type text written in the source.
+- The only existing check, `DomainLayerKonsistTest`, filters `Konsist.scopeFromProject()` by module path and package and asserts its file list isn't empty.
+
+## Goals / Non-Goals
+
+**Goals:**
+- One Konsist test class per rule area, sharing one scope and one set of path helpers.
+- Failure messages that name the file, declaration and offending import, type or folder.
+
+**Non-Goals:**
+- Tests for the checks themselves (plain workflow, D1).
+- Any change to the gates, the `konsist` task wiring or the dependencies.
+
+## Decisions
+
+### Layout
+
+New files in `tooling/src/test/kotlin/com/plcoding/cardiganapp/tooling/konsist/`:
+
+| File | Requirement |
+|---|---|
+| `KonsistScopes.kt` | shared `projectScope` (built once, lazily), source-set and module helpers, `requireMatches` empty-selection guard |
+| `DomainLayerKonsistTest.kt` (changed) | domain imports, now with `kotlinx.serialization`; uses `requireMatches` |
+| `TypedResultKonsistTest.kt` | repository and data source functions return typed results |
+| `PresentationLayerKonsistTest.kt` | presentation imports |
+| `ScreenContractKonsistTest.kt` | immutable screen states; screens take and obtain no ViewModel |
+| `ScopeIntegrityKonsistTest.kt` | scope covers every source set; `commonMain`/`commonTest` folders |
+| `TestPackageKonsistTest.kt` | test package placement |
+
+Alternative considered: one class per requirement (9 classes). Grouping by area keeps related helpers together and still gives one test method per requirement, so a failure names the rule.
+
+### Source sets and modules from file paths
+
+A file's module is its project path before `/src/`, its source set the path segment after it. Main source sets end in `Main` or are `main`; test source sets end in `Test` or are `test`. This matches the existing check, which also filters by `projectPath`.
+
+### Empty-selection guard
+
+`requireMatches(ruleName, items)` fails with `<ruleName> matched nothing` when `items` is empty and returns them otherwise. Every check passes its selection through it before asserting. The existing `isNotEmpty()` assertion in the domain check is replaced by it.
+
+### Typed results by return type text
+
+Select interfaces in `*.domain` packages whose name ends in `Repository` or `DataSource`, then their functions (not properties). For each function take the return type text, drop a package qualifier and nullability, and accept it when:
+
+- the outer type is `Result` or `EmptyResult`, or
+- the outer type is `Flow`, `StateFlow` or `SharedFlow` and its single type argument's outer type is `Result` or `EmptyResult`.
+
+A function without a declared return type (implicit `Unit`) fails. Alternative considered: resolving `EmptyResult` through its type alias. Not possible without type resolution, and not needed because the alias name is accepted directly.
+
+### Presentation imports
+
+Select files whose module path is `feature/*/presentation/`, `core/presentation/` or `core/designsystem/`. Fail on an import whose name is `io.ktor` or starts with `io.ktor.`, or that has a `data` package segment. Same matching style as the domain check.
+
+### Screen states
+
+Select classes named `<Name>State` in `*.presentation` packages for which the scope has a class `<Name>ViewModel` in the same package. Each must be a data class. Check both body properties and primary constructor property parameters: none may be `var`, and none may have a type whose outer name is `MutableList`, `MutableMap`, `MutableSet`, `MutableStateFlow` or `Array`.
+
+### Screens
+
+Select functions annotated `@Composable` whose name ends in `Screen`. Fail on a parameter whose type text ends in `ViewModel`, or on body text matching `\b(koinViewModel|viewModel)\s*[<(]`. The regex needs `<` or `(` so that a variable named `viewModel` doesn't match.
+
+### Source sets in scope
+
+Collect the source set of every file in the project scope. Fail for each of the seven source sets from D10 that is missing, naming it.
+
+### commonMain and commonTest folders
+
+Konsist sees only Kotlin files, so it can't see a folder that holds only `.gitkeep`. This check uses `java.io.File` on the repository root. The `konsistTest` task passes the root as the system property `cardigan.project.dir`, like `cardigan.detekt.config` for the rule tests. The KMP modules are `composeApp` plus every directory under `core/` and `feature/*/` that has a `build.gradle.kts`, so new modules are covered automatically. `androidApp` and `tooling` are not under those paths. The module list goes through `requireMatches` too.
+
+Alternative considered: reading the includes from `settings.gradle.kts`. That means parsing Gradle Kotlin DSL text, which is more fragile than the folder layout the project rules already fix.
+
+### Test package by name
+
+Per module, collect the production declarations (classes, interfaces, objects, top level and nested) from its main source sets, keyed by simple name with their packages. For each test class in that module's test source sets whose name ends in `UiTest` or `Test`, strip the suffix (`UiTest` first). If the remaining name has production declarations, at least one of them must be in the test's package. The failure names the test and the expected packages. This also applies to `:tooling` and build-logic, because they are in the project scope.
+
+## Risks / Trade-offs
+
+- [Text-based types miss aliases and fully qualified names] → Qualifiers are stripped; an import alias for `Result` would be reported as a false positive and is fixed by not aliasing. Acceptable for this codebase.
+- [Konsist is beta and its API may change] → The version stays pinned in the version catalog; the checks use only basic declaration and import APIs.
+- [The seven-source-set guard fails when a source set disappears from the whole repo (e.g. the last `androidDeviceTest` file is removed)] → Intended: the list is then updated on purpose.
+- [The folder check depends on the system property] → It fails with a clear message when the property is missing instead of passing.
+- [Checks of `*Screen` bodies by regex can match comments] → No such comment exists; a false positive shows up as a named failure and can be reworded.
+- [The TDD path guard in `.claude/tdd/tdd.conf` protects `*/src/test/*`] → This change uses the plain schema and is applied with the normal apply workflow, so whoever implements it writes the checks directly.
+
+## Migration Plan
+
+No migration. If a check flags existing code during implementation, that code is fixed in its own commit (D14). Rollback is reverting the commits; nothing else depends on the checks.
