@@ -296,7 +296,13 @@ private fun FocusEffect(
     requester: FocusRequester,
 ) {
     LaunchedEffect(focusRequest) {
-        if (focusRequest != null) runCatching { requester.requestFocus() }
+        if (focusRequest != null) {
+            try {
+                requester.requestFocus()
+            } catch (ignored: IllegalStateException) {
+                // The requester isn't attached when the field left the composition before the effect ran.
+            }
+        }
     }
 }
 

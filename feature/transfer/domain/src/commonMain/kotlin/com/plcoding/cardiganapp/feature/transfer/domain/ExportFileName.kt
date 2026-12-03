@@ -17,7 +17,12 @@ object ExportFileName {
         exportedAt: String?,
     ): String {
         if (key.isNullOrEmpty() || exportedAt == null) return LAST_RESORT
-        val instant = runCatching { Instant.parse(exportedAt) }.getOrNull() ?: return LAST_RESORT
+        val instant =
+            try {
+                Instant.parse(exportedAt)
+            } catch (e: IllegalArgumentException) {
+                return LAST_RESORT
+            }
         val name = "$key-${instant.toLocalDateTime(TimeZone.UTC).date}$EXTENSION"
         return sanitize(name) ?: LAST_RESORT
     }

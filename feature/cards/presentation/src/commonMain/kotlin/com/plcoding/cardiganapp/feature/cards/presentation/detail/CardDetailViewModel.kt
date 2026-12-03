@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -500,12 +501,20 @@ class CardDetailViewModel(
         savedStateHandle.get<String>(KEY_DRAFT_TITLE)?.let { title = it }
         savedStateHandle.get<String>(KEY_DRAFT_DESCRIPTION)?.let { description = it }
         savedStateHandle.get<String>(KEY_DRAFT_LABELS)?.let { json ->
-            runCatching { draftJson.decodeFromString<List<DraftLabel>>(json) }
-                .getOrNull()
+            decodeDraftLabels(json)
                 ?.mapNotNull { it.toLabel() }
                 ?.let { draftLabels = it }
         }
     }
+
+    private fun decodeDraftLabels(json: String): List<DraftLabel>? =
+        try {
+            draftJson.decodeFromString<List<DraftLabel>>(json)
+        } catch (e: SerializationException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        }
 
     private fun removeDraft() {
         DRAFT_KEYS.forEach { savedStateHandle.remove<Any?>(it) }

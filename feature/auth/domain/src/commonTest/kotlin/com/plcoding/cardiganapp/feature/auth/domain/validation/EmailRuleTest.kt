@@ -172,8 +172,7 @@ class EmailRuleTest {
     ) {
         var valid = true
         val duration = measureTime { valid = EmailRule.hasValidFormat(input) }
-        println("EMAIL_PATTERN $label near-match (${input.length} chars): $duration")
         assertThat(valid).isFalse()
-        assertThat(duration).isLessThan(100.milliseconds)
+        assertThat(duration, name = "$label near-match (${input.length} chars)").isLessThan(100.milliseconds)
     }
 }

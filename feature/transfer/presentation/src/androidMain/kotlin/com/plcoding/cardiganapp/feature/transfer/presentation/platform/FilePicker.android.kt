@@ -53,7 +53,7 @@ private fun readPickedFile(
 ): PickedFile {
     var name = uri.lastPathSegment.orEmpty()
     var reportedSize: Long? = null
-    runCatching {
+    try {
         val projection = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         resolver.query(uri, projection, null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
@@ -63,6 +63,10 @@ private fun readPickedFile(
                 if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) reportedSize = cursor.getLong(sizeIndex)
             }
         }
+    } catch (ignored: SecurityException) {
+        // Name and size are optional, so the file is still read below.
+    } catch (ignored: IllegalArgumentException) {
+    } catch (ignored: IllegalStateException) {
     }
     return try {
         resolver.openInputStream(uri)?.use { readCapped(it, name, reportedSize) }

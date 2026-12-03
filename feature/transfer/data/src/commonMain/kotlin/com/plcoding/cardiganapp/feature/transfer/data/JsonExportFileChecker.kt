@@ -3,6 +3,7 @@ package com.plcoding.cardiganapp.feature.transfer.data
 import com.plcoding.cardiganapp.core.domain.board.BoardKeyRule
 import com.plcoding.cardiganapp.feature.transfer.domain.CheckedFile
 import com.plcoding.cardiganapp.feature.transfer.domain.ExportFileChecker
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -15,7 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
 class JsonExportFileChecker : ExportFileChecker {
     override fun check(bytes: ByteArray): CheckedFile? {
         val text = decodeUtf8(bytes) ?: return null
-        val root = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: return null
+        val root = parseOrNull(text) as? JsonObject ?: return null
         if (root[FORMAT].stringOrNull() != FORMAT_VALUE) return null
         if (!root[FORMAT_VERSION].isIntegerLiteral(FORMAT_VERSION_VALUE)) return null
         val key = ((root[BOARD] as? JsonObject)?.get(KEY)).stringOrNull()
@@ -24,8 +25,19 @@ class JsonExportFileChecker : ExportFileChecker {
 
     private fun decodeUtf8(bytes: ByteArray): String? {
         val start = if (bytes.size >= 3 && bytes[0] == BOM_0 && bytes[1] == BOM_1 && bytes[2] == BOM_2) 3 else 0
-        return runCatching { bytes.decodeToString(start, bytes.size, throwOnInvalidSequence = true) }.getOrNull()
+        return try {
+            bytes.decodeToString(start, bytes.size, throwOnInvalidSequence = true)
+        } catch (e: CharacterCodingException) {
+            null
+        }
     }
+
+    private fun parseOrNull(text: String): JsonElement? =
+        try {
+            Json.parseToJsonElement(text)
+        } catch (e: SerializationException) {
+            null
+        }
 
     private fun JsonElement?.stringOrNull(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 

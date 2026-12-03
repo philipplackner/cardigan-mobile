@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 class ImportBoardViewModel(
@@ -203,11 +204,20 @@ class ImportBoardViewModel(
      * The picked bytes aren't saved, and the outcome of an upload that was running is unknown, so
      * a restored upload or key clash shows the import-failed error and reloads the list.
      */
+    private fun decodePhase(text: String): ImportPhase? =
+        try {
+            json.decodeFromString(ImportPhase.serializer(), text)
+        } catch (e: SerializationException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+
     private fun restorePhase(): ImportPhase {
         val saved =
             savedStateHandle
                 .get<String>(KEY_PHASE)
-                ?.let { runCatching { json.decodeFromString(ImportPhase.serializer(), it) }.getOrNull() }
+                ?.let(::decodePhase)
                 ?: return ImportPhase.Picking
         return when (saved) {
             is ImportPhase.Uploading, is ImportPhase.ChoosingKey -> {
