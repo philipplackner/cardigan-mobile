@@ -144,7 +144,10 @@ private fun WideHeader(
     state: LabelsState,
     onAction: (LabelsAction) -> Unit,
 ) {
-    val count = state.labels?.size?.takeIf { it > 0 }
+    val count =
+        state.labels
+            ?.size
+            ?.takeIf { it > 0 }
     PageHeader(
         title = stringResource(Res.string.labels_title),
         meta = count?.let { pluralStringResource(Res.plurals.labels_count, it, it) },

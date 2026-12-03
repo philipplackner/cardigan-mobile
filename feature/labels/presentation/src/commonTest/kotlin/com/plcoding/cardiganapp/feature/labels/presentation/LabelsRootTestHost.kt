@@ -72,13 +72,18 @@ val refreshingIndicator: SemanticsMatcher = hasText("Refreshing") or hasContentD
 /** Any node showing a label count such as "1 label" or "7 labels". */
 val labelCount: SemanticsMatcher =
     SemanticsMatcher("shows a label count") { node ->
-        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { Regex("\\d+ labels?").matches(it.text) }
+        node.config
+            .getOrNull(SemanticsProperties.Text)
+            .orEmpty()
+            .any { Regex("\\d+ labels?").matches(it.text) }
     }
 
 /** Nodes whose test tag marks a color swatch of the editor dialog. */
 val anySwatch: SemanticsMatcher =
     SemanticsMatcher("is a swatch") { node ->
-        node.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("labels_swatch_") == true
+        node.config
+            .getOrNull(SemanticsProperties.TestTag)
+            ?.startsWith("labels_swatch_") == true
     }
 
 @OptIn(ExperimentalTestApi::class)
@@ -127,7 +132,9 @@ fun ComposeUiTest.rowText(
 
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.rowTop(label: Label): Float =
-    onNodeWithTag(LabelsTestTags.row(label.id), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+    onNodeWithTag(LabelsTestTags.row(label.id), useUnmergedTree = true)
+        .fetchSemanticsNode()
+        .boundsInRoot.top
 
 /** Taps "New label": the + icon button on Phone, the header button otherwise. */
 @OptIn(ExperimentalTestApi::class)

@@ -29,7 +29,10 @@ abstract class StaticAnalysisVerifyTask : DefaultTask() {
 
     @TaskAction
     fun verify() {
-        val findings = sarifReports.files.filter { it.isFile }.sumOf(::countSarifResults)
+        val findings =
+            sarifReports.files
+                .filter { it.isFile }
+                .sumOf(::countSarifResults)
         val failedChecks =
             konsistResultsDir
                 .get()

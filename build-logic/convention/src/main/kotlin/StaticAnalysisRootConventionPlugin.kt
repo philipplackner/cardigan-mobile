@@ -33,7 +33,8 @@ class StaticAnalysisRootConventionPlugin : Plugin<Project> {
             val staticAnalysisRequested = isStaticAnalysisRequested
             val rootDetektRequested =
                 staticAnalysisRequested ||
-                    gradle.startParameter.taskNames.any { it == DETEKT_TASK || it == ":$DETEKT_TASK" }
+                    gradle.startParameter.taskNames
+                        .any { it == DETEKT_TASK || it == ":$DETEKT_TASK" }
 
             val buildLogicBuildDir = rootDir.resolve("build-logic/convention/build")
             val sarifReportFiles =
@@ -96,7 +97,9 @@ class StaticAnalysisRootConventionPlugin : Plugin<Project> {
                             moduleDetektTaskPaths += "${module.path}:$taskName"
                         }
                         if (staticAnalysisRequested) {
-                            module.tasks.withType<Detekt>().configureEach { ignoreFailures.set(true) }
+                            module.tasks
+                                .withType<Detekt>()
+                                .configureEach { ignoreFailures.set(true) }
                         }
                     }
 

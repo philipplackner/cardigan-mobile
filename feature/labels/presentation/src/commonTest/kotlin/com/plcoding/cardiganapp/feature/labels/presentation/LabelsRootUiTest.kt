@@ -100,7 +100,8 @@ class LabelsRootUiTest {
 
     private fun ComposeUiTest.awaitDeleteClosed() = awaitNoTag(LabelsTestTags.DELETE_DIALOG)
 
-    private fun ComposeUiTest.assertNoText(text: String) = onAllNodes(hasText(text), useUnmergedTree = true).assertCountEquals(0)
+    private fun ComposeUiTest.assertNoText(text: String) =
+        onAllNodes(hasText(text), useUnmergedTree = true).assertCountEquals(0)
 
     private fun ComposeUiTest.assertTextInEditor(text: String) =
         onAllNodes(hasText(text) and inEditor, useUnmergedTree = true).onFirst().assertExists()
@@ -200,7 +201,10 @@ class LabelsRootUiTest {
             awaitEditorClosed()
             awaitNode(hasText("zeta") and inTag(LabelsTestTags.row(api.id)), useUnmergedTree = true)
             assertThat(rowTop(api)).isGreaterThan(rowTop(frontend))
-            onAllNodes(hasText("api") and inTag(LabelsTestTags.row(api.id)), useUnmergedTree = true).assertCountEquals(0)
+            onAllNodes(
+                hasText("api") and inTag(LabelsTestTags.row(api.id)),
+                useUnmergedTree = true,
+            ).assertCountEquals(0)
         }
 
     // tests.md: add-labels-ui A10
@@ -306,7 +310,11 @@ class LabelsRootUiTest {
             waitForIdle()
             sevenLabels.forEach { awaitRow(it) }
             assertThat(toasts.messages).hasSize(1)
-            assertThat(toasts.messages.single().type).isEqualTo(ToastType.Error)
+            assertThat(
+                toasts.messages
+                    .single()
+                    .type,
+            ).isEqualTo(ToastType.Error)
             assertThat(toastTexts()).containsExactly(REFRESH_FAILED)
         }
 
@@ -542,7 +550,9 @@ class LabelsRootUiTest {
             assertThat(rowTop(api)).isLessThan(rowTop(backend))
             assertThat(rowTop(backend)).isLessThan(rowTop(bug))
             assertThat(toasts.messages).isEmpty()
-            assertThat(repository.createCalls).containsExactly(FakeLabelRepository.Write(null, "backend", LabelColor.Violet))
+            assertThat(
+                repository.createCalls,
+            ).containsExactly(FakeLabelRepository.Write(null, "backend", LabelColor.Violet))
         }
 
     // tests.md: add-labels-ui A32
@@ -557,7 +567,9 @@ class LabelsRootUiTest {
             button("Save").performClick()
 
             awaitEditorClosed()
-            assertThat(repository.updateCalls).containsExactly(FakeLabelRepository.Write(bug.id, "bug", LabelColor.Orange))
+            assertThat(
+                repository.updateCalls,
+            ).containsExactly(FakeLabelRepository.Write(bug.id, "bug", LabelColor.Orange))
             rowText(bug).assertExists()
             assertThat(rowTop(api)).isLessThan(rowTop(bug))
             assertThat(toasts.messages).isEmpty()
@@ -712,7 +724,11 @@ class LabelsRootUiTest {
             awaitEditorClosed()
             awaitNoRow(bug)
             assertThat(toasts.messages).hasSize(1)
-            assertThat(toasts.messages.single().type).isEqualTo(ToastType.Error)
+            assertThat(
+                toasts.messages
+                    .single()
+                    .type,
+            ).isEqualTo(ToastType.Error)
             assertThat(toastTexts()).containsExactly(noLongerExists("bug"))
         }
 
@@ -824,7 +840,9 @@ class LabelsRootUiTest {
             submitNew("  backend ")
 
             awaitUntil { repository.createCalls.isNotEmpty() }
-            assertThat(repository.createCalls).containsExactly(FakeLabelRepository.Write(null, "backend", LabelColor.Red))
+            assertThat(
+                repository.createCalls,
+            ).containsExactly(FakeLabelRepository.Write(null, "backend", LabelColor.Red))
         }
 
     // tests.md: add-labels-ui A66

@@ -89,7 +89,12 @@ class InlineFunctionFilterTest {
     private fun filter() = InlineFunctionFilter(classes.source)
 
     private fun enclosedClassesOf(function: String): List<ClassNode> {
-        val facadeFile = File(javaClass.classLoader.getResource(FACADE.replace('.', '/') + ".class")!!.toURI())
+        val facadeFile =
+            File(
+                javaClass.classLoader
+                    .getResource(FACADE.replace('.', '/') + ".class")!!
+                    .toURI(),
+            )
         return facadeFile.parentFile
             .listFiles()!!
             .filter { it.name.startsWith("InlineFixturesKt\$$function\$") && !it.name.contains("\$\$inlined") }

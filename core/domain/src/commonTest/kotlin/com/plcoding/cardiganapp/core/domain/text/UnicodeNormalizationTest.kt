@@ -21,7 +21,12 @@ class UnicodeNormalizationTest {
     @Test
     fun roundTripKeepsText() {
         val text = "Caf$decomposed 👩‍💻 Ärger"
-        assertThat(text.toNfc().toNfd().toNfc()).isEqualTo(text.toNfc())
+        assertThat(
+            text
+                .toNfc()
+                .toNfd()
+                .toNfc(),
+        ).isEqualTo(text.toNfc())
     }
 
     @Test

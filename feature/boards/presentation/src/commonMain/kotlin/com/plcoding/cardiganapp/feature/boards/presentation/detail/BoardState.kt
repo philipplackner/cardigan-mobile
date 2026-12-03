@@ -23,7 +23,11 @@ data class BoardState(
     val headerName: String? get() = loaded?.let { it.content.board.name } ?: headerHint?.name
     val headerKey: String? get() = loaded?.let { it.content.board.key } ?: headerHint?.key
 
-    fun column(id: Uuid): Column? = loaded?.content?.columns?.firstOrNull { it.id == id }
+    fun column(id: Uuid): Column? =
+        loaded
+            ?.content
+            ?.columns
+            ?.firstOrNull { it.id == id }
 }
 
 data class BoardHeaderHint(

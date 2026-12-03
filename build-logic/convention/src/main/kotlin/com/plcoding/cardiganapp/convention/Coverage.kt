@@ -15,7 +15,9 @@ private val coverageTaskNames = setOf("coverageReport", "coverageDiff")
  * `kover*` task, matched on the last path segment. Abbreviated names such as `cR` don't match.
  */
 internal val Project.isCoverageRequested: Boolean
-    get() = gradle.startParameter.taskNames.any { isCoverageTaskName(it.substringAfterLast(':')) }
+    get() =
+        gradle.startParameter.taskNames
+            .any { isCoverageTaskName(it.substringAfterLast(':')) }
 
 internal fun isCoverageTaskName(name: String): Boolean = name in coverageTaskNames || name.startsWith("kover")
 

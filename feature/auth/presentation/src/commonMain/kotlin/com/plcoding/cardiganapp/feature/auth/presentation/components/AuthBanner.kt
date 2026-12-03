@@ -47,7 +47,10 @@ internal fun AuthBannerView(
             is AuthBanner.RateLimited -> {
                 stringResource(
                     Res.string.auth_error_rate_limited,
-                    RetryTime.of(banner.seconds).toUiText().asString(),
+                    RetryTime
+                        .of(banner.seconds)
+                        .toUiText()
+                        .asString(),
                 )
             }
 

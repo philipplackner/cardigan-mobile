@@ -121,7 +121,13 @@ class TextRulesTest {
     @Test
     fun eachEdgeOfTheWhiteSpaceRangesIsTrimmedOnItsOwn() {
         listOf("\u0009", "\u000B", "\u000C", "\u2000", "\u200A").forEach { space ->
-            assertThat(normalizeText(space + "Board" + space), space.first().code.toString(16)).isEqualTo("Board")
+            assertThat(
+                normalizeText(space + "Board" + space),
+                space
+                    .first()
+                    .code
+                    .toString(16),
+            ).isEqualTo("Board")
         }
     }
 
@@ -130,7 +136,10 @@ class TextRulesTest {
         listOf("\u0008", "\u000E", "\u1FFF", "\u200B").forEach { other ->
             assertThat(
                 normalizeText(other + "Board" + other),
-                other.first().code.toString(16),
+                other
+                    .first()
+                    .code
+                    .toString(16),
             ).isEqualTo(other + "Board" + other)
         }
     }

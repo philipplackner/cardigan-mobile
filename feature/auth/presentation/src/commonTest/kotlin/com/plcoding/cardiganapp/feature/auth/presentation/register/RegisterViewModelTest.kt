@@ -343,7 +343,14 @@ class RegisterViewModelTest {
         first.fill(email = "ann@", password = "Secret pass 1", repeat = "Secret pass 2")
         first.blur(AuthInputField.Email)
         first.blur(AuthInputField.RepeatPassword)
-        assertThat(handle.keys().none { handle.get<Any?>(it).toString().startsWith("Secret") }).isTrue()
+        assertThat(
+            handle.keys().none {
+                handle
+                    .get<Any?>(it)
+                    .toString()
+                    .startsWith("Secret")
+            },
+        ).isTrue()
 
         val restored = viewModel(handle)
         assertThat(restored.s.email).isEqualTo("ann@")

@@ -34,7 +34,9 @@ class LabelPickerUiTest {
     private val rowTagPrefix = "label_picker_row_"
     private val anyRow =
         SemanticsMatcher("is a picker row") { node ->
-            node.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(rowTagPrefix) == true
+            node.config
+                .getOrNull(SemanticsProperties.TestTag)
+                ?.startsWith(rowTagPrefix) == true
         }
 
     private fun ComposeUiTest.row(option: LabelPickerOption) = onNodeWithTag(LabelPickerTestTags.row(option.id))
@@ -68,7 +70,8 @@ class LabelPickerUiTest {
         text: String = option.name,
     ) = onNode(hasText(text) and inTag(LabelPickerTestTags.row(option.id)), useUnmergedTree = true)
 
-    private fun ComposeUiTest.searchField() = onNode(hasSetTextAction() and inTag(LabelPickerTestTags.SEARCH), useUnmergedTree = true)
+    private fun ComposeUiTest.searchField() =
+        onNode(hasSetTextAction() and inTag(LabelPickerTestTags.SEARCH), useUnmergedTree = true)
 
     // tests.md: add-labels-ui A44
     @Test
@@ -140,8 +143,14 @@ class LabelPickerUiTest {
             row(apiOption).assertIsOn()
             rowText(bugOption).assertExists()
             row(bugOption).assertIsOff()
-            val apiTop = row(apiOption).fetchSemanticsNode().boundsInRoot.top
-            val bugTop = row(bugOption).fetchSemanticsNode().boundsInRoot.top
+            val apiTop =
+                row(apiOption)
+                    .fetchSemanticsNode()
+                    .boundsInRoot.top
+            val bugTop =
+                row(bugOption)
+                    .fetchSemanticsNode()
+                    .boundsInRoot.top
             assertThat(apiTop).isLessThan(bugTop)
         }
 
@@ -188,7 +197,8 @@ class LabelPickerUiTest {
     @Test
     fun filteringKeepsTheSelection() =
         runComposeUiTest {
-            val host = PickerHost(options = listOf(apiOption, bugOption), selectedIds = setOf(apiOption.id), query = "bug")
+            val host =
+                PickerHost(options = listOf(apiOption, bugOption), selectedIds = setOf(apiOption.id), query = "bug")
             showPicker(host)
 
             host.query = ""

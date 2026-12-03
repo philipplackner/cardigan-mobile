@@ -79,9 +79,11 @@ class FakeCardRepository(
 
     fun gateLoad(call: Int = 1): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { loadGates[call] = it }
 
-    fun gateUpdate(call: Int = 1): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { updateGates[call] = it }
+    fun gateUpdate(call: Int = 1): CompletableDeferred<Unit> =
+        CompletableDeferred<Unit>().also { updateGates[call] = it }
 
-    fun gateDelete(call: Int = 1): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { deleteGates[call] = it }
+    fun gateDelete(call: Int = 1): CompletableDeferred<Unit> =
+        CompletableDeferred<Unit>().also { deleteGates[call] = it }
 
     override suspend fun loadCard(cardId: Uuid): Result<CardDetail, CardLoadError> {
         loadCalls += cardId

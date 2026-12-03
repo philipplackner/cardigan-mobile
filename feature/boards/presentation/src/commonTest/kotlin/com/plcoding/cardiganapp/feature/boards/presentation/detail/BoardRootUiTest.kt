@@ -99,7 +99,9 @@ class BoardRootUiTest {
     private fun ComposeUiTest.openColumnMenu(name: String) =
         onNodeWithContentDescription("Actions for column “$name”").performClick()
 
-    private fun ComposeUiTest.columnNames(): List<String> = repository.server.columns.map { it.name }
+    private fun ComposeUiTest.columnNames(): List<String> =
+        repository.server.columns
+            .map { it.name }
 
     @Test
     fun addCardTwiceInARow() =
@@ -167,7 +169,13 @@ class BoardRootUiTest {
             onAllNodes(hasSetTextAction())[0].performTextReplacement("QA")
             onNodeWithText("Save").performClick()
             waitUntil(timeoutMillis = 5_000) { toasts.messages.isNotEmpty() }
-            assertResource(toasts.messages.single().text, Res.string.board_view_rename_column_failed, "Review")
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.board_view_rename_column_failed,
+                "Review",
+            )
             onNodeWithText("Rename column").assertExists()
         }
 
@@ -247,7 +255,12 @@ class BoardRootUiTest {
                 }
             }
             waitUntil(timeoutMillis = 5_000) { missing == 1 }
-            assertResource(toasts.messages.single().text, Res.string.board_view_board_gone)
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.board_view_board_gone,
+            )
         }
 
     @Test

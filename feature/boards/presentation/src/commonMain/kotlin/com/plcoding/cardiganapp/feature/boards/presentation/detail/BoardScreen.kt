@@ -258,7 +258,9 @@ private fun BoardContent(
 
         is BoardLoadState.Loaded -> {
             val addColumnOpen = state.inlineField?.target == InlineTarget.AddColumn
-            if (content.content.columns.isEmpty() && !addColumnOpen) {
+            if (content.content.columns
+                    .isEmpty() && !addColumnOpen
+            ) {
                 CenteredState {
                     EmptyState(
                         icon = CardiganIcons.Columns,

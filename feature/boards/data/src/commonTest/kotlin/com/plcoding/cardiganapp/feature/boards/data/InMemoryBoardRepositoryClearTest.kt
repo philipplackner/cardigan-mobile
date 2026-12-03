@@ -96,7 +96,9 @@ class InMemoryBoardRepositoryClearTest {
         val repository = repository()
         val load = async { repository.refresh() }
         runCurrent()
-        remote.listCalls.last().complete(Result.Success(boards.toList()))
+        remote.listCalls
+            .last()
+            .complete(Result.Success(boards.toList()))
         runCurrent()
         assertThat(load.isCompleted).isEqualTo(true)
         return repository
@@ -110,7 +112,9 @@ class InMemoryBoardRepositoryClearTest {
             runCurrent()
 
             repository.clear()
-            remote.listCalls.single().complete(Result.Success(listOf(oldA)))
+            remote.listCalls
+                .single()
+                .complete(Result.Success(listOf(oldA)))
             load.await()
 
             assertThat(repository.boards.value).isNull()
@@ -124,7 +128,9 @@ class InMemoryBoardRepositoryClearTest {
                 val repository = InMemoryBoardRepository(remote, appScope)
                 val first = appScope.async { repository.refresh() }
                 remote.listCallCount.first { it >= 1 }
-                remote.listCalls.single().complete(Result.Success(listOf(oldA)))
+                remote.listCalls
+                    .single()
+                    .complete(Result.Success(listOf(oldA)))
                 first.await()
                 assertThat(repository.boards.value).isEqualTo(listOf(oldA))
 
@@ -166,7 +172,9 @@ class InMemoryBoardRepositoryClearTest {
             repository.clear()
             loadNewSession(repository, newC)
 
-            remote.renameCalls.single().complete(Result.Success(newC.copy(name = "Renamed by the old session")))
+            remote.renameCalls
+                .single()
+                .complete(Result.Success(newC.copy(name = "Renamed by the old session")))
             rename.await()
 
             assertThat(repository.boards.value).isEqualTo(listOf(newC))
@@ -181,7 +189,9 @@ class InMemoryBoardRepositoryClearTest {
             repository.clear()
             loadNewSession(repository, newC)
 
-            remote.renameCalls.single().complete(Result.Error(BoardSaveError.NotFound))
+            remote.renameCalls
+                .single()
+                .complete(Result.Error(BoardSaveError.NotFound))
             rename.await()
 
             assertThat(repository.boards.value).isEqualTo(listOf(newC))
@@ -196,7 +206,9 @@ class InMemoryBoardRepositoryClearTest {
             repository.clear()
             loadNewSession(repository, newC)
 
-            remote.deleteCalls.single().complete(Result.Success(Unit))
+            remote.deleteCalls
+                .single()
+                .complete(Result.Success(Unit))
             delete.await()
 
             assertThat(repository.boards.value).isEqualTo(listOf(newC))
@@ -210,7 +222,9 @@ class InMemoryBoardRepositoryClearTest {
             runCurrent()
             repository.clear()
 
-            remote.createCalls.single().complete(Result.Success(summary(name = "Old new", key = "OLDN")))
+            remote.createCalls
+                .single()
+                .complete(Result.Success(summary(name = "Old new", key = "OLDN")))
             create.await()
 
             assertThat(repository.boards.value).isNull()
@@ -267,9 +281,13 @@ class InMemoryBoardRepositoryClearTest {
 
             val refresh = async { repository.refresh() }
             runCurrent()
-            remote.createCalls.single().complete(Result.Success(summary(name = "Old new", key = "OLDN")))
+            remote.createCalls
+                .single()
+                .complete(Result.Success(summary(name = "Old new", key = "OLDN")))
             create.await()
-            remote.listCalls.last().complete(Result.Success(listOf(newC)))
+            remote.listCalls
+                .last()
+                .complete(Result.Success(listOf(newC)))
             refresh.await()
 
             assertThat(repository.boards.value).isEqualTo(listOf(newC))
@@ -281,7 +299,9 @@ class InMemoryBoardRepositoryClearTest {
     ) {
         val load = async { repository.refresh() }
         runCurrent()
-        remote.listCalls.last().complete(Result.Success(boards.toList()))
+        remote.listCalls
+            .last()
+            .complete(Result.Success(boards.toList()))
         runCurrent()
         assertThat(load.isCompleted).isEqualTo(true)
         assertThat(repository.boards.value).isEqualTo(boards.toList())

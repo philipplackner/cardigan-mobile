@@ -116,7 +116,10 @@ class InMemoryBoardRepository(
         started: Int,
         op: SaveOp,
     ) = lock.withLock {
-        running?.takeIf { it.session == started }?.savesDuring?.add(op)
+        running
+            ?.takeIf { it.session == started }
+            ?.savesDuring
+            ?.add(op)
         setIfSession(started) { current -> current?.let(op::applyTo) }
     }
 
@@ -144,7 +147,10 @@ class InMemoryBoardRepository(
         override val replayCache: List<List<BoardSummary>?> get() = listOf(value)
 
         override suspend fun collect(collector: FlowCollector<List<BoardSummary>?>): Nothing {
-            source.map { it.boards }.distinctUntilChanged().collect(collector)
+            source
+                .map { it.boards }
+                .distinctUntilChanged()
+                .collect(collector)
             awaitCancellation()
         }
     }

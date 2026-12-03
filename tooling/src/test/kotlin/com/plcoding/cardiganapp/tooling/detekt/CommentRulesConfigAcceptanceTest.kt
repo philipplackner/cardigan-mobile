@@ -52,10 +52,20 @@ class CommentRulesConfigAcceptanceTest {
 
         with(project) {
             files.forEach { file ->
-                assertThat(issues.inFile(file).ofRule("DocumentationOverPrivateProperty").lines(), name = file)
-                    .containsExactly(5)
-                assertThat(issues.inFile(file).ofRule("DocumentationOverPrivateFunction").lines(), name = file)
-                    .containsExactly(8)
+                assertThat(
+                    issues
+                        .inFile(file)
+                        .ofRule("DocumentationOverPrivateProperty")
+                        .lines(),
+                    name = file,
+                ).containsExactly(5)
+                assertThat(
+                    issues
+                        .inFile(file)
+                        .ofRule("DocumentationOverPrivateFunction")
+                        .lines(),
+                    name = file,
+                ).containsExactly(8)
             }
         }
     }
@@ -140,7 +150,13 @@ class CommentRulesConfigAcceptanceTest {
         with(project) {
             files.forEach { file ->
                 assertThat(issues.inFile(file).lines(), name = file).containsExactly(4)
-                assertThat(issues.inFile(file).single().severity, name = file).isEqualTo(Severity.Warning)
+                assertThat(
+                    issues
+                        .inFile(file)
+                        .single()
+                        .severity,
+                    name = file,
+                ).isEqualTo(Severity.Warning)
             }
         }
     }

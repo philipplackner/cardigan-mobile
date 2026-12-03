@@ -93,7 +93,13 @@ class ExportBoardUiTest {
             showExport()
 
             waitUntil { doneCount == 1 }
-            assertThat((toasts.messages.single().text as UiText.Resource).id).isEqualTo(Res.string.export_error_failed)
+            assertThat(
+                (
+                    toasts.messages
+                        .single()
+                        .text as UiText.Resource
+                ).id,
+            ).isEqualTo(Res.string.export_error_failed)
             assertThat(sharer.shared).isEmpty()
         }
 }

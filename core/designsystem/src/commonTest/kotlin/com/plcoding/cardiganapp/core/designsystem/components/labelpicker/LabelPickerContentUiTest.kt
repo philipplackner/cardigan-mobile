@@ -41,7 +41,8 @@ class LabelPickerContentUiTest {
         onAllNodes(hasTestTag(tag), useUnmergedTree = true).assertCountEquals(if (exists) 1 else 0)
     }
 
-    private fun ComposeUiTest.searchField() = onNode(hasSetTextAction() and inTag(LabelPickerTestTags.SEARCH), useUnmergedTree = true)
+    private fun ComposeUiTest.searchField() =
+        onNode(hasSetTextAction() and inTag(LabelPickerTestTags.SEARCH), useUnmergedTree = true)
 
     private fun ComposeUiTest.clickable(text: String) = onNode(hasText(text) and hasClickAction())
 

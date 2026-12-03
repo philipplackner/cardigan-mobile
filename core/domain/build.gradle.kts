@@ -30,7 +30,10 @@ tasks.register("generateCaseFoldingTable") {
     doLast {
         val lines = source.asFile.readLines()
         val version =
-            Regex("""^# CaseFolding-(\d+\.\d+\.\d+)\.txt""").find(lines.first())?.groupValues?.get(1)
+            Regex("""^# CaseFolding-(\d+\.\d+\.\d+)\.txt""")
+                .find(lines.first())
+                ?.groupValues
+                ?.get(1)
                 ?: throw GradleException("CaseFolding.txt has no version header")
         val mappings = sortedMapOf<Int, String>()
         lines

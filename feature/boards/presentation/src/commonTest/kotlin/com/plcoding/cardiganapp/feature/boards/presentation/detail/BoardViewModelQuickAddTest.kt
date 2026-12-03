@@ -44,7 +44,10 @@ class BoardViewModelQuickAddTest : BoardViewModelTestBase() {
         onAction(BoardAction.InlineTextChange(text))
     }
 
-    private fun BoardViewModel.cardTitles(columnIndex: Int = 0) = board.columns[columnIndex].cards.map { it.title }
+    private fun BoardViewModel.cardTitles(columnIndex: Int = 0) =
+        board.columns[columnIndex]
+            .cards
+            .map { it.title }
 
     @Test
     fun addTwoCardsInARow() {
@@ -314,7 +317,12 @@ class BoardViewModelQuickAddTest : BoardViewModelTestBase() {
         val field = viewModel.state.value.inlineField!!
         assertThat(field.text).isEqualTo("Write docs")
         assertThat(field.isSaving).isFalse()
-        assertResource(toasts.messages.single().text, Res.string.board_view_add_card_failed)
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_add_card_failed,
+        )
         // The fake created the card before the response got lost; the reload shows it once.
         assertThat(viewModel.cardTitles()).containsExactly("Card 101", "Card 102", "Write docs")
         assertThat(repository.calls).containsExactly("load", "load")
@@ -349,7 +357,13 @@ class BoardViewModelQuickAddTest : BoardViewModelTestBase() {
         viewModel.onAction(BoardAction.InlineSubmit)
         assertThat(viewModel.state.value.inlineField).isNull()
         assertThat(viewModel.columnNames).containsExactly("In progress", "Review", "Done")
-        assertResource(toasts.messages.single().text, Res.string.board_view_column_gone, "To do")
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_column_gone,
+            "To do",
+        )
     }
 
     @Test
@@ -379,7 +393,12 @@ class BoardViewModelQuickAddTest : BoardViewModelTestBase() {
             val events = events(viewModel)
             viewModel.onAction(BoardAction.InlineSubmit)
             assertThat(events.withoutFocus).containsExactly(BoardEvent.BoardMissing)
-            assertResource(toasts.messages.single().text, Res.string.board_view_board_gone)
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.board_view_board_gone,
+            )
         }
 
     @Test

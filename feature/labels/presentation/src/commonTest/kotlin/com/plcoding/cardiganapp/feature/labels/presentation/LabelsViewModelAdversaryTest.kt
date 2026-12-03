@@ -129,7 +129,9 @@ class LabelsViewModelAdversaryTest {
             advanceUntilIdle()
 
             assertThat(viewModel.editor.color).isEqualTo(PaletteColor.Red)
-            assertThat(repository.createCalls).containsExactly(FakeLabelRepository.Write(null, "deploy", LabelColor.Red))
+            assertThat(
+                repository.createCalls,
+            ).containsExactly(FakeLabelRepository.Write(null, "deploy", LabelColor.Red))
         }
 
     // adversary: add-labels-ui specs/labels/spec.md > Dialogs while saving ("the fields ... SHALL be disabled")

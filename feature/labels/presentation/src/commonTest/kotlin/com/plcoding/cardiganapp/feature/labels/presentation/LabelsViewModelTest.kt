@@ -1,13 +1,6 @@
 package com.plcoding.cardiganapp.feature.labels.presentation
 
 import assertk.assertThat
-import cardiganapp.feature.labels.presentation.generated.resources.Res
-import cardiganapp.feature.labels.presentation.generated.resources.labels_create_failed
-import cardiganapp.feature.labels.presentation.generated.resources.labels_delete_failed
-import cardiganapp.feature.labels.presentation.generated.resources.labels_name_taken
-import cardiganapp.feature.labels.presentation.generated.resources.labels_no_longer_exists
-import cardiganapp.feature.labels.presentation.generated.resources.labels_refresh_failed
-import cardiganapp.feature.labels.presentation.generated.resources.labels_save_failed
 import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
@@ -18,6 +11,13 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import cardiganapp.feature.labels.presentation.generated.resources.Res
+import cardiganapp.feature.labels.presentation.generated.resources.labels_create_failed
+import cardiganapp.feature.labels.presentation.generated.resources.labels_delete_failed
+import cardiganapp.feature.labels.presentation.generated.resources.labels_name_taken
+import cardiganapp.feature.labels.presentation.generated.resources.labels_no_longer_exists
+import cardiganapp.feature.labels.presentation.generated.resources.labels_refresh_failed
+import cardiganapp.feature.labels.presentation.generated.resources.labels_save_failed
 import com.plcoding.cardiganapp.core.domain.label.Label
 import com.plcoding.cardiganapp.core.domain.label.LabelColor
 import com.plcoding.cardiganapp.core.domain.text.NameError
@@ -54,12 +54,12 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.StringResource
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.uuid.Uuid
-import org.jetbrains.compose.resources.PluralStringResource
-import org.jetbrains.compose.resources.StringResource
 import com.plcoding.cardiganapp.core.designsystem.components.labels.LabelColor as PaletteColor
 
 /*
@@ -176,7 +176,11 @@ class LabelsViewModelTest {
 
     private fun assertOneErrorToast() {
         assertThat(toasts.messages).hasSize(1)
-        assertThat(toasts.messages.single().type).isEqualTo(ToastType.Error)
+        assertThat(
+            toasts.messages
+                .single()
+                .type,
+        ).isEqualTo(ToastType.Error)
     }
 
     private val freshEditor = LabelDialog.Editor(editingId = null, name = "", color = PaletteColor.Red)
@@ -367,7 +371,9 @@ class LabelsViewModelTest {
             )
 
             act(viewModel, LabelsAction.DismissDialog, LabelsAction.DeleteClick(api.id))
-            assertThat(viewModel.state.value.dialog).isEqualTo(LabelDialog.Delete(id = api.id, name = "api", isDeleting = false))
+            assertThat(
+                viewModel.state.value.dialog,
+            ).isEqualTo(LabelDialog.Delete(id = api.id, name = "api", isDeleting = false))
         }
 
     // tests.md: add-labels-ui C22
@@ -598,7 +604,10 @@ class LabelsViewModelTest {
         assertThat(states.none { it.isLoading }, "isLoading stays false").isTrue()
         assertThat(viewModel.state.value.dialog).isNotNull().isInstanceOf<LabelDialog.Editor>()
         if (reloadSucceeds) {
-            assertThat(viewModel.state.value.labels.orEmpty()).contains(deploy.ui())
+            assertThat(
+                viewModel.state.value.labels
+                    .orEmpty(),
+            ).contains(deploy.ui())
         } else {
             assertThat(viewModel.state.value.labels).isEqualTo(listOf(api.ui(), bug.ui()))
             assertThat(viewModel.state.value.loadFailed).isFalse()
@@ -608,19 +617,31 @@ class LabelsViewModelTest {
 
     // tests.md: add-labels-ui C30
     @Test
-    fun serverClashOnCreateReloadsInTheBackground() = runTest { assertServerClashReloads(update = false, reloadSucceeds = true) }
+    fun serverClashOnCreateReloadsInTheBackground() =
+        runTest {
+            assertServerClashReloads(update = false, reloadSucceeds = true)
+        }
 
     // tests.md: add-labels-ui C30
     @Test
-    fun serverClashOnCreateWithAFailedReloadIsSilent() = runTest { assertServerClashReloads(update = false, reloadSucceeds = false) }
+    fun serverClashOnCreateWithAFailedReloadIsSilent() =
+        runTest {
+            assertServerClashReloads(update = false, reloadSucceeds = false)
+        }
 
     // tests.md: add-labels-ui C30
     @Test
-    fun serverClashOnUpdateReloadsInTheBackground() = runTest { assertServerClashReloads(update = true, reloadSucceeds = true) }
+    fun serverClashOnUpdateReloadsInTheBackground() =
+        runTest {
+            assertServerClashReloads(update = true, reloadSucceeds = true)
+        }
 
     // tests.md: add-labels-ui C30
     @Test
-    fun serverClashOnUpdateWithAFailedReloadIsSilent() = runTest { assertServerClashReloads(update = true, reloadSucceeds = false) }
+    fun serverClashOnUpdateWithAFailedReloadIsSilent() =
+        runTest {
+            assertServerClashReloads(update = true, reloadSucceeds = false)
+        }
 
     private suspend fun TestScope.assertLostCreateWaits(
         createError: DataError.Network,
@@ -983,11 +1004,17 @@ class LabelsViewModelTest {
         runTest {
             val zeta = label("zeta")
             val viewModel = loaded(frontend, api)
-            assertThat(viewModel.state.value.labels?.map { it.id }).isEqualTo(listOf(frontend.id, api.id))
+            assertThat(
+                viewModel.state.value.labels
+                    ?.map { it.id },
+            ).isEqualTo(listOf(frontend.id, api.id))
 
             repository.returnLabels(zeta, bug)
             act(viewModel, LabelsAction.Refresh)
-            assertThat(viewModel.state.value.labels?.map { it.id }).isEqualTo(listOf(zeta.id, bug.id))
+            assertThat(
+                viewModel.state.value.labels
+                    ?.map { it.id },
+            ).isEqualTo(listOf(zeta.id, bug.id))
         }
 
     // tests.md: add-labels-ui C60
@@ -1100,7 +1127,12 @@ class LabelsViewModelTest {
             val viewModel = loaded(bug)
             repository.gateDelete()
 
-            act(viewModel, LabelsAction.DeleteClick(bug.id), LabelsAction.ConfirmDeleteClick, LabelsAction.ConfirmDeleteClick)
+            act(
+                viewModel,
+                LabelsAction.DeleteClick(bug.id),
+                LabelsAction.ConfirmDeleteClick,
+                LabelsAction.ConfirmDeleteClick,
+            )
 
             assertThat(repository.deleteCalls).hasSize(1)
         }

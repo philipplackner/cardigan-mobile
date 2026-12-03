@@ -101,7 +101,13 @@ class DeleteBoardViewModelTest {
                 viewModel.onAction(DeleteBoardAction.Delete)
                 expectNoEvents()
             }
-            assertResource(toasts.messages.single().text, Res.string.delete_board_failed, "Cardigan v1")
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.delete_board_failed,
+                "Cardigan v1",
+            )
             assertThat(viewModel.state.value.isDeleting).isFalse()
         }
 

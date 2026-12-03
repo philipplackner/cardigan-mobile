@@ -106,7 +106,9 @@ internal fun BoardViewColumn(
     val addCardLabel = stringResource(Res.string.board_view_add_card_to, column.name)
     BoardColumn(
         name = column.name,
-        count = column.cards.size.toString(),
+        count =
+            column.cards.size
+                .toString(),
         modifier = modifier.testTag(BoardTestTags.column(column.name)),
         menuButton = { ColumnMenuButton(column, canMoveLeft, canMoveRight, onAction) },
         addCard =
@@ -210,7 +212,10 @@ private fun CardTile(
     onAction: (BoardAction) -> Unit,
 ) {
     val displayId = card.displayId(boardKey)
-    val labels = card.labelIds.mapNotNull(labelsById::get).sortedForCard()
+    val labels =
+        card.labelIds
+            .mapNotNull(labelsById::get)
+            .sortedForCard()
     val description =
         if (labels.isEmpty()) {
             stringResource(Res.string.board_view_card_tile_no_labels, displayId, card.title)
@@ -315,7 +320,10 @@ private fun QuickAddForm(
     val requester = remember { FocusRequester() }
     FocusEffect(focusRequest, requester)
     InlineFieldBackHandler(enabled = true) { onAction(BoardAction.InlineCancel) }
-    val error = field.error?.toUiText()?.asString()
+    val error =
+        field.error
+            ?.toUiText()
+            ?.asString()
     Column(verticalArrangement = Arrangement.spacedBy(AppTheme.space.s8)) {
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.space.s6)) {
             TextArea(
@@ -366,7 +374,10 @@ internal fun AddColumnForm(
     FocusEffect(focusRequest, requester)
     InlineFieldBackHandler(enabled = true) { onAction(BoardAction.InlineCancel) }
     val shape = RoundedCornerShape(AppTheme.radius.r10)
-    val error = field.error?.toUiText()?.asString()
+    val error =
+        field.error
+            ?.toUiText()
+            ?.asString()
     Column(
         modifier =
             modifier

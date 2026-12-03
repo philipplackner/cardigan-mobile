@@ -46,11 +46,15 @@ object EnglishCopy {
 
     fun resolve(text: UiText): String =
         when (text) {
-            is UiText.DynamicString -> text.value
+            is UiText.DynamicString -> {
+                text.value
+            }
+
             is UiText.Resource -> {
                 val template = strings[text.id.key] ?: fail("No English copy for string \"${text.id.key}\"")
                 format(template, text.args)
             }
+
             is UiText.PluralResource -> {
                 val (one, other) = plurals[text.id.key] ?: fail("No English copy for plural \"${text.id.key}\"")
                 format(if (text.quantity == 1) one else other, text.args)

@@ -35,7 +35,12 @@ class SafeCallIntegrationTest {
         val name: String,
     )
 
-    private val jsonHeaders = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+    private val jsonHeaders =
+        headersOf(
+            HttpHeaders.ContentType,
+            ContentType.Application.Json
+                .toString(),
+        )
 
     private fun clientWith(handler: MockRequestHandler) = HttpClientFactory.create(MockEngine(handler))
 
@@ -132,7 +137,12 @@ class SafeCallIntegrationTest {
                     respond(
                         content = "<html><body>Bad Gateway</body></html>",
                         status = HttpStatusCode.BadGateway,
-                        headers = headersOf(HttpHeaders.ContentType, ContentType.Text.Html.toString()),
+                        headers =
+                            headersOf(
+                                HttpHeaders.ContentType,
+                                ContentType.Text.Html
+                                    .toString(),
+                            ),
                     )
                 }
 

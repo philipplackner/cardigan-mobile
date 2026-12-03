@@ -54,7 +54,9 @@ class BoardsSidebarSectionUiTest {
             waitUntil { onAllNodes(hasText("Path tracer")).fetchSemanticsNodes().isNotEmpty() }
             onAllNodesWithText("Raytracer").assertCountEquals(0)
 
-            repository.state.value = repository.state.value!!.filterNot { it.id == cardigan.id }
+            repository.state.value =
+                repository.state.value!!
+                    .filterNot { it.id == cardigan.id }
             waitUntil { onAllNodes(hasText("Cardigan v1")).fetchSemanticsNodes().isEmpty() }
 
             onNodeWithText("Path tracer").performClick()

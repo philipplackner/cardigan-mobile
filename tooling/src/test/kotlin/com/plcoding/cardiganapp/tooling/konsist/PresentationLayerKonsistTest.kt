@@ -20,7 +20,9 @@ class PresentationLayerKonsistTest {
 
         val violations =
             presentationFiles.flatMap { file ->
-                file.imports.filter { isForbidden(it.name) }.map { "${file.projectPath} imports ${it.name}" }
+                file.imports
+                    .filter { isForbidden(it.name) }
+                    .map { "${file.projectPath} imports ${it.name}" }
             }
 
         assertNoViolations("Presentation code imports nothing from Ktor or the data layer", violations)

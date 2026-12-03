@@ -26,7 +26,13 @@ class CardDetailScreenUiTest {
         setContent {
             AppTheme(darkTheme = false, windowClass = windowClass) {
                 val size = if (windowClass == WindowClass.Phone) 390.dp to 844.dp else 1440.dp to 900.dp
-                Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(size.first, size.second)) {
+                Box(
+                    Modifier
+                        .wrapContentSize(
+                            Alignment.TopStart,
+                            unbounded = true,
+                        ).requiredSize(size.first, size.second),
+                ) {
                     CardDetailScreen(state = CardDetailState(content = CardContent.Loading), onAction = {})
                 }
             }
@@ -39,7 +45,9 @@ class CardDetailScreenUiTest {
             onAllNodes(hasTestTag(CardDetailTestTags.SKELETON), useUnmergedTree = true).fetchSemanticsNodes(),
         ).isNotEmpty()
         assertThat(onAllNodes(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
-        assertThat(onAllNodes(hasText("Couldn't load this card"), useUnmergedTree = true).fetchSemanticsNodes()).isEmpty()
+        assertThat(
+            onAllNodes(hasText("Couldn't load this card"), useUnmergedTree = true).fetchSemanticsNodes(),
+        ).isEmpty()
     }
 
     // tests.md: mob-card-detail-ui C45

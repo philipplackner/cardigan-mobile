@@ -56,7 +56,9 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
             viewModel.addColumn("Blocked")
             assertThat(viewModel.columnNames).containsExactly("To do", "In progress", "Review", "Done", "Blocked")
             assertThat(viewModel.state.value.inlineField).isNull()
-            val added = viewModel.board.columns.last()
+            val added =
+                viewModel.board.columns
+                    .last()
             assertThat(events.last()).isEqualTo(BoardEvent.ScrollToColumn(added.id))
             assertThat(repository.calls).containsExactly("load", "addColumn:Blocked")
         }
@@ -157,7 +159,12 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
         assertThat(viewModel.state.value.inlineField).isEqualTo(
             InlineField(InlineTarget.AddColumn, "Blocked", showErrors = true),
         )
-        assertResource(toasts.messages.single().text, Res.string.board_view_add_column_failed)
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_add_column_failed,
+        )
         assertThat(repository.calls).containsExactly("load", "addColumn:Blocked", "load")
     }
 
@@ -179,7 +186,12 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
             repository.writeResults += Result.Error(ColumnWriteError.BoardNotFound)
             viewModel.addColumn("Blocked")
             assertThat(events.withoutFocus).containsExactly(BoardEvent.BoardMissing)
-            assertResource(toasts.messages.single().text, Res.string.board_view_board_gone)
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.board_view_board_gone,
+            )
         }
 
     @Test
@@ -278,7 +290,13 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
         repository.writeResults += Result.Error(ColumnWriteError.Stale)
         repository.server = boardContent(review, todo, doing, done)
         viewModel.onAction(BoardAction.MoveColumnRight(review.id))
-        assertResource(toasts.messages.single().text, Res.string.board_view_move_stale, "Review")
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_move_stale,
+            "Review",
+        )
         assertThat(viewModel.columnNames).containsExactly("Review", "To do", "In progress", "Done")
     }
 
@@ -288,7 +306,13 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
         repository.writeResults += Result.Error(ColumnWriteError.ColumnNotFound)
         repository.server = boardContent(todo, doing, done)
         viewModel.onAction(BoardAction.MoveColumnRight(review.id))
-        assertResource(toasts.messages.single().text, Res.string.board_view_column_gone, "Review")
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_column_gone,
+            "Review",
+        )
         assertThat(viewModel.columnNames).containsExactly("To do", "In progress", "Done")
     }
 
@@ -297,7 +321,13 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
         val viewModel = viewModel()
         repository.writeResults += Result.Error(ColumnWriteError.Failed)
         viewModel.onAction(BoardAction.MoveColumnRight(review.id))
-        assertResource(toasts.messages.single().text, Res.string.board_view_move_column_failed, "Review")
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_move_column_failed,
+            "Review",
+        )
         assertThat(repository.calls).containsExactly("load", "moveColumn:3", "load")
     }
 
@@ -306,7 +336,13 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
         val viewModel = viewModel()
         repository.writeResults += Result.Error(ColumnWriteError.InvalidName(NameError.Required))
         viewModel.onAction(BoardAction.MoveColumnRight(review.id))
-        assertResource(toasts.messages.single().text, Res.string.board_view_move_column_failed, "Review")
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_move_column_failed,
+            "Review",
+        )
         assertThat(repository.calls).containsExactly("load", "moveColumn:3", "load")
     }
 
@@ -335,7 +371,10 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
         viewModel.onAction(BoardAction.RenameTextChange("QA"))
         viewModel.onAction(BoardAction.RenameSave)
         assertThat(viewModel.columnNames).containsExactly("To do", "In progress", "QA", "Done")
-        assertThat(viewModel.board.columns[2].cards).isEqualTo(review.cards)
+        assertThat(
+            viewModel.board.columns[2]
+                .cards,
+        ).isEqualTo(review.cards)
         assertThat(viewModel.state.value.dialog).isNull()
     }
 
@@ -373,7 +412,13 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
         viewModel.onAction(BoardAction.RenameSave)
         assertThat(viewModel.state.value.dialog).isNull()
         assertThat(viewModel.columnNames).containsExactly("To do", "In progress", "Done")
-        assertResource(toasts.messages.single().text, Res.string.board_view_column_gone, "Review")
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_column_gone,
+            "Review",
+        )
     }
 
     @Test
@@ -386,7 +431,13 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
         assertThat(
             viewModel.state.value.dialog,
         ).isEqualTo(BoardDialog.RenameColumn(review.id, "Review", "QA", showErrors = true))
-        assertResource(toasts.messages.single().text, Res.string.board_view_rename_column_failed, "Review")
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_rename_column_failed,
+            "Review",
+        )
         assertThat(repository.calls).containsExactly("load", "renameColumn:QA")
     }
 
@@ -488,7 +539,13 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
         viewModel.onAction(BoardAction.DeleteColumnClick(review.id))
         viewModel.onAction(BoardAction.DeleteConfirm)
         assertThat(viewModel.state.value.dialog).isEqualTo(BoardDialog.DeleteColumn(review.id, "Review", 2))
-        assertResource(toasts.messages.single().text, Res.string.board_view_delete_column_failed, "Review")
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_delete_column_failed,
+            "Review",
+        )
         assertThat(repository.calls).containsExactly("load", "deleteColumn")
     }
 
@@ -501,7 +558,12 @@ class BoardViewModelColumnTest : BoardViewModelTestBase() {
             viewModel.onAction(BoardAction.DeleteColumnClick(review.id))
             viewModel.onAction(BoardAction.DeleteConfirm)
             assertThat(events).containsExactly(BoardEvent.BoardMissing)
-            assertResource(toasts.messages.single().text, Res.string.board_view_board_gone)
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.board_view_board_gone,
+            )
             assertThat(viewModel.state.value.dialog).isEqualTo(BoardDialog.DeleteColumn(review.id, "Review", 2))
         }
 

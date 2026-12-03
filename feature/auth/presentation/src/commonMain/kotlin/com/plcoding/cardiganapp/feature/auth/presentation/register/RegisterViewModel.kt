@@ -116,7 +116,9 @@ class RegisterViewModel(
             is AuthError.RateLimited -> {
                 copy(
                     banner =
-                        error.retryAfterSeconds?.takeIf { it >= 1 }?.let { AuthBanner.RateLimited(it) }
+                        error.retryAfterSeconds
+                            ?.takeIf { it >= 1 }
+                            ?.let { AuthBanner.RateLimited(it) }
                             ?: AuthBanner.Unavailable,
                 )
             }

@@ -79,7 +79,9 @@ class AuthGraphUiTest {
             onNodeWithText("Log in").performClick()
             onNodeWithText("Log in to Cardigan").assertExists()
             runOnIdle {
-                val routes = navController.currentBackStack.value.map { it.destination }
+                val routes =
+                    navController.currentBackStack.value
+                        .map { it.destination }
                 assertThat(routes.count { it.hasRoute<LoginRoute>() }).isEqualTo(1)
                 assertThat(routes.none { it.hasRoute<RegisterRoute>() }).isTrue()
             }
@@ -93,7 +95,8 @@ class AuthGraphUiTest {
             onNodeWithText("Log in to Cardigan").assertExists()
             runOnIdle {
                 assertThat(
-                    navController.currentBackStack.value.none { it.destination.hasRoute<RegisterRoute>() },
+                    navController.currentBackStack.value
+                        .none { it.destination.hasRoute<RegisterRoute>() },
                 ).isTrue()
             }
             onAllNodes(hasText("Create your account")).fetchSemanticsNodes().let { assertThat(it.isEmpty()).isTrue() }

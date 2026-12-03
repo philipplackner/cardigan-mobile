@@ -36,7 +36,9 @@ internal class TestClasses {
     }
 
     private fun compiledBytes(binaryName: String): ByteArray? =
-        javaClass.classLoader.getResourceAsStream(binaryName.replace('.', '/') + ".class")?.use { it.readBytes() }
+        javaClass.classLoader
+            .getResourceAsStream(binaryName.replace('.', '/') + ".class")
+            ?.use { it.readBytes() }
 }
 
 /** Runs [filter] over one mutant per method of [node] and returns the names of the methods whose mutants are left. */

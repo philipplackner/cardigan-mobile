@@ -35,11 +35,21 @@ class LabelsNavigationUiTest {
     fun openingLabelsTwiceKeepsOneEntry() =
         runComposeUiTest {
             host.show(this, WindowClass.Tablet)
-            waitUntil(timeoutMillis = 5_000) { host.screens(this).lastOrNull()?.hasRoute<BoardListRoute>() == true }
+            waitUntil(timeoutMillis = 5_000) {
+                host
+                    .screens(this)
+                    .lastOrNull()
+                    ?.hasRoute<BoardListRoute>() == true
+            }
             val sidebarLabels = hasText("Labels") and hasClickAction()
 
             onNode(sidebarLabels).performClick()
-            waitUntil(timeoutMillis = 5_000) { host.screens(this).lastOrNull()?.hasRoute<LabelsRoute>() == true }
+            waitUntil(timeoutMillis = 5_000) {
+                host
+                    .screens(this)
+                    .lastOrNull()
+                    ?.hasRoute<LabelsRoute>() == true
+            }
             onNode(sidebarLabels).performClick()
             waitForIdle()
 
@@ -61,8 +71,15 @@ class LabelsNavigationUiTest {
             onNodeWithContentDescription("Back").performClick()
 
             host.awaitBoardList(this)
-            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription("Back")).fetchSemanticsNodes().isEmpty() }
+            waitUntil(
+                timeoutMillis = 5_000,
+            ) { onAllNodes(hasContentDescription("Back")).fetchSemanticsNodes().isEmpty() }
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Labels")).fetchSemanticsNodes().isEmpty() }
-            assertThat(host.screens(this).lastOrNull()?.hasRoute<BoardListRoute>()).isEqualTo(true)
+            assertThat(
+                host
+                    .screens(this)
+                    .lastOrNull()
+                    ?.hasRoute<BoardListRoute>(),
+            ).isEqualTo(true)
         }
 }

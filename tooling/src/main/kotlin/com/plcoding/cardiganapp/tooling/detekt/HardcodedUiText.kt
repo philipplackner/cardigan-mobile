@@ -1,10 +1,10 @@
 package com.plcoding.cardiganapp.tooling.detekt
 
+import com.intellij.psi.util.PsiTreeUtil
 import dev.detekt.api.Config
 import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.Rule
-import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtBlockExpression
@@ -128,7 +128,11 @@ class HardcodedUiText(
 
     private fun KtStringTemplateExpression.isTechnicalArgument(): Boolean {
         val argument = valueArgument() ?: return false
-        val name = argument.getArgumentName()?.asName?.asString()
+        val name =
+            argument
+                .getArgumentName()
+                ?.asName
+                ?.asString()
         if (name in TECHNICAL_ARGUMENTS) return true
         return name == null && argumentCall()?.calleeName() == TEST_TAG
     }
@@ -143,12 +147,20 @@ class HardcodedUiText(
     }
 
     private fun KtStringTemplateExpression.isAnimationLabel(): Boolean {
-        if (valueArgument()?.getArgumentName()?.asName?.asString() != LABEL) return false
+        if (valueArgument()
+                ?.getArgumentName()
+                ?.asName
+                ?.asString() != LABEL
+        ) {
+            return false
+        }
         val calleeName = argumentCall()?.calleeName() ?: return false
         return containingKtFile.importDirectives.any { import ->
             !import.isAllUnder &&
                 import.importedName?.asString() == calleeName &&
-                import.importedFqName?.asString()?.startsWith(ANIMATION_PACKAGE_PREFIX) == true
+                import.importedFqName
+                    ?.asString()
+                    ?.startsWith(ANIMATION_PACKAGE_PREFIX) == true
         }
     }
 
@@ -166,7 +178,8 @@ class HardcodedUiText(
                     if (import.isAllUnder) {
                         import.importedFqName?.asString() == UI_TEXT_PACKAGE
                     } else {
-                        import.importedName?.asString() == UI_TEXT && import.importedFqName?.asString() == UI_TEXT_FQ_NAME
+                        import.importedName?.asString() == UI_TEXT &&
+                            import.importedFqName?.asString() == UI_TEXT_FQ_NAME
                     }
                 }
         }

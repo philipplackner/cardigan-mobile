@@ -81,7 +81,13 @@ class ExportBoardViewModelTest {
             viewModel().events.test {
                 assertThat(awaitItem()).isEqualTo(ExportBoardEvent.Finished)
             }
-            assertThat((toasts.messages.single().text as UiText.Resource).id).isEqualTo(Res.string.export_error_failed)
+            assertThat(
+                (
+                    toasts.messages
+                        .single()
+                        .text as UiText.Resource
+                ).id,
+            ).isEqualTo(Res.string.export_error_failed)
         }
 
     @Test
@@ -91,6 +97,12 @@ class ExportBoardViewModelTest {
                 assertThat(awaitItem()).isEqualTo(ExportBoardEvent.Finished)
             }
             assertThat(repository.exportCalls).isEmpty()
-            assertThat((toasts.messages.single().text as UiText.Resource).id).isEqualTo(Res.string.export_error_failed)
+            assertThat(
+                (
+                    toasts.messages
+                        .single()
+                        .text as UiText.Resource
+                ).id,
+            ).isEqualTo(Res.string.export_error_failed)
         }
 }

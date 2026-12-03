@@ -38,10 +38,17 @@ class NoKotlinResult(
         super.visitCallExpression(expression)
         val callsKotlinResult =
             analyze(expression) {
-                val signature = expression.resolveToCall()?.singleFunctionCallOrNull()?.signature
-                    ?: return@analyze false
-                signature.symbol.callableId?.classId in RESULT_CLASSES ||
-                    signature.symbol.receiverParameter?.returnType?.isKotlinResult() == true
+                val signature =
+                    expression
+                        .resolveToCall()
+                        ?.singleFunctionCallOrNull()
+                        ?.signature
+                        ?: return@analyze false
+                signature.symbol.callableId
+                    ?.classId in RESULT_CLASSES ||
+                    signature.symbol.receiverParameter
+                        ?.returnType
+                        ?.isKotlinResult() == true
             }
         if (callsKotlinResult) reportAt(expression)
     }

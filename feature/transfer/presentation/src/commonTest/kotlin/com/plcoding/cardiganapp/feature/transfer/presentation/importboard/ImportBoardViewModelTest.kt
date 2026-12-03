@@ -152,7 +152,11 @@ class ImportBoardViewModelTest {
             vm.onAction(ImportBoardAction.FilePicked(validPick()))
             assertThat(vm.phase).isEqualTo(ImportPhase.Uploading("board-backup.json"))
             assertThat(repository.importCalls).hasSize(1)
-            assertThat(repository.importCalls.single().second).isNull()
+            assertThat(
+                repository.importCalls
+                    .single()
+                    .second,
+            ).isNull()
         }
 
     @Test

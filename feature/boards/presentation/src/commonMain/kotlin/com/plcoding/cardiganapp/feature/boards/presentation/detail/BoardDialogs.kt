@@ -63,7 +63,10 @@ private fun RenameColumnDialog(
     dialog: BoardDialog.RenameColumn,
     onAction: (BoardAction) -> Unit,
 ) {
-    val error = dialog.error?.toUiText()?.asString()
+    val error =
+        dialog.error
+            ?.toUiText()
+            ?.asString()
     CardiganDialog(
         title = stringResource(Res.string.board_view_rename_column_title),
         onDismissRequest = { onAction(BoardAction.DialogDismiss) },

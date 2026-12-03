@@ -55,7 +55,10 @@ class CardDetailViewModelPickerTest : CardDetailViewModelTestBase() {
 
             gate.complete(Unit)
 
-            assertThat(viewModel.now.picker!!.status).isEqualTo(PickerStatus.Ready)
+            assertThat(
+                viewModel.now.picker!!
+                    .status,
+            ).isEqualTo(PickerStatus.Ready)
             assertThat(viewModel.optionNames).containsExactly("api", "Bug", "frontend", "zeta")
             assertThat(viewModel.optionChecks).containsExactly(true, true, true, false)
             assertThat(labelSource.calls).isEqualTo(1)
@@ -90,18 +93,33 @@ class CardDetailViewModelPickerTest : CardDetailViewModelTestBase() {
             val viewModel = loaded()
 
             viewModel.onAction(EditLabelsClick)
-            assertThat(viewModel.now.picker!!.status).isEqualTo(PickerStatus.Failed)
+            assertThat(
+                viewModel.now.picker!!
+                    .status,
+            ).isEqualTo(PickerStatus.Failed)
 
             viewModel.onAction(PickerRetry)
-            assertThat(viewModel.now.picker!!.status).isEqualTo(PickerStatus.Loading)
+            assertThat(
+                viewModel.now.picker!!
+                    .status,
+            ).isEqualTo(PickerStatus.Loading)
             secondCall.complete(Unit)
-            assertThat(viewModel.now.picker!!.status).isEqualTo(PickerStatus.Failed)
+            assertThat(
+                viewModel.now.picker!!
+                    .status,
+            ).isEqualTo(PickerStatus.Failed)
             assertThat(viewModel.labelNames).containsExactly("api", "Bug", "frontend")
 
             viewModel.onAction(PickerRetry)
-            assertThat(viewModel.now.picker!!.status).isEqualTo(PickerStatus.Loading)
+            assertThat(
+                viewModel.now.picker!!
+                    .status,
+            ).isEqualTo(PickerStatus.Loading)
             thirdCall.complete(Unit)
-            assertThat(viewModel.now.picker!!.status).isEqualTo(PickerStatus.Ready)
+            assertThat(
+                viewModel.now.picker!!
+                    .status,
+            ).isEqualTo(PickerStatus.Ready)
             assertThat(viewModel.optionNames).containsExactly("api")
             assertThat(labelSource.calls).isEqualTo(3)
         }
@@ -117,7 +135,10 @@ class CardDetailViewModelPickerTest : CardDetailViewModelTestBase() {
 
             viewModel.act(EditLabelsClick, PickerClose, EditLabelsClick)
 
-            assertThat(viewModel.now.picker!!.status).isEqualTo(PickerStatus.Ready)
+            assertThat(
+                viewModel.now.picker!!
+                    .status,
+            ).isEqualTo(PickerStatus.Ready)
             assertThat(viewModel.optionNames).containsExactly("api", "docs")
             assertThat(viewModel.labelNames).containsExactly("api", "docs")
             assertThat(viewModel.now.isChanged).isFalse()
@@ -139,7 +160,10 @@ class CardDetailViewModelPickerTest : CardDetailViewModelTestBase() {
             assertThat(viewModel.now.isChanged).isTrue()
 
             viewModel.onAction(EditLabelsClick)
-            assertThat(viewModel.now.picker!!.status).isEqualTo(PickerStatus.Ready)
+            assertThat(
+                viewModel.now.picker!!
+                    .status,
+            ).isEqualTo(PickerStatus.Ready)
             assertThat(viewModel.optionNames).containsExactly("api")
         }
 

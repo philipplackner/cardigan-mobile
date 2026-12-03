@@ -198,7 +198,11 @@ class SessionGateUiTest {
             awaitBoardList()
             assertOnlyScreen { it.hasRoute<BoardListRoute>() }
             assertThat(session.state.value).isEqualTo(SessionState.SignedIn("ann@example.com"))
-            waitUntil(timeoutMillis = 5_000) { koin.get<BoardRepository>().boards.value != null }
+            waitUntil(timeoutMillis = 5_000) {
+                koin
+                    .get<BoardRepository>()
+                    .boards.value != null
+            }
 
             runOnIdle { navController.popBackStack() }
             assertThat(screens()).isEmpty()
@@ -225,14 +229,22 @@ class SessionGateUiTest {
         runComposeUiTest {
             showApp(SessionState.SignedIn("ann@example.com"))
             awaitBoardList()
-            waitUntil(timeoutMillis = 5_000) { koin.get<BoardRepository>().boards.value != null }
+            waitUntil(timeoutMillis = 5_000) {
+                koin
+                    .get<BoardRepository>()
+                    .boards.value != null
+            }
 
             appViewModel.onLogout()
 
             awaitLogin()
             assertOnlyScreen { it.hasRoute<LoginRoute>() }
             assertThat(onAllNodes(hasText(sessionExpiredText)).fetchSemanticsNodes()).isEmpty()
-            assertThat(koin.get<BoardRepository>().boards.value).isNull()
+            assertThat(
+                koin
+                    .get<BoardRepository>()
+                    .boards.value,
+            ).isNull()
             assertThat(session.logoutCalls).isEqualTo(1)
         }
 

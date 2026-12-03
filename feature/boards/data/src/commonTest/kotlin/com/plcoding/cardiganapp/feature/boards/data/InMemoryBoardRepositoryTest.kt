@@ -149,7 +149,13 @@ class InMemoryBoardRepositoryTest {
         runTest {
             val repository = repository()
             repository.loaded(a, b, c)
-            val renamed = c.copy(name = "C2", updatedAt = kotlin.time.Instant.parse("2026-11-21T00:00:00.000Z"))
+            val renamed =
+                c.copy(
+                    name = "C2",
+                    updatedAt =
+                        kotlin.time.Instant
+                            .parse("2026-11-21T00:00:00.000Z"),
+                )
             remote.renameResult = Result.Success(renamed)
 
             repository.renameBoard(c.id, "C2")
@@ -218,7 +224,13 @@ class InMemoryBoardRepositoryTest {
             val created = summary(name = "New", key = "NEW", updated = "2026-11-21T00:00:00.000Z")
             remote.createResult = Result.Success(created)
             repository.createBoard("New", "NEW")
-            val renamed = c.copy(name = "C2", updatedAt = kotlin.time.Instant.parse("2026-11-20T11:00:00.000Z"))
+            val renamed =
+                c.copy(
+                    name = "C2",
+                    updatedAt =
+                        kotlin.time.Instant
+                            .parse("2026-11-20T11:00:00.000Z"),
+                )
             remote.renameResult = Result.Success(renamed)
             repository.renameBoard(c.id, "C2")
             repository.deleteBoard(b.id)

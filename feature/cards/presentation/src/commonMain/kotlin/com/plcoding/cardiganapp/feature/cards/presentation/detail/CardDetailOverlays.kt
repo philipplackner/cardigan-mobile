@@ -54,7 +54,15 @@ internal fun CardLabelPicker(
         options =
             picker.options
                 .takeIf { picker.status == PickerStatus.Ready }
-                ?.map { LabelPickerOption(it.label.id.toString(), it.label.name, it.label.color.toPalette()) },
+                ?.map {
+                    LabelPickerOption(
+                        it.label.id
+                            .toString(),
+                        it.label.name,
+                        it.label.color
+                            .toPalette(),
+                    )
+                },
         selectedIds = selected.map { it.id.toString() }.toSet(),
         query = picker.query,
         loadState =

@@ -46,7 +46,11 @@ class BoardViewModelGuardTest : BoardViewModelTestBase() {
                 BoardAction.DeleteConfirm,
                 BoardAction.DialogDismiss,
                 BoardAction.BackClick,
-                BoardAction.CardClick(todo.cards.first().id),
+                BoardAction.CardClick(
+                    todo.cards
+                        .first()
+                        .id,
+                ),
                 BoardAction.RenameBoardClick,
                 BoardAction.DeleteBoardClick,
                 BoardAction.ExportClick,

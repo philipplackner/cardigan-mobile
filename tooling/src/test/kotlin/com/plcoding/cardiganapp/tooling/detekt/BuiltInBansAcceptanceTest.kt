@@ -175,7 +175,13 @@ class BuiltInBansAcceptanceTest {
             val productionIssues = issues.inFile(production).ofRule(FORBIDDEN_METHOD_CALL)
             assertThat(productionIssues.lines(), name = production).containsExactly(3)
             assertThat(productionIssues.messages()).each { it.endsWith(reason) }
-            assertThat(issues.inFile(test).ofRule(FORBIDDEN_METHOD_CALL).lines(), name = test).containsExactly(5)
+            assertThat(
+                issues
+                    .inFile(test)
+                    .ofRule(FORBIDDEN_METHOD_CALL)
+                    .lines(),
+                name = test,
+            ).containsExactly(5)
         }
     }
 

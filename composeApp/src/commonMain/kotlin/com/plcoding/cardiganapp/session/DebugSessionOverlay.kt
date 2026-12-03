@@ -15,8 +15,7 @@ import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
  * TEMPORARY overlay for the manual check of add-auth-ui (D3), debug builds only and only while
  * signed in. It has no design and hard-coded labels on purpose, and is removed in task 9.1.
  */
-// Debug-only fixture without a design, deleted with the fake auth in task 9.1.
-@Suppress("HardcodedUiText")
+@Suppress("HardcodedUiText") // Debug-only fixture without a design, deleted with the fake auth in task 9.1.
 @Composable
 fun DebugSessionOverlay(
     onExpireSession: () -> Unit,

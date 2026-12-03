@@ -50,7 +50,9 @@ class BuildKonfigConventionPlugin : Plugin<Project> {
     }
 
     private fun Project.readLocalProperties(): Properties {
-        val file = rootProject.layout.projectDirectory.file("local.properties")
+        val file =
+            rootProject.layout.projectDirectory
+                .file("local.properties")
         val content =
             providers
                 .fileContents(file)

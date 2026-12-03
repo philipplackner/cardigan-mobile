@@ -83,7 +83,10 @@ class RenameBoardViewModel(
     }
 
     private fun save(boardName: String) {
-        val validated = _state.value.copy(submitted = true).validated()
+        val validated =
+            _state.value
+                .copy(submitted = true)
+                .validated()
         _state.value = validated
         savedStateHandle[KEY_SUBMITTED] = true
         if (validated.nameError != null) return

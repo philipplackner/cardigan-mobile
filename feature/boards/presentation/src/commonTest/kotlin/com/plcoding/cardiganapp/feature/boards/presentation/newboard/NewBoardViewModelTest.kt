@@ -278,7 +278,12 @@ class NewBoardViewModelTest {
                 expectNoEvents()
             }
             assertThat(toasts.messages).hasSize(1)
-            assertResource(toasts.messages.single().text, Res.string.new_board_failed)
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.new_board_failed,
+            )
             assertThat(viewModel.s.name).isEqualTo("Garden irrigation")
             assertThat(viewModel.s.key).isEqualTo("GARD")
             assertThat(viewModel.s.isSaving).isFalse()

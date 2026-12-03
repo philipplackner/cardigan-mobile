@@ -72,7 +72,11 @@ abstract class CoverageDiffTask
                         add("--exclude-newer")
                         add(excludeNewer.get())
                         add("diff-cover==${diffCoverVersion.get()}")
-                        add(xmlReport.get().asFile.absolutePath)
+                        add(
+                            xmlReport
+                                .get()
+                                .asFile.absolutePath,
+                        )
                         add("--compare-branch=$ref")
                         add("--include-untracked")
                         add("--format")

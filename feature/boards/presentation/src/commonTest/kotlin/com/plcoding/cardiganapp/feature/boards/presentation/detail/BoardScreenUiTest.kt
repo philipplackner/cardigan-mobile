@@ -269,7 +269,13 @@ class BoardScreenUiTest {
         runComposeUiTest {
             show(loaded())
             onNodeWithContentDescription("CRD-118, Decide card ordering, labels api").performClick()
-            assertThat(actions).contains(BoardAction.CardClick(todo.cards.first().id))
+            assertThat(actions).contains(
+                BoardAction.CardClick(
+                    todo.cards
+                        .first()
+                        .id,
+                ),
+            )
         }
 
     @Test
@@ -307,7 +313,11 @@ class BoardScreenUiTest {
         with(density) {
             assertThat((column.right - button.right).toDp().value).isCloseTo(10f, 0.5f)
             assertThat((button.top - column.top).toDp().value).isCloseTo(10f, 0.5f)
-            assertThat(button.width.toDp().value).isCloseTo(28f, 0.5f)
+            assertThat(
+                button.width
+                    .toDp()
+                    .value,
+            ).isCloseTo(28f, 0.5f)
         }
     }
 

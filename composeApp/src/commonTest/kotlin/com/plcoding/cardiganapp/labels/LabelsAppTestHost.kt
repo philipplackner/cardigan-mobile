@@ -24,6 +24,7 @@ import com.plcoding.cardiganapp.core.domain.label.Label
 import com.plcoding.cardiganapp.core.domain.label.LabelSource
 import com.plcoding.cardiganapp.core.domain.session.SessionManager
 import com.plcoding.cardiganapp.core.domain.session.SessionState
+import com.plcoding.cardiganapp.core.domain.util.Result
 import com.plcoding.cardiganapp.core.presentation.toast.ToastController
 import com.plcoding.cardiganapp.di.appModules
 import com.plcoding.cardiganapp.fakes.FakeAuthRepository
@@ -45,7 +46,6 @@ import com.plcoding.cardiganapp.feature.labels.domain.LabelRepository
 import com.plcoding.cardiganapp.feature.transfer.domain.BoardTransferRepository
 import com.plcoding.cardiganapp.feature.transfer.domain.ExportFileChecker
 import com.plcoding.cardiganapp.feature.transfer.domain.ImportError
-import com.plcoding.cardiganapp.core.domain.util.Result
 import com.plcoding.cardiganapp.session.AppViewModel
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -79,7 +79,11 @@ class LabelsAppTestHost(
                             single<SessionManager> { session }
                             single<AuthRepository> { FakeAuthRepository(session) }
                             single<RemoteBoardDataSource> { FakeRemoteBoardDataSource(listOf(board)) }
-                            single<BoardTransferRepository> { FakeBoardTransferRepository(Result.Error(ImportError.Failed)) }
+                            single<BoardTransferRepository> {
+                                FakeBoardTransferRepository(
+                                    Result.Error(ImportError.Failed),
+                                )
+                            }
                             single<ExportFileChecker> { FakeExportFileChecker(null) }
                             single<BoardDetailRepository> { FakeBoardDetailRepository() }
                             single<CardCreateRepository> { FakeCardCreateRepository() }
@@ -118,7 +122,10 @@ class LabelsAppTestHost(
     /** Waits until the board list shows the board. */
     fun awaitBoardList(test: ComposeUiTest) {
         test.waitUntil(timeoutMillis = 5_000) {
-            test.onAllNodes(hasContentDescription("$boardName,", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            test
+                .onAllNodes(hasContentDescription("$boardName,", substring = true))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
     }
 

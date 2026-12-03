@@ -39,8 +39,13 @@ class UtilityRulesConfigAcceptanceTest {
 
         with(project) {
             assertThat(run(ownConfig).inFile(file).ofUtilityRules(), name = "config without cardigan").isEmpty()
-            assertThat(run().inFile(file).ofRule("NoKotlinResult").lines(), name = "repo config")
-                .containsExactly(3, 3)
+            assertThat(
+                run()
+                    .inFile(file)
+                    .ofRule("NoKotlinResult")
+                    .lines(),
+                name = "repo config",
+            ).containsExactly(3, 3)
         }
     }
 
@@ -54,10 +59,20 @@ class UtilityRulesConfigAcceptanceTest {
                 "",
                 "data class LabelsState(val error: StringResource? = null)",
             )
-        val production = project.write("feature/x/presentation/src/commonMain/kotlin/com/example/LabelsState.kt", *content)
+        val production =
+            project.write(
+                "feature/x/presentation/src/commonMain/kotlin/com/example/LabelsState.kt",
+                *content,
+            )
         val tests =
-            listOf("commonTest", "androidHostTest", "androidDeviceTest", "iosTest", "iosArm64Test", "iosSimulatorArm64Test")
-                .map { project.write("feature/x/presentation/src/$it/kotlin/com/example/LabelsState.kt", *content) } +
+            listOf(
+                "commonTest",
+                "androidHostTest",
+                "androidDeviceTest",
+                "iosTest",
+                "iosArm64Test",
+                "iosSimulatorArm64Test",
+            ).map { project.write("feature/x/presentation/src/$it/kotlin/com/example/LabelsState.kt", *content) } +
                 project.write("tooling/src/test/kotlin/com/example/LabelsState.kt", *content)
 
         val issues = project.run().ofRule("NoStringResourceInUiState")

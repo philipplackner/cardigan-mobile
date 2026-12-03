@@ -174,7 +174,11 @@ class ImportBoardUiTest {
 
             waitUntil { doneCount == 1 }
             assertThat(imported).containsExactly(repository.importedBoard)
-            assertThat(toasts.messages.single().type).isEqualTo(ToastType.Success)
+            assertThat(
+                toasts.messages
+                    .single()
+                    .type,
+            ).isEqualTo(ToastType.Success)
             onAllNodes(isDialog()).assertCountEquals(0)
         }
 

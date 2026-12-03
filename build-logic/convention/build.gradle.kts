@@ -42,7 +42,12 @@ val staticAnalysisRequested =
 
 // A lambda written directly in the script would capture the script object, which the configuration cache rejects.
 fun fileUnder(dir: File): Spec<FileTreeElement> = Spec { it.file.startsWith(dir) }
-val generatedSources = fileUnder(layout.buildDirectory.get().asFile)
+val generatedSources =
+    fileUnder(
+        layout.buildDirectory
+            .get()
+            .asFile,
+    )
 
 tasks.withType<Detekt>().configureEach {
     reports {
@@ -67,7 +72,12 @@ tasks.named("check") {
 
 // A lambda written directly in the script would capture the script object, which the configuration cache rejects.
 fun ktlintFilesUnder(dir: File): Spec<FileTreeElement> = Spec { it.file.startsWith(dir) }
-val ktlintBuildDirFiles = ktlintFilesUnder(layout.buildDirectory.get().asFile)
+val ktlintBuildDirFiles =
+    ktlintFilesUnder(
+        layout.buildDirectory
+            .get()
+            .asFile,
+    )
 
 // Same settings as KtlintConventionPlugin, which build-logic can't apply to itself.
 ktlint {

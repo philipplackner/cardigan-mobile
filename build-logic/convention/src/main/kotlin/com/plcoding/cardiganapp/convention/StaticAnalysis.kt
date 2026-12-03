@@ -30,7 +30,9 @@ private val IOS_ONLY_SOURCE_SET_PREFIXES = listOf("ios", "apple", "native")
 
 /** True when `staticAnalysis` is requested by its full name. */
 internal val Project.isStaticAnalysisRequested: Boolean
-    get() = gradle.startParameter.taskNames.any { it.substringAfterLast(':') == STATIC_ANALYSIS_TASK }
+    get() =
+        gradle.startParameter.taskNames
+            .any { it.substringAfterLast(':') == STATIC_ANALYSIS_TASK }
 
 /** The detekt tasks that a module's `detekt` task runs, by the module's kind. */
 internal fun Project.detektAnalysisTaskNames(): List<String> =

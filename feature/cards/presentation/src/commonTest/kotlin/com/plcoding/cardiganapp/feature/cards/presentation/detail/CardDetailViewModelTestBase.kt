@@ -42,7 +42,8 @@ abstract class CardDetailViewModelTestBase {
     protected fun handle(cardId: Uuid = sampleCardId) = SavedStateHandle(mapOf("cardId" to cardId.toString()))
 
     /** A new handle with every key and value of [handle], as the system restores it after process death. */
-    protected fun copyOf(handle: SavedStateHandle) = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+    protected fun copyOf(handle: SavedStateHandle) =
+        SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
 
     protected fun viewModel(handle: SavedStateHandle = handle()) =
         CardDetailViewModel(repository, labelSource, toasts, clock, plusTwo, handle)
@@ -55,7 +56,9 @@ abstract class CardDetailViewModelTestBase {
 
     protected val CardDetailViewModel.now: CardDetailState get() = state.value
 
-    protected val CardDetailViewModel.labelNames: List<String> get() = state.value.labels.map { it.name }
+    protected val CardDetailViewModel.labelNames: List<String> get() =
+        state.value.labels
+            .map { it.name }
 
     protected val CardDetailViewModel.optionNames: List<String>
         get() =

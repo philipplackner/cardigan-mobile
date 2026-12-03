@@ -299,7 +299,14 @@ class BoardViewModel(
             val loaded = state.loaded
             state.copy(
                 content =
-                    loaded?.copy(content = loaded.content.copy(board = loaded.content.board.copy(name = newName)))
+                    loaded?.copy(
+                        content =
+                            loaded.content.copy(
+                                board =
+                                    loaded.content.board
+                                        .copy(name = newName),
+                            ),
+                    )
                         ?: state.content,
                 headerHint = state.headerHint?.copy(name = newName),
             )

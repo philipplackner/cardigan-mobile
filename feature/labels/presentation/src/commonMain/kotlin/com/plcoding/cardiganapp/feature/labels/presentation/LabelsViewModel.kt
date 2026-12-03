@@ -71,11 +71,15 @@ class LabelsViewModel(
             }
 
             is LabelsAction.EditClick -> {
-                _state.value.findLabel(action.id)?.let { openEditor(LabelDialog.Editor(it.id, it.name, it.color)) }
+                _state.value
+                    .findLabel(action.id)
+                    ?.let { openEditor(LabelDialog.Editor(it.id, it.name, it.color)) }
             }
 
             is LabelsAction.DeleteClick -> {
-                _state.value.findLabel(action.id)?.let { openDialog(LabelDialog.Delete(it.id, it.name)) }
+                _state.value
+                    .findLabel(action.id)
+                    ?.let { openDialog(LabelDialog.Delete(it.id, it.name)) }
             }
 
             is LabelsAction.NameChange -> {
@@ -146,7 +150,7 @@ class LabelsViewModel(
         }
     }
 
-    // endsWait clears the editor's wait after a lost create, whether the reload works or not.
+    /** Reloads without a loading state. [endsWait] clears the editor's wait after a lost create either way. */
     private fun startBackgroundReload(endsWait: Boolean = false) {
         val startedAt = generation
         viewModelScope.launch {

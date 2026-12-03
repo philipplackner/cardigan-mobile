@@ -63,7 +63,10 @@ abstract class PitestTask : DefaultTask() {
         val reportDirFile = reportDir.get().asFile
         reportDirFile.deleteRecursively()
 
-        val hasTests = testClassesDirs.asFileTree.matching { include("**/*.class") }.any()
+        val hasTests =
+            testClassesDirs.asFileTree
+                .matching { include("**/*.class") }
+                .any()
         if (!hasTests) {
             logger.lifecycle("$path: no host tests, skipped.")
             return
@@ -73,7 +76,12 @@ abstract class PitestTask : DefaultTask() {
             temporaryDir.resolve("classpath.txt").apply {
                 // The host tests load main classes from a jar. PIT mutates the class dirs, so they go first.
                 val entries = mutableCodePaths.files + testRuntimeClasspath.files
-                writeText(entries.filter { it.exists() }.distinct().joinToString("\n") { it.absolutePath })
+                writeText(
+                    entries
+                        .filter { it.exists() }
+                        .distinct()
+                        .joinToString("\n") { it.absolutePath },
+                )
             }
         val javaExecutable =
             javaLauncher

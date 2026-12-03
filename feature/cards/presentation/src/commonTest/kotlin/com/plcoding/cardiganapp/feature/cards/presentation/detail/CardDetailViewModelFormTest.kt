@@ -246,7 +246,8 @@ class CardDetailViewModelFormTest : CardDetailViewModelTestBase() {
     @Test
     fun serverRequiredTitleShowsUnderTheTitle() =
         runTest {
-            repository.updateResults += Result.Error(CardSaveError.InvalidFields(title = NameError.Required, description = null))
+            repository.updateResults +=
+                Result.Error(CardSaveError.InvalidFields(title = NameError.Required, description = null))
             val viewModel = loaded()
             val events = events(viewModel)
 
@@ -265,7 +266,9 @@ class CardDetailViewModelFormTest : CardDetailViewModelTestBase() {
         runTest {
             val viewModel =
                 saveWith(
-                    Result.Error(CardSaveError.InvalidFields(title = null, description = MultiLineTextError.TooLong(10_000))),
+                    Result.Error(
+                        CardSaveError.InvalidFields(title = null, description = MultiLineTextError.TooLong(10_000)),
+                    ),
                 )
 
             assertThat(viewModel.now.descriptionError.text).isEqualTo("Use at most 10,000 characters.")
@@ -288,7 +291,9 @@ class CardDetailViewModelFormTest : CardDetailViewModelTestBase() {
         runTest {
             val viewModel =
                 saveWith(
-                    Result.Error(CardSaveError.InvalidFields(title = null, description = MultiLineTextError.TooLong(5_000))),
+                    Result.Error(
+                        CardSaveError.InvalidFields(title = null, description = MultiLineTextError.TooLong(5_000)),
+                    ),
                 )
 
             assertThat(viewModel.now.descriptionError.text).isEqualTo("Use at most 5,000 characters.")
@@ -319,7 +324,11 @@ class CardDetailViewModelFormTest : CardDetailViewModelTestBase() {
             val viewModel =
                 saveWith(
                     Result.Error(
-                        CardSaveError.InvalidFields(title = NameError.Required, description = null, hasUnknownRule = true),
+                        CardSaveError.InvalidFields(
+                            title = NameError.Required,
+                            description = null,
+                            hasUnknownRule = true,
+                        ),
                     ),
                 )
 

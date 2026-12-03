@@ -88,7 +88,10 @@ class NewBoardViewModel(
     }
 
     private fun create() {
-        val validated = _state.value.copy(submitted = true).validated()
+        val validated =
+            _state.value
+                .copy(submitted = true)
+                .validated()
         _state.value = validated
         save()
         if (validated.nameError != null || validated.keyError != null) return

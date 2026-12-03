@@ -45,7 +45,12 @@ internal class DetektTestProject(
                     this.analysisMode = analysisMode
                 }
                 compiler {
-                    classpath = listOf(Unit::class.java.protectionDomain.codeSource.location.toURI().toPath())
+                    classpath =
+                        listOf(
+                            Unit::class.java.protectionDomain.codeSource.location
+                                .toURI()
+                                .toPath(),
+                        )
                     jvmTarget = "17"
                 }
                 config {
@@ -63,7 +68,11 @@ internal class DetektTestProject(
                     errorChannel = output
                 }
             }
-        val result = DetektProvider.load().get(spec).run()
+        val result =
+            DetektProvider
+                .load()
+                .get(spec)
+                .run()
         assertThat(result.error, name = "detekt error, log:\n$output").isNull()
         val container = assertNotNull(result.container, "detekt produced no result, log:\n$output")
         return container.issues.filterNot { it.suppressed }

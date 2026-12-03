@@ -91,7 +91,8 @@ class BoardViewModelRestoreTest : BoardViewModelTestBase() {
         repository.gates += CompletableDeferred()
         viewModel(handle)
         assertThat(
-            viewModel(handle).state.value.dialog,
+            viewModel(handle)
+                .state.value.dialog,
         ).isEqualTo(BoardDialog.RenameColumn(review.id, "Review", "Review"))
     }
 
@@ -108,8 +109,16 @@ class BoardViewModelRestoreTest : BoardViewModelTestBase() {
             onAction(BoardAction.OpenQuickAdd(review.id))
             onAction(BoardAction.InlineTextChange("Write docs"))
         }
-        repository.server = repository.server.copy(columns = repository.server.columns.filterNot { it.id == review.id })
-        assertThat(viewModel(handle).state.value.inlineField).isNull()
+        repository.server =
+            repository.server.copy(
+                columns =
+                    repository.server.columns
+                        .filterNot { it.id == review.id },
+            )
+        assertThat(
+            viewModel(handle)
+                .state.value.inlineField,
+        ).isNull()
     }
 
     @Test
@@ -118,8 +127,15 @@ class BoardViewModelRestoreTest : BoardViewModelTestBase() {
             val handle = handle()
             viewModel(handle).onAction(BoardAction.RenameColumnClick(review.id))
             repository.server =
-                repository.server.copy(columns = repository.server.columns.filterNot { it.id == review.id })
-            assertThat(viewModel(handle).state.value.dialog).isNull()
+                repository.server.copy(
+                    columns =
+                        repository.server.columns
+                            .filterNot { it.id == review.id },
+                )
+            assertThat(
+                viewModel(handle)
+                    .state.value.dialog,
+            ).isNull()
         }
 
     @Test

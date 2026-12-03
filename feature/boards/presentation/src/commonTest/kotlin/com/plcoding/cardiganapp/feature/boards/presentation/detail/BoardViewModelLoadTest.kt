@@ -118,7 +118,12 @@ class BoardViewModelLoadTest : BoardViewModelTestBase() {
             val events = events(viewModel)
             assertThat(events).containsExactly(BoardEvent.BoardMissing)
             assertThat(toasts.messages.size).isEqualTo(1)
-            assertResource(toasts.messages.single().text, Res.string.board_view_board_gone)
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.board_view_board_gone,
+            )
         }
 
     @Test
@@ -181,7 +186,12 @@ class BoardViewModelLoadTest : BoardViewModelTestBase() {
         viewModel.onAction(BoardAction.Refresh(todo.id))
         assertThat(viewModel.columnNames).containsExactly("To do", "In progress", "Review", "Done")
         assertThat(toasts.messages.size).isEqualTo(1)
-        assertResource(toasts.messages.single().text, Res.string.board_view_refresh_failed)
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_refresh_failed,
+        )
     }
 
     @Test
@@ -190,7 +200,12 @@ class BoardViewModelLoadTest : BoardViewModelTestBase() {
         labels.results += Result.Error(DataError.Network.SERVER_ERROR)
         viewModel.onAction(BoardAction.Refresh(null))
         assertThat(viewModel.columnNames).containsExactly("To do", "In progress", "Review", "Done")
-        assertResource(toasts.messages.single().text, Res.string.board_view_refresh_failed)
+        assertResource(
+            toasts.messages
+                .single()
+                .text,
+            Res.string.board_view_refresh_failed,
+        )
     }
 
     @Test
@@ -201,7 +216,12 @@ class BoardViewModelLoadTest : BoardViewModelTestBase() {
             repository.loadResults += Result.Error(BoardLoadError.BoardNotFound)
             viewModel.onAction(BoardAction.Refresh(todo.id))
             assertThat(events).containsExactly(BoardEvent.BoardMissing)
-            assertResource(toasts.messages.single().text, Res.string.board_view_board_gone)
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.board_view_board_gone,
+            )
         }
 
     @Test

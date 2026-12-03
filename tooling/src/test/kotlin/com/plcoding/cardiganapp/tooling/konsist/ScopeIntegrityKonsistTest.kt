@@ -29,7 +29,10 @@ class ScopeIntegrityKonsistTest {
         val candidates =
             listOf(root.resolve("composeApp")) +
                 root.resolve("core").subdirectories() +
-                root.resolve("feature").subdirectories().flatMap { it.subdirectories() }
+                root
+                    .resolve("feature")
+                    .subdirectories()
+                    .flatMap { it.subdirectories() }
         return candidates.filter { it.resolve("build.gradle.kts").isFile }
     }
 
@@ -41,7 +44,10 @@ class ScopeIntegrityKonsistTest {
 
     @Test
     fun `the project scope covers every source set in use`() {
-        val sourceSetsInScope = projectScope.files.mapNotNull { it.sourceSet }.toSet()
+        val sourceSetsInScope =
+            projectScope.files
+                .mapNotNull { it.sourceSet }
+                .toSet()
 
         val missing = sourceSetsInUse.filterNot { it in sourceSetsInScope }
 

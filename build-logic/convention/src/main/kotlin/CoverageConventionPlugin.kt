@@ -96,7 +96,13 @@ class CoverageConventionPlugin : Plugin<Project> {
                 dependsOn("koverXmlReport", "koverHtmlReport")
                 xmlReport.set(reportsDir.map { it.file("report.xml") })
                 moduleCount.set(provider { selectedModulePaths.size })
-                htmlReportPath.set(htmlIndex.map { it.asFile.relativeTo(rootDir).path })
+                htmlReportPath.set(
+                    htmlIndex.map {
+                        it.asFile
+                            .relativeTo(rootDir)
+                            .path
+                    },
+                )
                 minLine?.let { this.minLine.set(it) }
                 minBranch?.let { this.minBranch.set(it) }
             }
@@ -133,7 +139,11 @@ class CoverageConventionPlugin : Plugin<Project> {
             .distinct()
 
     private fun Project.parseThreshold(property: String): Double? {
-        val raw = providers.gradleProperty(property).orNull?.trim() ?: return null
+        val raw =
+            providers
+                .gradleProperty(property)
+                .orNull
+                ?.trim() ?: return null
         val value = raw.toDoubleOrNull()
         if (value == null || value.isNaN() || value < 0.0 || value > 100.0) {
             throw GradleException("$property must be a number from 0 to 100, got '$raw'.")

@@ -24,10 +24,14 @@ internal fun isMutationTaskName(name: String): Boolean = name in mutationTaskNam
 
 /** True when a mutation task is requested by its full name. Abbreviations such as `mR` don't match. */
 internal val Project.isMutationRequested: Boolean
-    get() = gradle.startParameter.taskNames.any { it.substringAfterLast(':') in mutationTaskNames }
+    get() =
+        gradle.startParameter.taskNames
+            .any { it.substringAfterLast(':') in mutationTaskNames }
 
 internal val Project.isMutationReportRequested: Boolean
-    get() = gradle.startParameter.taskNames.any { it.substringAfterLast(':') == MUTATION_REPORT_TASK }
+    get() =
+        gradle.startParameter.taskNames
+            .any { it.substringAfterLast(':') == MUTATION_REPORT_TASK }
 
 internal data class MutationSettings(
     val threads: Int,

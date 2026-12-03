@@ -173,7 +173,13 @@ class RenameBoardViewModelTest {
                 viewModel.onAction(RenameBoardAction.Save)
                 assertThat(awaitItem()).isEqualTo(RenameBoardEvent.Close)
             }
-            assertResource(toasts.messages.single().text, Res.string.board_no_longer_exists, "Raytracer")
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.board_no_longer_exists,
+                "Raytracer",
+            )
         }
 
     @Test
@@ -186,7 +192,13 @@ class RenameBoardViewModelTest {
                 viewModel.onAction(RenameBoardAction.Save)
                 expectNoEvents()
             }
-            assertResource(toasts.messages.single().text, Res.string.rename_board_failed, "Raytracer")
+            assertResource(
+                toasts.messages
+                    .single()
+                    .text,
+                Res.string.rename_board_failed,
+                "Raytracer",
+            )
             assertThat(viewModel.state.value.name).isEqualTo("Path tracer")
             assertThat(viewModel.state.value.isSaving).isFalse()
         }
@@ -223,8 +235,14 @@ class RenameBoardViewModelTest {
     fun restoresTheTypedName() {
         val handle = SavedStateHandle()
         viewModel(handle = handle).onAction(RenameBoardAction.NameChange("Path"))
-        assertThat(viewModel(handle = handle).state.value.name).isEqualTo("Path")
-        assertThat(viewModel(handle = handle).state.value.canSave).isTrue()
+        assertThat(
+            viewModel(handle = handle)
+                .state.value.name,
+        ).isEqualTo("Path")
+        assertThat(
+            viewModel(handle = handle)
+                .state.value.canSave,
+        ).isTrue()
     }
 
     @Test

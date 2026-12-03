@@ -81,7 +81,13 @@ class CardDetailRobot(
     fun show(awaitCard: Boolean = true) {
         test.setContent {
             AppTheme(darkTheme = false, windowClass = windowClass) {
-                Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(size.first, size.second)) {
+                Box(
+                    Modifier
+                        .wrapContentSize(
+                            Alignment.TopStart,
+                            unbounded = true,
+                        ).requiredSize(size.first, size.second),
+                ) {
                     val handleForRoot = rememberCardDetailLeaveHandle()
                     leaveHandle = handleForRoot
                     key(generation) {
@@ -119,20 +125,34 @@ class CardDetailRobot(
         text: String,
         substring: Boolean = false,
     ) = test.waitUntil(timeoutMillis = TIMEOUT) {
-        test.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
+        test
+            .onAllNodes(hasText(text, substring = substring))
+            .fetchSemanticsNodes()
+            .isNotEmpty()
     }
 
     fun awaitGone(text: String) =
-        test.waitUntil(timeoutMillis = TIMEOUT) { test.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty() }
+        test.waitUntil(timeoutMillis = TIMEOUT) {
+            test
+                .onAllNodes(hasText(text))
+                .fetchSemanticsNodes()
+                .isEmpty()
+        }
 
     fun awaitTag(tag: String) =
         test.waitUntil(timeoutMillis = TIMEOUT) {
-            test.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            test
+                .onAllNodes(hasTestTag(tag), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
 
     fun awaitTagGone(tag: String) =
         test.waitUntil(timeoutMillis = TIMEOUT) {
-            test.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+            test
+                .onAllNodes(hasTestTag(tag), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isEmpty()
         }
 
     fun await(condition: () -> Boolean) = test.waitUntil(timeoutMillis = TIMEOUT, condition = condition)
@@ -140,7 +160,11 @@ class CardDetailRobot(
     fun exists(
         matcher: SemanticsMatcher,
         unmerged: Boolean = false,
-    ): Boolean = test.onAllNodes(matcher, useUnmergedTree = unmerged).fetchSemanticsNodes().isNotEmpty()
+    ): Boolean =
+        test
+            .onAllNodes(matcher, useUnmergedTree = unmerged)
+            .fetchSemanticsNodes()
+            .isNotEmpty()
 
     fun textExists(
         text: String,
@@ -156,7 +180,10 @@ class CardDetailRobot(
     fun descriptionField(): SemanticsNodeInteraction = test.onAllNodes(textField)[1]
 
     fun SemanticsNodeInteraction.editableText(): String? =
-        fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text
+        fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.EditableText)
+            ?.text
 
     fun titleText(): String? = titleField().editableText()
 
@@ -201,8 +228,7 @@ class CardDetailRobot(
 
     fun row(label: Label): SemanticsMatcher = hasTestTag(LabelPickerTestTags.row(label.id.toString()))
 
-    fun awaitRow(label: Label) =
-        test.waitUntil(timeoutMillis = TIMEOUT) { exists(row(label), unmerged = true) }
+    fun awaitRow(label: Label) = test.waitUntil(timeoutMillis = TIMEOUT) { exists(row(label), unmerged = true) }
 
     fun rowExists(label: Label): Boolean = exists(row(label), unmerged = true)
 
@@ -215,7 +241,11 @@ class CardDetailRobot(
 
     fun typeSearch(query: String) {
         val search = hasTestTag(LabelPickerTestTags.SEARCH)
-        test.onNode(hasSetTextAction() and (search or hasAnyAncestor(search)), useUnmergedTree = true).performTextInput(query)
+        test
+            .onNode(
+                hasSetTextAction() and (search or hasAnyAncestor(search)),
+                useUnmergedTree = true,
+            ).performTextInput(query)
         test.waitForIdle()
     }
 
@@ -224,8 +254,11 @@ class CardDetailRobot(
         test
             .onAllNodes(chip)
             .fetchSemanticsNodes()
-            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
-            .filter { it.startsWith(CHIP_PREFIX) }
+            .flatMap {
+                it.config
+                    .getOrNull(SemanticsProperties.ContentDescription)
+                    .orEmpty()
+            }.filter { it.startsWith(CHIP_PREFIX) }
 
     suspend fun toastTexts(): List<String> = toasts.messages.map { it.text.asStringAsync() }
 
@@ -242,11 +275,17 @@ class CardDetailRobot(
         val inRoot = hasTestTag(ROOT_TAG) or hasAnyAncestor(hasTestTag(ROOT_TAG))
         val chip =
             SemanticsMatcher("is a label chip") { node ->
-                node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(CHIP_PREFIX) }
+                node.config
+                    .getOrNull(
+                        SemanticsProperties.ContentDescription,
+                    ).orEmpty()
+                    .any { it.startsWith(CHIP_PREFIX) }
             }
         val anyRow =
             SemanticsMatcher("is a picker row") { node ->
-                node.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(ROW_PREFIX) == true
+                node.config
+                    .getOrNull(SemanticsProperties.TestTag)
+                    ?.startsWith(ROW_PREFIX) == true
             }
     }
 }

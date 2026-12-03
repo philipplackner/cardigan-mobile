@@ -39,7 +39,12 @@ class BoardsGraphBackUiTest {
     fun backClosesTheDialogWithoutAResult() =
         runComposeUiTest {
             host.show(this, startAtList = false)
-            runOnIdle { host.navController.navigateToRenameBoard(host.raytracer.id.toString()) }
+            runOnIdle {
+                host.navController.navigateToRenameBoard(
+                    host.raytracer.id
+                        .toString(),
+                )
+            }
             val title = getString(Res.string.rename_board_title)
             host.awaitText(this, title)
 
@@ -53,7 +58,12 @@ class BoardsGraphBackUiTest {
         runComposeUiTest {
             host.repository.gate = CompletableDeferred()
             host.show(this, startAtList = false)
-            runOnIdle { host.navController.navigateToRenameBoard(host.raytracer.id.toString()) }
+            runOnIdle {
+                host.navController.navigateToRenameBoard(
+                    host.raytracer.id
+                        .toString(),
+                )
+            }
             val title = getString(Res.string.rename_board_title)
             host.awaitText(this, title)
             onAllNodes(hasSetTextAction())[0].performTextReplacement("Path tracer")
@@ -63,7 +73,8 @@ class BoardsGraphBackUiTest {
             waitForIdle()
             onNodeWithText(title).assertExists()
 
-            host.repository.gate!!.complete(Unit)
+            host.repository.gate!!
+                .complete(Unit)
             waitUntil { host.renamed.isNotEmpty() }
             assertThat(host.renamed).containsExactly("Path tracer")
         }

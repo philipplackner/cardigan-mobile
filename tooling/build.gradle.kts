@@ -28,11 +28,16 @@ dependencies {
     konsistTestRuntimeClasspath(libs.konsist)
 }
 
-val detektConfig = rootProject.layout.projectDirectory.file("config/detekt/detekt.yml")
+val detektConfig =
+    rootProject.layout.projectDirectory
+        .file("config/detekt/detekt.yml")
 
 tasks.test {
     systemProperty("cardigan.detekt.config", detektConfig.asFile.absolutePath)
-    inputs.file(detektConfig).withPathSensitivity(PathSensitivity.NONE).withPropertyName("detektConfig")
+    inputs
+        .file(detektConfig)
+        .withPathSensitivity(PathSensitivity.NONE)
+        .withPropertyName("detektConfig")
     exclude("com/plcoding/cardiganapp/tooling/konsist/**")
 }
 
@@ -41,7 +46,10 @@ val konsistTest by tasks.registering(Test::class) {
     description = "Runs the Konsist architecture checks."
     val testSourceSet = sourceSets.test.get()
     testClassesDirs = testSourceSet.output.classesDirs
-    classpath = konsistTestRuntimeClasspath + testSourceSet.output + sourceSets.main.get().output
+    classpath = konsistTestRuntimeClasspath + testSourceSet.output +
+        sourceSets.main
+            .get()
+            .output
     include("com/plcoding/cardiganapp/tooling/konsist/**")
     systemProperty("cardigan.project.dir", rootProject.layout.projectDirectory.asFile.absolutePath)
     doNotTrackState("Konsist reads source files that are not task inputs.")

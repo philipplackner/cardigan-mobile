@@ -29,7 +29,10 @@ class DetektConventionPlugin : Plugin<Project> {
             pluginManager.apply("dev.detekt")
 
             extensions.configure<DetektExtension> {
-                config.setFrom(rootProject.layout.projectDirectory.file(DETEKT_CONFIG_PATH))
+                config.setFrom(
+                    rootProject.layout.projectDirectory
+                        .file(DETEKT_CONFIG_PATH),
+                )
                 buildUponDefaultConfig.set(true)
                 parallel.set(true)
                 baseline.set(null as java.io.File?)
@@ -39,7 +42,10 @@ class DetektConventionPlugin : Plugin<Project> {
                 "detektPlugins"(project(TOOLING_PROJECT))
             }
 
-            val buildDir = layout.buildDirectory.get().asFile
+            val buildDir =
+                layout.buildDirectory
+                    .get()
+                    .asFile
             tasks.withType<Detekt>().configureEach {
                 reports {
                     html.required.set(true)

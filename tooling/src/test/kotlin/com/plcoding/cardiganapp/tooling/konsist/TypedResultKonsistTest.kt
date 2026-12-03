@@ -39,7 +39,10 @@ class TypedResultKonsistTest {
                 !import.isWildcard &&
                     (import.alias?.name ?: import.name.substringAfterLast('.')) == written
             }
-        val samePackage = file.packagee?.name?.let { "$it.$written" } ?: written
+        val samePackage =
+            file.packagee
+                ?.name
+                ?.let { "$it.$written" } ?: written
         return when {
             '.' in written -> {
                 written
@@ -77,7 +80,11 @@ class TypedResultKonsistTest {
             requireMatches(
                 "Domain *Repository and *DataSource interfaces",
                 projectScope.interfaces().filter { declaration ->
-                    (declaration.isInDomainModule || declaration.packagee?.name?.contains(".domain") == true) &&
+                    (
+                        declaration.isInDomainModule || declaration.packagee
+                            ?.name
+                            ?.contains(".domain") == true
+                    ) &&
                         (declaration.name.endsWith("Repository") || declaration.name.endsWith("DataSource"))
                 },
             )

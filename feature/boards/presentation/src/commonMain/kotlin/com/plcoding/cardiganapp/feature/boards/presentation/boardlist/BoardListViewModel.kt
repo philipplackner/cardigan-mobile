@@ -99,7 +99,9 @@ class BoardListViewModel(
     }
 
     private fun openBoard(boardId: String) {
-        val board = repository.boards.value?.firstOrNull { it.id.toString() == boardId } ?: return
+        val board =
+            repository.boards.value
+                ?.firstOrNull { it.id.toString() == boardId } ?: return
         _events.trySend(BoardListEvent.OpenBoard(boardId, board.name, board.key))
     }
 

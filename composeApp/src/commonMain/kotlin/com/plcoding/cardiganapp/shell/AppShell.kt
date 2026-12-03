@@ -108,7 +108,12 @@ fun AppShell(
             },
         )
         // The sidebar pads its content by the start inset, so the screen next to it must not again.
-        content(Modifier.weight(1f).fillMaxHeight().consumeWindowInsets(startInset))
+        content(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .consumeWindowInsets(startInset),
+        )
     }
 }
 
@@ -121,7 +126,10 @@ private fun NavHostController.openBoardId(): String? {
             it.destination.navigatorName != DIALOG_NAVIGATOR &&
                 it.destination.navigatorName != NAVIGATION_NAVIGATOR
         }
-    return screen?.takeIf { it.destination.hasRoute<BoardRoute>() }?.toRoute<BoardRoute>()?.boardId
+    return screen
+        ?.takeIf { it.destination.hasRoute<BoardRoute>() }
+        ?.toRoute<BoardRoute>()
+        ?.boardId
 }
 
 // Keeps "All boards" selected while a board dialog or the import dialog sits on the board list.

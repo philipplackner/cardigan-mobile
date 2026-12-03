@@ -10,9 +10,15 @@ object BoardOrder : Comparator<BoardSummary> {
         a: BoardSummary,
         b: BoardSummary,
     ): Int =
-        b.updatedAt.compareTo(a.updatedAt).takeIf { it != 0 }
-            ?: b.createdAt.compareTo(a.createdAt).takeIf { it != 0 }
-            ?: a.id.toString().compareTo(b.id.toString())
+        b.updatedAt
+            .compareTo(a.updatedAt)
+            .takeIf { it != 0 }
+            ?: b.createdAt
+                .compareTo(a.createdAt)
+                .takeIf { it != 0 }
+            ?: a.id
+                .toString()
+                .compareTo(b.id.toString())
 
     /** Inserts [board] before the first board it sorts before, or at the end. */
     fun insert(

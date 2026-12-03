@@ -82,14 +82,23 @@ class BoardsGraphUiTest {
 
             host.awaitGone(this, title)
             waitUntil { host.opened.isNotEmpty() }
-            assertThat(host.opened.single().let { it.second to it.third }).isEqualTo("Garden irrigation" to "GARD")
+            assertThat(
+                host.opened
+                    .single()
+                    .let { it.second to it.third },
+            ).isEqualTo("Garden irrigation" to "GARD")
         }
 
     @Test
     fun callerReceivesRenamed() =
         runComposeUiTest {
             host.show(this, startAtList = false)
-            runOnIdle { host.navController.navigateToRenameBoard(host.raytracer.id.toString()) }
+            runOnIdle {
+                host.navController.navigateToRenameBoard(
+                    host.raytracer.id
+                        .toString(),
+                )
+            }
             host.awaitText(this, getString(Res.string.rename_board_title))
             onAllNodes(hasSetTextAction())[0].performTextReplacement("Path tracer")
             onNodeWithText(getString(Res.string.rename_board_save)).performClick()
@@ -103,7 +112,12 @@ class BoardsGraphUiTest {
     fun callerReceivesDeleted() =
         runComposeUiTest {
             host.show(this, startAtList = false)
-            runOnIdle { host.navController.navigateToDeleteBoard(host.cardigan.id.toString()) }
+            runOnIdle {
+                host.navController.navigateToDeleteBoard(
+                    host.cardigan.id
+                        .toString(),
+                )
+            }
             host.awaitText(this, getString(Res.string.delete_board_title, "Cardigan v1"))
             onNodeWithText(getString(Res.string.delete_board_confirm)).performClick()
 
@@ -116,7 +130,12 @@ class BoardsGraphUiTest {
     fun cancelReportsNothing() =
         runComposeUiTest {
             host.show(this, startAtList = false)
-            runOnIdle { host.navController.navigateToRenameBoard(host.raytracer.id.toString()) }
+            runOnIdle {
+                host.navController.navigateToRenameBoard(
+                    host.raytracer.id
+                        .toString(),
+                )
+            }
             val title = getString(Res.string.rename_board_title)
             host.awaitText(this, title)
             onNodeWithText(getString(Res.string.board_dialog_cancel)).performClick()
@@ -130,7 +149,12 @@ class BoardsGraphUiTest {
         runComposeUiTest {
             host.repository.gate = CompletableDeferred()
             host.show(this, startAtList = false)
-            runOnIdle { host.navController.navigateToRenameBoard(host.raytracer.id.toString()) }
+            runOnIdle {
+                host.navController.navigateToRenameBoard(
+                    host.raytracer.id
+                        .toString(),
+                )
+            }
             val title = getString(Res.string.rename_board_title)
             host.awaitText(this, title)
             onAllNodes(hasSetTextAction())[0].performTextReplacement("Path tracer")
@@ -140,7 +164,8 @@ class BoardsGraphUiTest {
             onNodeWithText(title).assertExists()
             onNodeWithText(getString(Res.string.board_dialog_cancel)).assertIsNotEnabled()
             onAllNodes(hasText("Path tracer"))[0].assertExists()
-            host.repository.gate!!.complete(Unit)
+            host.repository.gate!!
+                .complete(Unit)
             waitUntil { host.renamed.isNotEmpty() }
         }
 }

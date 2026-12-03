@@ -88,8 +88,12 @@ class LongComment(
                 .removePrefix("/*")
                 .removeSuffix("*/")
                 .lines()
-                .map { it.trim().removePrefix("*").trim() }
-                .filter { it.isNotEmpty() }
+                .map {
+                    it
+                        .trim()
+                        .removePrefix("*")
+                        .trim()
+                }.filter { it.isNotEmpty() }
         }
 
     private fun String.lineAt(offset: Int): Int = substring(0, offset).count { it == '\n' }

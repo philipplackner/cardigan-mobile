@@ -349,7 +349,10 @@ class CardDetailRootUiTest {
 
         robot.setTitle("New title")
         robot.saveChanges()
-        robot.await { robot.toasts.messages.isNotEmpty() }
+        robot.await {
+            robot.toasts.messages
+                .isNotEmpty()
+        }
         robot.assertButtonReads("Save changes")
 
         assertThat(robot.titleText()).isEqualTo("New title")
@@ -457,11 +460,17 @@ class CardDetailRootUiTest {
 
             robot.setDescription("Line 1\nLine 2\r\nLine 3")
             robot.saveChanges()
-            robot.await { robot.repository.updateCalls.isNotEmpty() }
+            robot.await {
+                robot.repository.updateCalls
+                    .isNotEmpty()
+            }
             waitForIdle()
 
             robot.assertNoErrorText()
-            assertThat(robot.repository.updateCalls.map { it.second.description }).containsExactly("Line 1\nLine 2\nLine 3")
+            assertThat(
+                robot.repository.updateCalls
+                    .map { it.second.description },
+            ).containsExactly("Line 1\nLine 2\nLine 3")
         }
 
     // tests.md: mob-card-detail-ui A25
@@ -504,7 +513,8 @@ class CardDetailRootUiTest {
             robot.titleField().performClick()
 
             val title = robot.titleField()
-            val actionable = hasPerformImeAction() and !hasImeAction(ImeAction.Default) and !hasImeAction(ImeAction.None)
+            val actionable =
+                hasPerformImeAction() and !hasImeAction(ImeAction.Default) and !hasImeAction(ImeAction.None)
             if (actionable.matches(title.fetchSemanticsNode())) {
                 title.performImeAction()
                 waitForIdle()
@@ -537,7 +547,8 @@ class CardDetailRootUiTest {
 
     // tests.md: mob-card-detail-ui A27
     @Test
-    fun closeButtonWithEditsAsksOnDesktop() = runComposeUiTest { closeWithEditsAsks(WindowClass.Desktop) { tapClose() } }
+    fun closeButtonWithEditsAsksOnDesktop() =
+        runComposeUiTest { closeWithEditsAsks(WindowClass.Desktop) { tapClose() } }
 
     // tests.md: mob-card-detail-ui A27
     @Test
@@ -714,7 +725,10 @@ class CardDetailRootUiTest {
             robot.repository.deleteResults += Result.Error(CardDeleteError.Failed(DataError.Network.NO_INTERNET))
 
             robot.dialogButton("Delete card").performClick()
-            robot.await { robot.toasts.messages.isNotEmpty() }
+            robot.await {
+                robot.toasts.messages
+                    .isNotEmpty()
+            }
             waitForIdle()
 
             assertThat(robot.textExists("Delete card CRD-109?")).isTrue()
@@ -760,7 +774,9 @@ class CardDetailRootUiTest {
             robot.awaitTag(PICKER_SHEET)
             robot.awaitRow(bug)
 
-            assertThat(robot.exists(robot.row(bug) and hasAnyAncestor(hasTestTag(PICKER_SHEET)), unmerged = true)).isTrue()
+            assertThat(
+                robot.exists(robot.row(bug) and hasAnyAncestor(hasTestTag(PICKER_SHEET)), unmerged = true),
+            ).isTrue()
             assertThat(robot.tagExists(PICKER_POPOVER)).isFalse()
         }
 
@@ -965,7 +981,8 @@ class CardDetailRootUiTest {
 
     // tests.md: mob-card-detail-ui A51
     @Test
-    fun dayBoundaryUsesTheDeviceTimeZone() = runComposeUiTest { updatedAt("2026-11-29T23:30:00Z", "Updated today, 01:30") }
+    fun dayBoundaryUsesTheDeviceTimeZone() =
+        runComposeUiTest { updatedAt("2026-11-29T23:30:00Z", "Updated today, 01:30") }
 
     // tests.md: mob-card-detail-ui A52
     @Test
@@ -999,7 +1016,8 @@ class CardDetailRootUiTest {
 
     // tests.md: mob-card-detail-ui A53
     @Test
-    fun deleteButtonAnnouncesTheDisplayIdOnDesktop() = runComposeUiTest { deleteAnnouncesTheDisplayId(WindowClass.Desktop) }
+    fun deleteButtonAnnouncesTheDisplayIdOnDesktop() =
+        runComposeUiTest { deleteAnnouncesTheDisplayId(WindowClass.Desktop) }
 
     private fun ComposeUiTest.closeWhileLoading(
         windowClass: WindowClass,
@@ -1058,7 +1076,8 @@ class CardDetailRootUiTest {
 
     // tests.md: mob-card-detail-ui A55
     @Test
-    fun actionsHiddenWhileLoadingOnPhone() = runComposeUiTest { actionsHiddenBeforeLoad(WindowClass.Phone, failed = false) }
+    fun actionsHiddenWhileLoadingOnPhone() =
+        runComposeUiTest { actionsHiddenBeforeLoad(WindowClass.Phone, failed = false) }
 
     // tests.md: mob-card-detail-ui A55
     @Test
@@ -1119,7 +1138,8 @@ class CardDetailRootUiTest {
 
     // tests.md: mob-card-detail-ui A57
     @Test
-    fun editLabelsIsDisabledWhileSavingOnDesktop() = runComposeUiTest { editLabelsDisabledWhileSaving(WindowClass.Desktop) }
+    fun editLabelsIsDisabledWhileSavingOnDesktop() =
+        runComposeUiTest { editLabelsDisabledWhileSaving(WindowClass.Desktop) }
 
     // tests.md: mob-card-detail-ui A58
     @Test
@@ -1150,7 +1170,10 @@ class CardDetailRootUiTest {
 
             robot.setTitle("New title")
             robot.saveChanges()
-            robot.await { robot.toasts.messages.isNotEmpty() }
+            robot.await {
+                robot.toasts.messages
+                    .isNotEmpty()
+            }
             waitForIdle()
 
             assertThat(robot.titleText()).isEqualTo("New title")

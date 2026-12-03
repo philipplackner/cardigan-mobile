@@ -180,7 +180,10 @@ class CardDetailViewModel(
         val card = loaded ?: return false
         return normalizeText(title) != card.title ||
             normalizeText(description, multiLine = true) != card.description ||
-            draftLabels.map { it.id }.toSet() != card.labels.map { it.id }.toSet()
+            draftLabels.map { it.id }.toSet() !=
+            card.labels
+                .map { it.id }
+                .toSet()
     }
 
     private fun titleError(): UiText? =

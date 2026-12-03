@@ -76,7 +76,11 @@ class NoMockingLibrariesAcceptanceTest {
                     errorChannel = output
                 }
             }
-        val result = DetektProvider.load().get(spec).run()
+        val result =
+            DetektProvider
+                .load()
+                .get(spec)
+                .run()
         assertThat(result.error, name = "detekt error, log:\n$output").isNull()
         val container = assertNotNull(result.container, "detekt produced no result, log:\n$output")
         return container.issues.filter {
@@ -146,7 +150,12 @@ class NoMockingLibrariesAcceptanceTest {
 
         val issues = runDetekt(tmp)
 
-        assertThat(issues.inFile(tmp, file).lines().sorted()).containsExactly(3, 4)
+        assertThat(
+            issues
+                .inFile(tmp, file)
+                .lines()
+                .sorted(),
+        ).containsExactly(3, 4)
     }
 
     // tests.md: add-detekt-konsist A03

@@ -159,7 +159,10 @@ class AppFlowsUiTest {
             val errors = toasts.messages.filter { it.type == ToastType.Error }
             assertThat(errors.size).isEqualTo(1)
             assertThat(
-                errors.single().text.asStringAsync(),
+                errors
+                    .single()
+                    .text
+                    .asStringAsync(),
             ).isEqualTo("Couldn't refresh your boards. Check your connection and try again.")
             assertThat(remote.getBoardsCalls).isEqualTo(2)
             awaitBoard("Cardigan v1")
