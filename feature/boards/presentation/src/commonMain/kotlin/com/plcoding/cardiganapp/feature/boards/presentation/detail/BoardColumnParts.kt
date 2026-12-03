@@ -1,5 +1,6 @@
 package com.plcoding.cardiganapp.feature.boards.presentation.detail
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -103,7 +104,6 @@ internal fun BoardViewColumn(
     LaunchedEffect(focusRequest) {
         if (focusRequest != null) scrollState.animateScrollTo(scrollState.maxValue)
     }
-    val addCardLabel = stringResource(Res.string.board_view_add_card_to, column.name)
     BoardColumn(
         name = column.name,
         count =
@@ -111,46 +111,61 @@ internal fun BoardViewColumn(
                 .toString(),
         modifier = modifier.testTag(BoardTestTags.column(column.name)),
         menuButton = { ColumnMenuButton(column, canMoveLeft, canMoveRight, onAction) },
-        addCard =
-            if (quickAdd == null) {
-                {
-                    AddCardButton(
-                        text = stringResource(Res.string.board_view_add_card),
-                        onClick = { onAction(BoardAction.OpenQuickAdd(column.id)) },
-                        modifier =
-                            Modifier.clearAndSetSemantics {
-                                contentDescription = addCardLabel
-                                role = Role.Button
-                                onClick {
-                                    onAction(BoardAction.OpenQuickAdd(column.id))
-                                    true
-                                }
-                            },
-                    )
-                }
-            } else {
-                null
-            },
+        addCard = if (quickAdd == null) ({ ColumnAddCardButton(column, onAction) }) else null,
     ) {
         RefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { onAction(BoardAction.Refresh(column.id)) },
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(scrollState)
-                        .testTag(BoardTestTags.columnCards(column.name)),
-                verticalArrangement = Arrangement.spacedBy(AppTheme.space.s8),
-            ) {
-                column.cards.forEach { card ->
-                    CardTile(card, boardKey, labelsById, onAction)
-                }
-                if (column.cards.isEmpty() && quickAdd == null) NoCardsYet()
-                if (quickAdd != null) QuickAddForm(quickAdd, focusRequest, onAction)
-            }
+            ColumnCards(column, boardKey, labelsById, quickAdd, focusRequest, scrollState, onAction)
         }
+    }
+}
+
+@Composable
+private fun ColumnAddCardButton(
+    column: Column,
+    onAction: (BoardAction) -> Unit,
+) {
+    val addCardLabel = stringResource(Res.string.board_view_add_card_to, column.name)
+    AddCardButton(
+        text = stringResource(Res.string.board_view_add_card),
+        onClick = { onAction(BoardAction.OpenQuickAdd(column.id)) },
+        modifier =
+            Modifier.clearAndSetSemantics {
+                contentDescription = addCardLabel
+                role = Role.Button
+                onClick {
+                    onAction(BoardAction.OpenQuickAdd(column.id))
+                    true
+                }
+            },
+    )
+}
+
+@Composable
+private fun ColumnCards(
+    column: Column,
+    boardKey: String,
+    labelsById: Map<Uuid, Label>,
+    quickAdd: InlineField?,
+    focusRequest: FocusRequest?,
+    scrollState: ScrollState,
+    onAction: (BoardAction) -> Unit,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .testTag(BoardTestTags.columnCards(column.name)),
+        verticalArrangement = Arrangement.spacedBy(AppTheme.space.s8),
+    ) {
+        column.cards.forEach { card ->
+            CardTile(card, boardKey, labelsById, onAction)
+        }
+        if (column.cards.isEmpty() && quickAdd == null) NoCardsYet()
+        if (quickAdd != null) QuickAddForm(quickAdd, focusRequest, onAction)
     }
 }
 

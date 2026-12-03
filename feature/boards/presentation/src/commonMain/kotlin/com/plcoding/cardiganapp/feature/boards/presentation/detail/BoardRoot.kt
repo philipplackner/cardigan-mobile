@@ -1,5 +1,6 @@
 package com.plcoding.cardiganapp.feature.boards.presentation.detail
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,18 +37,7 @@ fun BoardRoot(
     var focusRequest by remember { mutableStateOf<FocusRequest?>(null) }
 
     fun scrollToItem(index: Int) {
-        if (index < 0) return
-        scope.launch {
-            // The new column or field is laid out on the next frame.
-            withFrameNanos { }
-            val layout = stripState.layoutInfo
-            val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
-            val fullyVisible =
-                item != null &&
-                    item.offset >= layout.viewportStartOffset &&
-                    item.offset + item.size <= layout.viewportEndOffset
-            if (!fullyVisible) stripState.animateScrollToItem(index)
-        }
+        if (index >= 0) scope.launch { stripState.scrollIntoView(index) }
     }
 
     ObserveAsEvents(viewModel.events) { event ->
@@ -130,4 +120,16 @@ fun BoardRoot(
         stripState = stripState,
         focusRequest = focusRequest,
     )
+}
+
+private suspend fun LazyListState.scrollIntoView(index: Int) {
+    // The new column or field is laid out on the next frame.
+    withFrameNanos { }
+    val layout = layoutInfo
+    val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
+    val fullyVisible =
+        item != null &&
+            item.offset >= layout.viewportStartOffset &&
+            item.offset + item.size <= layout.viewportEndOffset
+    if (!fullyVisible) animateScrollToItem(index)
 }

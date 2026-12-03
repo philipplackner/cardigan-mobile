@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cardiganapp.feature.boards.presentation.generated.resources.Res
 import cardiganapp.feature.boards.presentation.generated.resources.board_actions_description
@@ -125,17 +127,7 @@ private fun PhoneBoardList(
     val listState = rememberLazyListState()
     val collapsed by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     Column(modifier = Modifier.fillMaxSize()) {
-        val actions: @Composable RowScope.() -> Unit = { PhoneBarActions(state, onAction) }
-        if (collapsed) {
-            TitleAppBar(
-                title = stringResource(Res.string.boards_title),
-                raised = true,
-                actions = actions,
-                modifier = Modifier.testTag(BoardListTestTags.COLLAPSED_BAR),
-            )
-        } else {
-            BrandAppBar(actions = actions)
-        }
+        PhoneBoardListBar(collapsed = collapsed, state = state, onAction = onAction)
         RefreshBox(
             isRefreshing = false,
             onRefresh = { onAction(BoardListAction.OnRefresh) },
@@ -155,37 +147,58 @@ private fun PhoneBoardList(
                         ) + contentInsets(),
                     verticalArrangement = Arrangement.spacedBy(AppTheme.space.s18),
                 ) {
-                    item(key = "title") { LargeTitle(state) }
-                    if (state.isRefreshing) item(key = "refreshing") { RefreshingRow() }
-                    when (val content = state.content) {
-                        BoardListContent.Loading -> {
-                            item(key = "loading") { PhoneSkeletonList() }
-                        }
-
-                        BoardListContent.Error -> {
-                            item(key = "error") {
-                                LoadErrorState(onAction, Modifier.fillMaxWidth().heightIn(min = viewportHeight * 0.75f))
-                            }
-                        }
-
-                        is BoardListContent.Loaded -> {
-                            if (content.boards.isEmpty()) {
-                                item(key = "empty") {
-                                    NoBoardsState(
-                                        onAction,
-                                        Modifier.fillMaxWidth().heightIn(
-                                            min =
-                                                viewportHeight * 0.75f,
-                                        ),
-                                    )
-                                }
-                            } else {
-                                item(key = "boards") { PhoneBoardCard(content.boards, onAction) }
-                                item(key = "count") { ListEndCount(state.boardCount) }
-                            }
-                        }
-                    }
+                    phoneBoardListItems(state = state, onAction = onAction, viewportHeight = viewportHeight)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhoneBoardListBar(
+    collapsed: Boolean,
+    state: BoardListState,
+    onAction: (BoardListAction) -> Unit,
+) {
+    val actions: @Composable RowScope.() -> Unit = { PhoneBarActions(state, onAction) }
+    if (collapsed) {
+        TitleAppBar(
+            title = stringResource(Res.string.boards_title),
+            raised = true,
+            actions = actions,
+            modifier = Modifier.testTag(BoardListTestTags.COLLAPSED_BAR),
+        )
+    } else {
+        BrandAppBar(actions = actions)
+    }
+}
+
+private fun LazyListScope.phoneBoardListItems(
+    state: BoardListState,
+    onAction: (BoardListAction) -> Unit,
+    viewportHeight: Dp,
+) {
+    item(key = "title") { LargeTitle(state) }
+    if (state.isRefreshing) item(key = "refreshing") { RefreshingRow() }
+    when (val content = state.content) {
+        BoardListContent.Loading -> {
+            item(key = "loading") { PhoneSkeletonList() }
+        }
+
+        BoardListContent.Error -> {
+            item(key = "error") {
+                LoadErrorState(onAction, Modifier.fillMaxWidth().heightIn(min = viewportHeight * 0.75f))
+            }
+        }
+
+        is BoardListContent.Loaded -> {
+            if (content.boards.isEmpty()) {
+                item(key = "empty") {
+                    NoBoardsState(onAction, Modifier.fillMaxWidth().heightIn(min = viewportHeight * 0.75f))
+                }
+            } else {
+                item(key = "boards") { PhoneBoardCard(content.boards, onAction) }
+                item(key = "count") { ListEndCount(state.boardCount) }
             }
         }
     }

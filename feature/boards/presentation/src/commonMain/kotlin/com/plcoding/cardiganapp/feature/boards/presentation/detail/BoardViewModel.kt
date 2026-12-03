@@ -586,49 +586,46 @@ class BoardViewModel(
         _state.update { it.copy(dialog = checked.copy(isSaving = true)) }
         write {
             when (val result = boardRepository.renameColumn(boardId, dialog.columnId, name)) {
-                is Result.Success -> {
-                    val renamed = result.data
-                    updateContent { content ->
-                        content.copy(
-                            columns =
-                                content.columns.map {
-                                    if (it.id ==
-                                        dialog.columnId
-                                    ) {
-                                        it.copy(name = renamed.name)
-                                    } else {
-                                        it
-                                    }
-                                },
-                        )
-                    }
-                    _state.update { it.copy(dialog = null) }
-                }
+                is Result.Success -> onColumnRenamed(dialog.columnId, result.data.name)
+                is Result.Error -> onRenameColumnFailed(dialog, result.error)
+            }
+        }
+    }
 
-                is Result.Error -> {
-                    updateRename { it.copy(isSaving = false) }
-                    when (val error = result.error) {
-                        is ColumnWriteError.InvalidName -> {
-                            updateRename { it.copy(showErrors = true, error = error.rule) }
-                        }
+    private fun onColumnRenamed(
+        columnId: Uuid,
+        newName: String,
+    ) {
+        updateContent { content ->
+            content.copy(columns = content.columns.map { if (it.id == columnId) it.copy(name = newName) else it })
+        }
+        _state.update { it.copy(dialog = null) }
+    }
 
-                        ColumnWriteError.ColumnNotFound -> {
-                            _state.update { it.copy(dialog = null) }
-                            reloadInBackground()
-                            toast(BoardViewMessages.columnGone(dialog.originalName))
-                        }
+    private suspend fun onRenameColumnFailed(
+        dialog: BoardDialog.RenameColumn,
+        error: ColumnWriteError,
+    ) {
+        updateRename { it.copy(isSaving = false) }
+        when (error) {
+            is ColumnWriteError.InvalidName -> {
+                updateRename { it.copy(showErrors = true, error = error.rule) }
+            }
 
-                        ColumnWriteError.BoardNotFound -> {
-                            reportBoardMissing()
-                        }
+            ColumnWriteError.ColumnNotFound -> {
+                _state.update { it.copy(dialog = null) }
+                reloadInBackground()
+                toast(BoardViewMessages.columnGone(dialog.originalName))
+            }
 
-                        ColumnWriteError.Stale,
-                        ColumnWriteError.Failed,
-                        -> {
-                            toast(BoardViewMessages.renameColumnFailed(dialog.originalName))
-                        }
-                    }
-                }
+            ColumnWriteError.BoardNotFound -> {
+                reportBoardMissing()
+            }
+
+            ColumnWriteError.Stale,
+            ColumnWriteError.Failed,
+            -> {
+                toast(BoardViewMessages.renameColumnFailed(dialog.originalName))
             }
         }
     }
