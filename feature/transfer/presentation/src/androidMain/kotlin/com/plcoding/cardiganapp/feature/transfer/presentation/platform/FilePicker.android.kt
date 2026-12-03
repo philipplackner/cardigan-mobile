@@ -1,6 +1,7 @@
 package com.plcoding.cardiganapp.feature.transfer.presentation.platform
 
 import android.content.ContentResolver
+import android.database.Cursor
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,31 +52,50 @@ private fun readPickedFile(
     resolver: ContentResolver,
     uri: Uri,
 ): PickedFile {
-    var name = uri.lastPathSegment.orEmpty()
-    var reportedSize: Long? = null
-    try {
-        val projection = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
-        resolver.query(uri, projection, null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-                if (nameIndex >= 0 && !cursor.isNull(nameIndex)) name = cursor.getString(nameIndex)
-                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) reportedSize = cursor.getLong(sizeIndex)
-            }
-        }
-    } catch (ignored: SecurityException) {
-        // Name and size are optional, so the file is still read below.
-    } catch (ignored: IllegalArgumentException) {
-    } catch (ignored: IllegalStateException) {
-    }
+    val info = queryFileInfo(resolver, uri)
+    val name = info.name ?: uri.lastPathSegment.orEmpty()
     return try {
-        resolver.openInputStream(uri)?.use { readCapped(it, name, reportedSize) }
+        resolver.openInputStream(uri)?.use { readCapped(it, name, info.size) }
             ?: unreadable(name)
     } catch (e: IOException) {
         unreadable(name)
     } catch (e: SecurityException) {
         unreadable(name)
     }
+}
+
+private class AndroidFileInfo(
+    val name: String?,
+    val size: Long?,
+)
+
+private fun queryFileInfo(
+    resolver: ContentResolver,
+    uri: Uri,
+): AndroidFileInfo {
+    val unknown = AndroidFileInfo(name = null, size = null)
+    return try {
+        val projection = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+        resolver.query(uri, projection, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.fileInfo() else unknown
+        } ?: unknown
+    } catch (ignored: SecurityException) {
+        // Name and size are optional, so the file is still read without them.
+        unknown
+    } catch (ignored: IllegalArgumentException) {
+        unknown
+    } catch (ignored: IllegalStateException) {
+        unknown
+    }
+}
+
+private fun Cursor.fileInfo(): AndroidFileInfo {
+    val nameIndex = getColumnIndex(OpenableColumns.DISPLAY_NAME)
+    val sizeIndex = getColumnIndex(OpenableColumns.SIZE)
+    return AndroidFileInfo(
+        name = if (nameIndex >= 0 && !isNull(nameIndex)) getString(nameIndex) else null,
+        size = if (sizeIndex >= 0 && !isNull(sizeIndex)) getLong(sizeIndex) else null,
+    )
 }
 
 // why: some providers report a size of 0 or a wrong one, so past the cap their size only counts when it is

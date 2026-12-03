@@ -60,19 +60,21 @@ class SaveExportActivity : ComponentActivity() {
         target: Uri,
     ): Boolean =
         try {
-            if (source == null) {
-                false
-            } else {
-                contentResolver.openOutputStream(target, WRITE_TRUNCATE_MODE)?.use { output ->
-                    source.inputStream().use { it.copyTo(output) }
-                    true
-                } ?: false
-            }
+            source != null && writeTo(source, target)
         } catch (e: IOException) {
             false
         } catch (e: SecurityException) {
             false
         }
+
+    private fun writeTo(
+        source: File,
+        target: Uri,
+    ): Boolean =
+        contentResolver.openOutputStream(target, WRITE_TRUNCATE_MODE)?.use { output ->
+            source.inputStream().use { it.copyTo(output) }
+            true
+        } ?: false
 
     private fun showResult(saved: Boolean) {
         val name = fileName.orEmpty()
