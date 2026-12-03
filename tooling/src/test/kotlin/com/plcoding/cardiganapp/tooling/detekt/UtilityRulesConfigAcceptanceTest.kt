@@ -68,6 +68,65 @@ class UtilityRulesConfigAcceptanceTest {
         }
     }
 
+    @Test
+    fun `hardcoded text is reported in presentation production code only`() {
+        val content = arrayOf("package com.example", "", "val title = \"Boards\"")
+        val reported =
+            listOf(
+                "feature/boards/presentation/src/commonMain/kotlin/com/example/Title.kt",
+                "feature/boards/presentation/src/androidMain/kotlin/com/example/Title.kt",
+                "feature/boards/presentation/src/iosMain/kotlin/com/example/Title.kt",
+                "core/presentation/src/commonMain/kotlin/com/example/Title.kt",
+                "core/designsystem/src/commonMain/kotlin/com/example/Title.kt",
+                "composeApp/src/commonMain/kotlin/com/example/Title.kt",
+            ).map { project.write(it, *content) }
+        val notReported =
+            listOf(
+                "feature/boards/presentation/src/commonTest/kotlin/com/example/Title.kt",
+                "feature/boards/presentation/src/androidHostTest/kotlin/com/example/Title.kt",
+                "feature/boards/presentation/src/iosTest/kotlin/com/example/Title.kt",
+                "composeApp/src/androidDeviceTest/kotlin/com/example/Title.kt",
+                "feature/boards/data/src/commonMain/kotlin/com/example/Title.kt",
+                "feature/boards/domain/src/commonMain/kotlin/com/example/Title.kt",
+                "core/data/src/commonMain/kotlin/com/example/Title.kt",
+                "androidApp/src/main/kotlin/com/example/Title.kt",
+            ).map { project.write(it, *content) }
+
+        val issues = project.run().ofRule("HardcodedUiText")
+
+        with(project) {
+            reported.forEach { assertThat(issues.inFile(it).lines(), name = it).containsExactly(3) }
+            notReported.forEach { assertThat(issues.inFile(it), name = it).isEmpty() }
+        }
+    }
+
+    @Test
+    fun `suppressed hardcoded text is not reported`() {
+        val suppressed =
+            project.write(
+                "composeApp/src/commonMain/kotlin/com/example/DebugSessionOverlay.kt",
+                "package com.example",
+                "",
+                "// Debug-only fixture, deleted with the fake auth.",
+                "@Suppress(\"HardcodedUiText\")",
+                "fun debugLabels() = listOf(\"Expire session\", \"Log out\")",
+            )
+        val control =
+            project.write(
+                "composeApp/src/commonMain/kotlin/com/example/Control.kt",
+                "package com.example",
+                "",
+                "val title = \"Boards\"",
+            )
+
+        val issues = project.run().ofRule("HardcodedUiText")
+
+        with(project) {
+            assertThat(issues.inFile(suppressed), name = suppressed).isEmpty()
+            assertThat(issues.inFile(control).lines(), name = control).containsExactly(3)
+        }
+    }
+
     private companion object {
         val UTILITY_RULES =
             listOf("NoKotlinResult", "ObserveEventsWithObserveAsEvents", "NoStringResourceInUiState", "HardcodedUiText")

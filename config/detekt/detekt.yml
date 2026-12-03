@@ -98,3 +98,18 @@ cardigan:
       - '**/iosArm64Test/**'
       - '**/iosSimulatorArm64Test/**'
       - '**/src/test/**'
+  HardcodedUiText:
+    active: true
+    includes:
+      - '**/feature/*/presentation/src/**'
+      - '**/core/presentation/src/**'
+      - '**/core/designsystem/src/**'
+      - '**/composeApp/src/**'
+    excludes:
+      - '**/commonTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+      - '**/iosTest/**'
+      - '**/iosArm64Test/**'
+      - '**/iosSimulatorArm64Test/**'
+      - '**/src/test/**'

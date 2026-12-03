@@ -8,3 +8,5 @@ cardigan:
     active: false
   NoStringResourceInUiState:
     active: false
+  HardcodedUiText:
+    active: false

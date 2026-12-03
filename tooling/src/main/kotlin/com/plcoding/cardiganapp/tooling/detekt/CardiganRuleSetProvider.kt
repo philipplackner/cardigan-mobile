@@ -16,6 +16,7 @@ class CardiganRuleSetProvider : RuleSetProvider {
                 ::NoKotlinResult,
                 ::ObserveEventsWithObserveAsEvents,
                 ::NoStringResourceInUiState,
+                ::HardcodedUiText,
             ),
         )
 }
