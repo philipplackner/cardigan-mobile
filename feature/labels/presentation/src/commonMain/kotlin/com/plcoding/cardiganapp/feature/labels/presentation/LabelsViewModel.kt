@@ -146,7 +146,7 @@ class LabelsViewModel(
         }
     }
 
-    /** Reloads without a loading state. [endsWait] clears the editor's wait after a lost create either way. */
+    // endsWait clears the editor's wait after a lost create, whether the reload works or not.
     private fun startBackgroundReload(endsWait: Boolean = false) {
         val startedAt = generation
         viewModelScope.launch {

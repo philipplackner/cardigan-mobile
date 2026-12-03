@@ -145,7 +145,7 @@ class RegisterViewModel(
             }
         }
 
-    /** The server field errors Register maps to the local check messages (spec "Server field errors"). */
+    // Spec "Server field errors": the server errors Register maps to the local check messages.
     private fun AuthFieldError.toMessage(): AuthFieldMessage? =
         when (field) {
             AuthField.Email -> {

@@ -269,7 +269,7 @@ private fun NoCardsYet() {
     )
 }
 
-/** Enter submits, Escape cancels. Pasted line breaks stay in the text and show the error (D33). */
+// Pasted line breaks stay in the text and show the error (D33).
 private fun Modifier.inlineFieldKeys(onAction: (BoardAction) -> Unit): Modifier =
     onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false

@@ -120,7 +120,7 @@ class InMemoryBoardRepository(
         setIfSession(started) { current -> current?.let(op::applyTo) }
     }
 
-    /** Applies [transform] only while the session is still [started]; checked in the same CAS step as the write. */
+    // The session check runs in the same CAS step as the write.
     private inline fun setIfSession(
         started: Int,
         transform: (List<BoardSummary>?) -> List<BoardSummary>?,

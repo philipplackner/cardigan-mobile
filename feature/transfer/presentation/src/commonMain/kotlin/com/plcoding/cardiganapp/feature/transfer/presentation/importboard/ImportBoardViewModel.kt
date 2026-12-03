@@ -120,7 +120,7 @@ class ImportBoardViewModel(
         upload(key = key, retryFrom = phase)
     }
 
-    /** [key] is null for the first upload. [retryFrom] is the key dialog a retry was started from. */
+    // key is null for the first upload. retryFrom is the key dialog a retry was started from.
     private fun upload(
         key: String?,
         retryFrom: ImportPhase.ChoosingKey?,
@@ -200,10 +200,8 @@ class ImportBoardViewModel(
         savedStateHandle[KEY_PHASE] = json.encodeToString(ImportPhase.serializer(), phase)
     }
 
-    /**
-     * The picked bytes aren't saved, and the outcome of an upload that was running is unknown, so
-     * a restored upload or key clash shows the import-failed error and reloads the list.
-     */
+    // why: the picked bytes aren't saved and the outcome of a running upload is unknown, so a restored upload
+    // or key clash shows the import-failed error and reloads the list.
     private fun decodePhase(text: String): ImportPhase? =
         try {
             json.decodeFromString(ImportPhase.serializer(), text)

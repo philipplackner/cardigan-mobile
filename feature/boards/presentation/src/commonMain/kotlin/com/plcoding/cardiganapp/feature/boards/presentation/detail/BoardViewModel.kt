@@ -58,7 +58,7 @@ class BoardViewModel(
 
     private val writeLock = Mutex()
 
-    /** A rename or delete dialog saved before process death. It needs the loaded column to reopen. */
+    // Saved before process death. Held until the loaded column lets it reopen.
     private var pendingDialog: SavedDialog? = restoreDialog()
     private var missingReported = false
 
@@ -213,7 +213,7 @@ class BoardViewModel(
         }
     }
 
-    /** Reload after a failed write. A failure keeps the board as shown and shows nothing. Call inside [writeLock]. */
+    // Call inside writeLock. A failure keeps the board as shown and shows nothing.
     private suspend fun reloadInBackground() {
         when (val result = fetch()) {
             is Result.Success -> applyLoaded(result.data)
@@ -221,7 +221,7 @@ class BoardViewModel(
         }
     }
 
-    /** The board and the labels load together. Either failing fails the load (review A2). */
+    // Either load failing fails the whole load (review A2).
     private suspend fun fetch(): Result<BoardLoadState.Loaded, BoardLoadError> =
         coroutineScope {
             val board = async { boardRepository.loadBoard(boardId) }
@@ -256,7 +256,7 @@ class BoardViewModel(
         }
     }
 
-    /** Closes a field or dialog whose column is gone after a load (D37). Others keep their text. */
+    // D37: only fields and dialogs whose column is gone close. Others keep their text.
     private fun BoardState.reconciled(): BoardState {
         val field =
             inlineField?.takeUnless { field ->
@@ -533,7 +533,6 @@ class BoardViewModel(
         }
     }
 
-    /** Reorders by the server's IDs. When they don't match the shown columns, the board reloads. */
     private suspend fun applyColumnOrder(ids: List<Uuid>) {
         val columns =
             _state.value.loaded

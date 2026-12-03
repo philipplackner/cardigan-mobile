@@ -122,7 +122,6 @@ fun RegisterScreen(
     }
 }
 
-/** The Figma "Password rules" grid: two columns, 12+ characters and Lowercase on top. */
 @Composable
 private fun PasswordRules(rules: PasswordCheck) {
     val rows =

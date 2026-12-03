@@ -5,6 +5,12 @@ config:
     # build-logic runs without the :tooling plugin, so the cardigan rule set is unknown there.
     - 'cardigan'
 
+comments:
+  DocumentationOverPrivateFunction:
+    active: true
+  DocumentationOverPrivateProperty:
+    active: true
+
 coroutines:
   GlobalCoroutineUsage:
     active: true

@@ -82,10 +82,7 @@ class HardcodedUiText(
 
     private fun KtFile.isPreviewFile(): Boolean = PREVIEW_FILE_SUFFIXES.any { name.endsWith(it) }
 
-    /**
-     * Private functions and properties whose every reference in the file sits in a `@Preview` function or in
-     * another such declaration. Matched by name, since private declarations are only visible in their file.
-     */
+    // Matched by name, since private declarations are only visible in their file.
     private fun KtFile.previewOnlyDeclarations(): Set<KtNamedDeclaration> {
         val previews = collectDescendantsOfType<KtNamedFunction> { it.hasAnnotation(PREVIEW) }
         val candidates =

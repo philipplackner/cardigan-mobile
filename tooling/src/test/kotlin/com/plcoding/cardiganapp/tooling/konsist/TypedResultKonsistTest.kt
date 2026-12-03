@@ -23,11 +23,7 @@ class TypedResultKonsistTest {
         (classes + aliases).map { (pkg, name) -> if (pkg.isNullOrEmpty()) name else "$pkg.$name" }.toSet()
     }
 
-    /**
-     * The fully qualified name a type written in [file] refers to, following Kotlin's lookup order:
-     * package prefix, explicit import or alias, same package, star import. Null when only a default
-     * import (such as `kotlin.Result`) or an unknown declaration can match.
-     */
+    // Follows Kotlin's lookup order. Null when only a default import (such as kotlin.Result) or an unknown declaration matches.
     private fun resolve(
         typeText: String,
         file: KoFileDeclaration,

@@ -139,7 +139,7 @@ private fun DeleteColumnDialog(
     )
 }
 
-/** D41, the Card detail "Unsaved changes" pattern. [columnName] is null for the add column field. */
+// D41, the Card detail "Unsaved changes" pattern.
 @Composable
 private fun DiscardDialog(
     columnName: String?,

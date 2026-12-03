@@ -88,7 +88,7 @@ fun AppNavHost(
     }
 }
 
-/** Pops the import or export dialog, and nothing else, so a late second call can't pop a screen. */
+// Pops only the transfer dialog, so a late second call can't pop a screen.
 private fun NavHostController.popTransferRoute() {
     val destination = currentBackStackEntry?.destination ?: return
     if (destination.hasRoute<ImportBoardRoute>() || destination.hasRoute<ExportBoardRoute>()) popBackStack()

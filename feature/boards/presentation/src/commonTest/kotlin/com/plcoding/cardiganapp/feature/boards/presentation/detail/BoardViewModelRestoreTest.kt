@@ -16,7 +16,6 @@ import kotlin.test.Test
  * discard dialog (D44) are not restored.
  */
 class BoardViewModelRestoreTest : BoardViewModelTestBase() {
-    /** Runs [setup] on a first ViewModel, then builds a second one from the same saved state. */
     private fun restored(setup: BoardViewModel.() -> Unit): BoardViewModel {
         val handle = handle()
         viewModel(handle).setup()

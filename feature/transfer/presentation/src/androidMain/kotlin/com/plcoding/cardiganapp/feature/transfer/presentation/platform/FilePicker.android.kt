@@ -78,11 +78,8 @@ private fun readPickedFile(
     }
 }
 
-/**
- * Keeps at most [PICKED_FILE_READ_CAP] bytes. Past the cap, the provider's size is used only
- * when it is larger than the cap, since some providers report 0 or a wrong value. Otherwise the
- * rest of the stream is counted so the error shows the real size.
- */
+// why: some providers report a size of 0 or a wrong one, so past the cap their size only counts when it is
+// larger than the cap. Otherwise the rest of the stream is counted, so the error shows the real size.
 private fun readCapped(
     input: InputStream,
     name: String,

@@ -27,7 +27,6 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
     }
 }
 
-/** Returns to Log in if it is on the back stack, and opens it in place of Register otherwise. */
 private fun NavController.navigateBackToLogin() {
     if (popBackStack<LoginRoute>(inclusive = false)) return
     navigate(LoginRoute()) {

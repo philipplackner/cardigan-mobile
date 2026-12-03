@@ -39,10 +39,7 @@ import com.plcoding.cardiganapp.core.designsystem.theme.dropShadow
 
 private val AppBarMinHeight = 56.dp
 
-/**
- * Phone top bar container. [raised] adds the divider and `Shadow/Raised` once content scrolls
- * under the bar. Doesn't clip, so its icon buttons keep their 48dp touch area.
- */
+// Doesn't clip, so its icon buttons keep their 48dp touch area.
 @Composable
 private fun AppBarContainer(
     raised: Boolean,

@@ -115,7 +115,6 @@ fun AppShell(
 private const val DIALOG_NAVIGATOR = "dialog"
 private const val NAVIGATION_NAVIGATOR = "navigation"
 
-/** The board shown by the screen under any open dialog, or null when that screen isn't a board. */
 private fun NavHostController.openBoardId(): String? {
     val screen =
         currentBackStack.value.lastOrNull {
@@ -125,10 +124,7 @@ private fun NavHostController.openBoardId(): String? {
     return screen?.takeIf { it.destination.hasRoute<BoardRoute>() }?.toRoute<BoardRoute>()?.boardId
 }
 
-/**
- * True when the board list is the screen under any open dialog, so "All boards" stays selected
- * while a board dialog or the import dialog is shown on top of it.
- */
+// Keeps "All boards" selected while a board dialog or the import dialog sits on the board list.
 private fun NavHostController.previousNonDialogDestinationIsBoardList(currentIsBoardList: Boolean): Boolean {
     if (currentIsBoardList) return true
     val entries = currentBackStack.value
@@ -140,7 +136,6 @@ private fun NavHostController.previousNonDialogDestinationIsBoardList(currentIsB
     return screen?.destination?.hasRoute<BoardListRoute>() == true
 }
 
-/** True when the Labels page is the screen under any open dialog. */
 private fun NavHostController.currentScreenIsLabels(): Boolean {
     val screen =
         currentBackStack.value.lastOrNull {

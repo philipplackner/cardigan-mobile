@@ -71,7 +71,7 @@ fun BottomSheet(
 @Composable
 private fun sheetShape(): Shape = RoundedCornerShape(topStart = AppTheme.radius.r16, topEnd = AppTheme.radius.r16)
 
-/** Figma strokes only the top edge (and its rounded corners) of the sheet. */
+// Figma strokes only the top edge (and its rounded corners) of the sheet.
 @Composable
 private fun Modifier.topBorder(shape: Shape): Modifier {
     val color = AppTheme.colors.border.default

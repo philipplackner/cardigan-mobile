@@ -126,7 +126,7 @@ fun ObserveBoardDialogResults(
 private fun rememberCaller(navController: NavController): NavBackStackEntry? =
     remember { navController.previousBackStackEntry }
 
-/** Pops the board dialog of [route], and nothing else, so a late second call can't pop a screen. */
+// Pops only the dialog of route, so a late second call can't pop a screen.
 private fun NavController.popBoardDialog(route: KClass<*>) {
     val destination = currentBackStackEntry?.destination ?: return
     if (destination.hasRoute(route)) popBackStack()
