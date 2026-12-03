@@ -190,21 +190,21 @@ Why this order: text and content description are real product attributes — the
 
 ### Use string resources, never hardcoded text
 
-If the displayed text comes from `stringResource(Res.string.…)` in production, the **test must read the same resource**, not duplicate the literal. There is no `activity.getString(...)` in shared tests — resolve Compose Multiplatform resources with the suspending `getString`:
-
-```kotlin
-// commonTest helper — import org.jetbrains.compose.resources.getString
-fun string(resource: StringResource, vararg args: Any): String =
-    runBlocking { getString(resource, *args) }
-```
+If the displayed text comes from `stringResource(Res.string.…)` in production, the **test must read the same resource**, not duplicate the literal. There is no `activity.getString(...)` in shared tests — resolve Compose Multiplatform resources with the suspending `getString` (`org.jetbrains.compose.resources.getString`). The `runComposeUiTest { }` block is a suspend lambda, so call it there directly. Never block a thread to resolve it synchronously: detekt bans blocking coroutine builders.
 
 ```kotlin
 // ❌ Bad — string drifts on translation/copy edits.
 onNodeWithText("Sign in").performClick()
 
-// ✅ Good — single source of truth.
-onNodeWithText(string(Res.string.login_sign_in)).performClick()
+// ✅ Good — single source of truth, resolved inside the test's coroutine.
+@Test
+fun signInButtonSubmits() = runComposeUiTest {
+    setContent { LoginScreen(state = LoginState(), onAction = {}) }
+    onNodeWithText(getString(Res.string.login_sign_in)).performClick()
+}
 ```
+
+Robots and other helpers that resolve strings take the same route: make them `suspend` and call them from the test body.
 
 `Res` is the module's generated resource class; it is `internal`, so the test must live in the same module as the screen. `getString` resolves against the test device's locale.
 
@@ -214,9 +214,9 @@ The same rule applies to `onNodeWithContentDescription(...)` — read the resour
 
 | Production code shows… | Use |
 |---|---|
-| Visible text from a string resource | `onNodeWithText(string(Res.string.x))` |
+| Visible text from a string resource | `onNodeWithText(getString(Res.string.x))` |
 | Visible text hardcoded inline | `onNodeWithText("…")` (and consider extracting to a string resource) |
-| No text, but a `contentDescription` | `onNodeWithContentDescription(string(Res.string.x))` |
+| No text, but a `contentDescription` | `onNodeWithContentDescription(getString(Res.string.x))` |
 | Neither, and the node is genuinely unidentifiable | Add `Modifier.testTag("login_email_field")` in production, select with `onNodeWithTag(...)` |
 
 ---
@@ -246,14 +246,14 @@ class LoginScreenUiTest {
         }
 
         // Email field uses Modifier.semantics { contentDescription = … } in production.
-        onNodeWithContentDescription(string(Res.string.login_email_label))
+        onNodeWithContentDescription(getString(Res.string.login_email_label))
             .performTextInput("user@pl.com")
-        onNodeWithContentDescription(string(Res.string.login_password_label))
+        onNodeWithContentDescription(getString(Res.string.login_password_label))
             .performTextInput("correctHorseBatteryStaple")
-        onNodeWithText(string(Res.string.login_sign_in)).performClick()
+        onNodeWithText(getString(Res.string.login_sign_in)).performClick()
 
         mainClock.advanceTimeBy(2_000)
-        onNodeWithText(string(Res.string.home_welcome_title)).assertIsDisplayed()
+        onNodeWithText(getString(Res.string.home_welcome_title)).assertIsDisplayed()
     }
 
     @Test
@@ -262,10 +262,10 @@ class LoginScreenUiTest {
 
         setContent { LoginScreen(viewModel = viewModel, onLoggedIn = {}) }
 
-        onNodeWithText(string(Res.string.login_sign_in)).performClick()
+        onNodeWithText(getString(Res.string.login_sign_in)).performClick()
         mainClock.advanceTimeBy(2_000)
 
-        onNodeWithText(string(Res.string.login_error_wrong_password))
+        onNodeWithText(getString(Res.string.login_error_wrong_password))
             .assertIsDisplayed()
     }
 }
@@ -298,11 +298,11 @@ fun loginThenSeeNotes_withMockedNetwork() = runComposeUiTest {
         LoginFeatureRoot(graph = featureGraph)
     }
 
-    onNodeWithContentDescription(string(Res.string.login_email_label))
+    onNodeWithContentDescription(getString(Res.string.login_email_label))
         .performTextInput("user@pl.com")
-    onNodeWithContentDescription(string(Res.string.login_password_label))
+    onNodeWithContentDescription(getString(Res.string.login_password_label))
         .performTextInput("hunter2")
-    onNodeWithText(string(Res.string.login_sign_in)).performClick()
+    onNodeWithText(getString(Res.string.login_sign_in)).performClick()
     mainClock.advanceTimeBy(3_000)
 
     onNodeWithText("Hello").assertIsDisplayed()
@@ -325,30 +325,30 @@ class LoginRobot(private val composeUiTest: ComposeUiTest) {
         composeUiTest.setContent { LoginFeatureRoot(graph = graph) }
     }
 
-    fun enterCredentials(email: String, password: String) = apply {
-        composeUiTest.onNodeWithContentDescription(string(Res.string.login_email_label))
+    suspend fun enterCredentials(email: String, password: String) = apply {
+        composeUiTest.onNodeWithContentDescription(getString(Res.string.login_email_label))
             .performTextInput(email)
-        composeUiTest.onNodeWithContentDescription(string(Res.string.login_password_label))
+        composeUiTest.onNodeWithContentDescription(getString(Res.string.login_password_label))
             .performTextInput(password)
     }
 
-    fun submit() = apply {
-        composeUiTest.onNodeWithText(string(Res.string.login_sign_in)).performClick()
+    suspend fun submit() = apply {
+        composeUiTest.onNodeWithText(getString(Res.string.login_sign_in)).performClick()
         composeUiTest.mainClock.advanceTimeBy(2_000)
     }
 
-    fun assertOnNotesScreen() = apply {
-        composeUiTest.onNodeWithText(string(Res.string.notes_screen_title)).assertIsDisplayed()
+    suspend fun assertOnNotesScreen() = apply {
+        composeUiTest.onNodeWithText(getString(Res.string.notes_screen_title)).assertIsDisplayed()
     }
 
-    fun assertWrongPasswordErrorVisible() = apply {
-        composeUiTest.onNodeWithText(string(Res.string.login_error_wrong_password))
+    suspend fun assertWrongPasswordErrorVisible() = apply {
+        composeUiTest.onNodeWithText(getString(Res.string.login_error_wrong_password))
             .assertIsDisplayed()
     }
 }
 ```
 
-Each method returns `apply { … }` so calls can be chained:
+Each method returns `apply { … }` so calls can be chained. Methods that resolve strings are `suspend`, which works because the `runComposeUiTest` block is a coroutine:
 
 ```kotlin
 @Test
@@ -391,7 +391,7 @@ Reach for it only when an E2E suite covers a high-value flow (auth, payments) an
 | Forgetting `mainClock.advanceTimeBy(...)` on Compose 1.11.0+ | Always check the Compose version; advance the clock when coroutines run inside composition. |
 | `Thread.sleep(...)` | `mainClock.advanceTimeBy(...)` or `waitForIdle()`. |
 | Reaching for `onNodeWithTag(...)` first | Use `onNodeWithText(...)` or `onNodeWithContentDescription(...)` first. Test tags are the last resort. |
-| Hardcoded literals when the production text comes from `stringResource(Res.string.x)` | Read the same resource via `string(Res.string.x)`. One source of truth. |
+| Hardcoded literals when the production text comes from `stringResource(Res.string.x)` | Read the same resource via `getString(Res.string.x)` inside the test's coroutine. One source of truth. |
 | Adding `Modifier.testTag(...)` to production "just in case" tests need it later | Only add a tag when text/contentDescription genuinely cannot identify the node. |
 | Snapshot-testing every visual variant of a stateless component | Move to previews; UI tests are for behavior. |
 | Single mega-test that drives the whole feature | One test per behavior; E2E covers happy path + realistic failures. |
