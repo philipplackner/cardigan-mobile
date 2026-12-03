@@ -20,7 +20,7 @@ object ExportFileName {
         val instant =
             try {
                 Instant.parse(exportedAt)
-            } catch (e: IllegalArgumentException) {
+            } catch (ignored: IllegalArgumentException) {
                 return LAST_RESORT
             }
         val name = "$key-${instant.toLocalDateTime(TimeZone.UTC).date}$EXTENSION"

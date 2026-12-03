@@ -207,9 +207,9 @@ class ImportBoardViewModel(
     private fun decodePhase(text: String): ImportPhase? =
         try {
             json.decodeFromString(ImportPhase.serializer(), text)
-        } catch (e: SerializationException) {
+        } catch (ignored: SerializationException) {
             null
-        } catch (e: IllegalArgumentException) {
+        } catch (ignored: IllegalArgumentException) {
             null
         }
 

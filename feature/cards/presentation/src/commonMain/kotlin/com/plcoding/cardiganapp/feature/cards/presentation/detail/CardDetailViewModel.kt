@@ -510,9 +510,9 @@ class CardDetailViewModel(
     private fun decodeDraftLabels(json: String): List<DraftLabel>? =
         try {
             draftJson.decodeFromString<List<DraftLabel>>(json)
-        } catch (e: SerializationException) {
+        } catch (ignored: SerializationException) {
             null
-        } catch (e: IllegalArgumentException) {
+        } catch (ignored: IllegalArgumentException) {
             null
         }
 

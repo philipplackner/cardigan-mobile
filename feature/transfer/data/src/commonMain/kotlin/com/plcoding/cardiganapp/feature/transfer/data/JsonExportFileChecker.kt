@@ -27,7 +27,7 @@ class JsonExportFileChecker : ExportFileChecker {
         val start = if (bytes.size >= 3 && bytes[0] == BOM_0 && bytes[1] == BOM_1 && bytes[2] == BOM_2) 3 else 0
         return try {
             bytes.decodeToString(start, bytes.size, throwOnInvalidSequence = true)
-        } catch (e: CharacterCodingException) {
+        } catch (ignored: CharacterCodingException) {
             null
         }
     }
@@ -35,7 +35,7 @@ class JsonExportFileChecker : ExportFileChecker {
     private fun parseOrNull(text: String): JsonElement? =
         try {
             Json.parseToJsonElement(text)
-        } catch (e: SerializationException) {
+        } catch (ignored: SerializationException) {
             null
         }
 
