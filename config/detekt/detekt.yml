@@ -14,6 +14,14 @@ comments:
     active: true
     exhaustive: true
 
+complexity:
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 12
+  NestedBlockDepth:
+    # Counts if, when, loops, try and scope-function lambdas; 3 levels pass, the 4th is reported.
+    allowedDepth: 3
+
 coroutines:
   GlobalCoroutineUsage:
     active: true
