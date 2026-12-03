@@ -86,3 +86,5 @@ cardigan:
       - '**/src/test/**'
   NoKotlinResult:
     active: true
+  ObserveEventsWithObserveAsEvents:
+    active: true

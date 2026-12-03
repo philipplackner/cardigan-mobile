@@ -4,3 +4,5 @@ cardigan:
     active: false
   NoKotlinResult:
     active: false
+  ObserveEventsWithObserveAsEvents:
+    active: false
