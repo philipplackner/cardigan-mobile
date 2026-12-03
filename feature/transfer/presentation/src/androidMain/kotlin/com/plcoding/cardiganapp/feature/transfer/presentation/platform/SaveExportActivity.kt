@@ -63,7 +63,7 @@ class SaveExportActivity : ComponentActivity() {
             if (source == null) {
                 false
             } else {
-                contentResolver.openOutputStream(target, "wt")?.use { output ->
+                contentResolver.openOutputStream(target, WRITE_TRUNCATE_MODE)?.use { output ->
                     source.inputStream().use { it.copyTo(output) }
                     true
                 } ?: false
@@ -87,6 +87,7 @@ class SaveExportActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_FILE_NAME = "file_name"
+        private const val WRITE_TRUNCATE_MODE = "wt"
 
         fun intent(
             context: Context,

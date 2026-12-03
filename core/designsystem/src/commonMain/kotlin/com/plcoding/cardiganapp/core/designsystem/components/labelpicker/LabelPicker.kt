@@ -143,8 +143,9 @@ object LabelPickerTestTags {
     const val ERROR = "label_picker_error"
     const val EMPTY = "label_picker_empty"
     const val NO_MATCH = "label_picker_no_match"
+    private const val ROW_PREFIX = "label_picker_row_"
 
-    fun row(id: String): String = "label_picker_row_$id"
+    fun row(id: String): String = "$ROW_PREFIX$id"
 }
 
 internal sealed interface PickerBody {

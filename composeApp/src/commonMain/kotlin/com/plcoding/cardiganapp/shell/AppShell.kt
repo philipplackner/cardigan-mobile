@@ -112,12 +112,15 @@ fun AppShell(
     }
 }
 
+private const val DIALOG_NAVIGATOR = "dialog"
+private const val NAVIGATION_NAVIGATOR = "navigation"
+
 /** The board shown by the screen under any open dialog, or null when that screen isn't a board. */
 private fun NavHostController.openBoardId(): String? {
     val screen =
         currentBackStack.value.lastOrNull {
-            it.destination.navigatorName != "dialog" &&
-                it.destination.navigatorName != "navigation"
+            it.destination.navigatorName != DIALOG_NAVIGATOR &&
+                it.destination.navigatorName != NAVIGATION_NAVIGATOR
         }
     return screen?.takeIf { it.destination.hasRoute<BoardRoute>() }?.toRoute<BoardRoute>()?.boardId
 }
@@ -131,8 +134,8 @@ private fun NavHostController.previousNonDialogDestinationIsBoardList(currentIsB
     val entries = currentBackStack.value
     val screen =
         entries.lastOrNull {
-            it.destination.navigatorName != "dialog" &&
-                it.destination.navigatorName != "navigation"
+            it.destination.navigatorName != DIALOG_NAVIGATOR &&
+                it.destination.navigatorName != NAVIGATION_NAVIGATOR
         }
     return screen?.destination?.hasRoute<BoardListRoute>() == true
 }
@@ -141,8 +144,8 @@ private fun NavHostController.previousNonDialogDestinationIsBoardList(currentIsB
 private fun NavHostController.currentScreenIsLabels(): Boolean {
     val screen =
         currentBackStack.value.lastOrNull {
-            it.destination.navigatorName != "dialog" &&
-                it.destination.navigatorName != "navigation"
+            it.destination.navigatorName != DIALOG_NAVIGATOR &&
+                it.destination.navigatorName != NAVIGATION_NAVIGATOR
         }
     return screen?.destination?.hasRoute<LabelsRoute>() == true
 }

@@ -395,8 +395,10 @@ object BoardTestTags {
     const val BOARD_MENU = "board_menu_button"
     const val ADD_COLUMN = "board_add_column"
     const val INLINE_FIELD = "board_inline_field"
+    private const val COLUMN_PREFIX = "board_column_"
+    private const val COLUMN_CARDS_PREFIX = "board_column_cards_"
 
-    fun column(name: String) = "board_column_$name"
+    fun column(name: String) = "$COLUMN_PREFIX$name"
 
-    fun columnCards(name: String) = "board_column_cards_$name"
+    fun columnCards(name: String) = "$COLUMN_CARDS_PREFIX$name"
 }

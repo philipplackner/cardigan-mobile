@@ -8,8 +8,10 @@ object LabelsTestTags {
     const val LIST = "labels_list"
     const val EDITOR_DIALOG = "labels_editor_dialog"
     const val DELETE_DIALOG = "labels_delete_dialog"
+    private const val ROW_PREFIX = "labels_row_"
+    private const val SWATCH_PREFIX = "labels_swatch_"
 
-    fun row(id: Uuid): String = "labels_row_$id"
+    fun row(id: Uuid): String = "$ROW_PREFIX$id"
 
-    fun swatch(color: PaletteColor): String = "labels_swatch_${color.name}"
+    fun swatch(color: PaletteColor): String = "$SWATCH_PREFIX${color.name}"
 }

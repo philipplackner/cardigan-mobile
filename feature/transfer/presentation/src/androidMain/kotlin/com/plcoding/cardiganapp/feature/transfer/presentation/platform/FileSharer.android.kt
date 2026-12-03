@@ -22,6 +22,8 @@ actual fun rememberFileSharer(): FileSharer {
     return remember(context) { AndroidFileSharer(context) }
 }
 
+private const val FILE_PROVIDER_SUFFIX = ".fileprovider"
+
 private class AndroidFileSharer(
     private val context: Context,
 ) : FileSharer {
@@ -34,7 +36,7 @@ private class AndroidFileSharer(
                 dir.mkdirs()
                 File(dir, name).apply { writeBytes(file.bytes) }
             }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", target)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}$FILE_PROVIDER_SUFFIX", target)
         val send =
             Intent(Intent.ACTION_SEND).apply {
                 type = JSON_MIME_TYPE
