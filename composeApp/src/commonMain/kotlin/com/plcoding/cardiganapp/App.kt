@@ -2,6 +2,7 @@ package com.plcoding.cardiganapp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,57 +57,78 @@ fun App(
                     .background(AppTheme.colors.background.app),
         ) {
             if (session != SessionState.Restoring) {
-                val accountEmail by rememberUpdatedState(signedInEmail)
-                val onLogOut = appViewModel::onLogout
-                val onOpenBoard: (
-                    String,
-                    String,
-                    String,
-                ) -> Unit = { id, name, key -> navController.navigateToBoard(id, name, key) }
-                val onLabelsClick: () -> Unit = navController::navigateToLabels
-                SessionGate(session = session, navController = navController) { startDestination ->
-                    // Kept in one movable slot, so the NavHost survives the shell appearing at sign-in.
-                    val host =
-                        remember(navController) {
-                            movableContentOf { contentModifier: Modifier ->
-                                AppNavHost(
-                                    navController = navController,
-                                    startDestination = startDestination,
-                                    accountEmail = accountEmail,
-                                    onLogOut = onLogOut,
-                                    onOpenBoard = onOpenBoard,
-                                    onLabelsClick = onLabelsClick,
-                                    modifier = contentModifier,
-                                )
-                            }
-                        }
-                    if (signedInEmail != null) {
-                        AppShell(
-                            navController = navController,
-                            accountEmail = accountEmail,
-                            onLogOut = onLogOut,
-                            onOpenBoard = onOpenBoard,
-                            onLabelsClick = onLabelsClick,
-                        ) { contentModifier -> host(contentModifier) }
-                    } else {
-                        host(Modifier.fillMaxSize())
-                    }
-                }
-            }
-            // TEMPORARY (D3): removed with the auth fixture in add-auth-ui task 9.1.
-            val fixtureSession =
-                koinInject<AppBuildInfo>()
-                    .takeIf {
-                        it.isDebug
-                    }?.let { getKoin().getOrNull<InMemorySessionManager>() }
-            if (fixtureSession != null && signedInEmail != null) {
-                DebugSessionOverlay(
-                    onExpireSession = fixtureSession::expire,
+                AppContent(
+                    session = session,
+                    signedInEmail = signedInEmail,
                     onLogOut = appViewModel::onLogout,
-                    modifier = Modifier.align(Alignment.TopEnd),
+                    navController = navController,
                 )
             }
+            DebugFixtureOverlay(signedInEmail = signedInEmail, onLogOut = appViewModel::onLogout)
             AppToastHost(controller = toastController, modifier = Modifier.align(Alignment.BottomCenter))
         }
+    }
+}
+
+@Composable
+private fun AppContent(
+    session: SessionState,
+    signedInEmail: String?,
+    onLogOut: () -> Unit,
+    navController: NavHostController,
+) {
+    val accountEmail by rememberUpdatedState(signedInEmail)
+    val onOpenBoard: (
+        String,
+        String,
+        String,
+    ) -> Unit = { id, name, key -> navController.navigateToBoard(id, name, key) }
+    val onLabelsClick: () -> Unit = navController::navigateToLabels
+    SessionGate(session = session, navController = navController) { startDestination ->
+        // Kept in one movable slot, so the NavHost survives the shell appearing at sign-in.
+        val host =
+            remember(navController) {
+                movableContentOf { contentModifier: Modifier ->
+                    AppNavHost(
+                        navController = navController,
+                        startDestination = startDestination,
+                        accountEmail = accountEmail,
+                        onLogOut = onLogOut,
+                        onOpenBoard = onOpenBoard,
+                        onLabelsClick = onLabelsClick,
+                        modifier = contentModifier,
+                    )
+                }
+            }
+        if (signedInEmail != null) {
+            AppShell(
+                navController = navController,
+                accountEmail = accountEmail,
+                onLogOut = onLogOut,
+                onOpenBoard = onOpenBoard,
+                onLabelsClick = onLabelsClick,
+            ) { contentModifier -> host(contentModifier) }
+        } else {
+            host(Modifier.fillMaxSize())
+        }
+    }
+}
+
+// TEMPORARY (D3): removed with the auth fixture in add-auth-ui task 9.1.
+@Composable
+private fun BoxScope.DebugFixtureOverlay(
+    signedInEmail: String?,
+    onLogOut: () -> Unit,
+) {
+    val fixtureSession =
+        koinInject<AppBuildInfo>()
+            .takeIf { it.isDebug }
+            ?.let { getKoin().getOrNull<InMemorySessionManager>() }
+    if (fixtureSession != null && signedInEmail != null) {
+        DebugSessionOverlay(
+            onExpireSession = fixtureSession::expire,
+            onLogOut = onLogOut,
+            modifier = Modifier.align(Alignment.TopEnd),
+        )
     }
 }
