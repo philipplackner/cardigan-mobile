@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -61,56 +62,14 @@ fun BoardCard(
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(AppTheme.radius.r8)
     val touch = isTouchSize
-    val container =
-        when (state) {
-            BoardCardState.Placeholder -> {
-                Modifier.dashedBorder(
-                    width = PlaceholderStroke,
-                    color = colors.border.strong,
-                    shape = shape,
-                    dash = AppTheme.space.s5,
-                    gap = AppTheme.space.s4,
-                )
-            }
-
-            else -> {
-                Modifier
-                    .graphicsLayer { rotationZ = if (state == BoardCardState.Dragging) DRAGGING_ROTATION else 0f }
-                    .dropShadow(
-                        shape,
-                        when (state) {
-                            BoardCardState.Dragging -> AppTheme.shadows.drag
-                            BoardCardState.Selected -> AppTheme.shadows.focusAccent
-                            else -> AppTheme.shadows.small
-                        },
-                    ).background(colors.background.surface, shape)
-                    .border(
-                        BorderStroke(
-                            AppTheme.space.s1,
-                            if (state == BoardCardState.Default) colors.border.default else colors.accent.default,
-                        ),
-                        shape,
-                    ).clip(shape)
-                    .clickable(onClick = onClick)
-            }
-        }
+    val container = boardCardContainer(state = state, shape = shape, onClick = onClick)
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
                 .then(container)
-                .padding(
-                    if (touch) {
-                        PaddingValues(horizontal = AppTheme.space.s14, vertical = AppTheme.space.s12)
-                    } else {
-                        PaddingValues(
-                            start = AppTheme.space.s12,
-                            end = AppTheme.space.s12,
-                            top = AppTheme.space.s10,
-                            bottom = AppTheme.space.s11,
-                        )
-                    },
-                ).alpha(if (state == BoardCardState.Placeholder) 0f else 1f),
+                .padding(boardCardPadding(touch))
+                .alpha(if (state == BoardCardState.Placeholder) 0f else 1f),
         verticalArrangement = Arrangement.spacedBy(AppTheme.space.s7),
     ) {
         Text(text = displayId, style = AppTheme.textStyles.mono11Medium100, color = colors.text.muted, maxLines = 1)
@@ -128,6 +87,60 @@ fun BoardCard(
         }
     }
 }
+
+@Composable
+private fun boardCardContainer(
+    state: BoardCardState,
+    shape: Shape,
+    onClick: () -> Unit,
+): Modifier {
+    val colors = AppTheme.colors
+    return when (state) {
+        BoardCardState.Placeholder -> {
+            Modifier.dashedBorder(
+                width = PlaceholderStroke,
+                color = colors.border.strong,
+                shape = shape,
+                dash = AppTheme.space.s5,
+                gap = AppTheme.space.s4,
+            )
+        }
+
+        else -> {
+            Modifier
+                .graphicsLayer { rotationZ = if (state == BoardCardState.Dragging) DRAGGING_ROTATION else 0f }
+                .dropShadow(
+                    shape,
+                    when (state) {
+                        BoardCardState.Dragging -> AppTheme.shadows.drag
+                        BoardCardState.Selected -> AppTheme.shadows.focusAccent
+                        else -> AppTheme.shadows.small
+                    },
+                ).background(colors.background.surface, shape)
+                .border(
+                    BorderStroke(
+                        AppTheme.space.s1,
+                        if (state == BoardCardState.Default) colors.border.default else colors.accent.default,
+                    ),
+                    shape,
+                ).clip(shape)
+                .clickable(onClick = onClick)
+        }
+    }
+}
+
+@Composable
+private fun boardCardPadding(touch: Boolean): PaddingValues =
+    if (touch) {
+        PaddingValues(horizontal = AppTheme.space.s14, vertical = AppTheme.space.s12)
+    } else {
+        PaddingValues(
+            start = AppTheme.space.s12,
+            end = AppTheme.space.s12,
+            top = AppTheme.space.s10,
+            bottom = AppTheme.space.s11,
+        )
+    }
 
 @Composable
 private fun CardStates() {

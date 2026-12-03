@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -76,20 +77,11 @@ fun NavItem(
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(AppTheme.radius.r6)
     val isSelected = state == NavItemState.Selected
-    val container =
-        if (isSelected) {
-            Modifier
-                .dropShadow(shape, AppTheme.shadows.small)
-                .background(colors.background.surface, shape)
-                .border(AppTheme.space.s1, colors.border.default, shape)
-        } else {
-            Modifier
-        }
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .then(container)
+                .then(if (isSelected) selectedNavItemContainer(shape) else Modifier)
                 .semantics { selected = isSelected }
                 .clickable(role = Role.Tab, onClick = onClick)
                 .padding(horizontal = AppTheme.space.s8, vertical = AppTheme.space.s7),
@@ -115,6 +107,13 @@ fun NavItem(
         }
     }
 }
+
+@Composable
+private fun selectedNavItemContainer(shape: Shape): Modifier =
+    Modifier
+        .dropShadow(shape, AppTheme.shadows.small)
+        .background(AppTheme.colors.background.surface, shape)
+        .border(AppTheme.space.s1, AppTheme.colors.border.default, shape)
 
 /**
  * Persistent navigation on tablet ([AppTheme.width] `sidebarTablet`) and desktop

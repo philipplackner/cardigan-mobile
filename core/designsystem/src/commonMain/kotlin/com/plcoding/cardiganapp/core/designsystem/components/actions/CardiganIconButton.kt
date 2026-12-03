@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
@@ -122,30 +123,36 @@ fun CardiganIconButton(
                 )
             }
         }
-        if (badge != null) {
-            val inset = AppTheme.space.s3
-            val badgePosition =
-                if (size == IconButtonSize.Small) {
-                    Modifier.offset(x = inset, y = -inset)
-                } else {
-                    Modifier.padding(top = inset, end = inset)
-                }
-            Text(
-                text = badge,
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .then(badgePosition)
-                        .widthIn(min = BadgeMinWidth)
-                        .background(colors.accent.default, RoundedCornerShape(AppTheme.radius.r7))
-                        .padding(horizontal = AppTheme.space.s3),
-                style = AppTheme.textStyles.mono9_5SemiBold147,
-                color = colors.text.onAccent,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
-        }
+        if (badge != null) IconButtonBadge(badge = badge, size = size)
     }
+}
+
+@Composable
+private fun BoxScope.IconButtonBadge(
+    badge: String,
+    size: IconButtonSize,
+) {
+    val inset = AppTheme.space.s3
+    val badgePosition =
+        if (size == IconButtonSize.Small) {
+            Modifier.offset(x = inset, y = -inset)
+        } else {
+            Modifier.padding(top = inset, end = inset)
+        }
+    Text(
+        text = badge,
+        modifier =
+            Modifier
+                .align(Alignment.TopEnd)
+                .then(badgePosition)
+                .widthIn(min = BadgeMinWidth)
+                .background(AppTheme.colors.accent.default, RoundedCornerShape(AppTheme.radius.r7))
+                .padding(horizontal = AppTheme.space.s3),
+        style = AppTheme.textStyles.mono9_5SemiBold147,
+        color = AppTheme.colors.text.onAccent,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+    )
 }
 
 @Composable

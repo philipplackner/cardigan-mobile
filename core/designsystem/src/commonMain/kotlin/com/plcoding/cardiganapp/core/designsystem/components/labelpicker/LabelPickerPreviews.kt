@@ -27,6 +27,20 @@ private val previewOptions =
 
 private enum class PickerPreviewState { Loaded, Loading, Failed, Empty, NoMatch }
 
+private fun PickerPreviewState.options(): List<LabelPickerOption>? =
+    when (this) {
+        PickerPreviewState.Loaded, PickerPreviewState.NoMatch -> previewOptions
+        PickerPreviewState.Empty -> emptyList()
+        PickerPreviewState.Loading, PickerPreviewState.Failed -> null
+    }
+
+private fun PickerPreviewState.loadState(): LabelPickerLoadState =
+    when (this) {
+        PickerPreviewState.Loading -> LabelPickerLoadState.Loading
+        PickerPreviewState.Failed -> LabelPickerLoadState.Failed
+        else -> LabelPickerLoadState.Idle
+    }
+
 @Composable
 private fun PickerPreview(
     state: PickerPreviewState,
@@ -34,22 +48,12 @@ private fun PickerPreview(
     darkTheme: Boolean,
 ) {
     AppTheme(darkTheme = darkTheme, windowClass = windowClass) {
-        val content: @Composable () -> Unit = {
+        PickerPreviewFrame(windowClass = windowClass) {
             LabelPickerContent(
-                options =
-                    when (state) {
-                        PickerPreviewState.Loaded, PickerPreviewState.NoMatch -> previewOptions
-                        PickerPreviewState.Empty -> emptyList()
-                        PickerPreviewState.Loading, PickerPreviewState.Failed -> null
-                    },
+                options = state.options(),
                 selectedIds = setOf("api", "mobile"),
                 query = if (state == PickerPreviewState.NoMatch) "zzz" else "",
-                loadState =
-                    when (state) {
-                        PickerPreviewState.Loading -> LabelPickerLoadState.Loading
-                        PickerPreviewState.Failed -> LabelPickerLoadState.Failed
-                        else -> LabelPickerLoadState.Idle
-                    },
+                loadState = state.loadState(),
                 onQueryChange = {},
                 onToggle = {},
                 onRetry = {},
@@ -58,13 +62,20 @@ private fun PickerPreview(
                 onGoToLabels = {},
             )
         }
-        Box(modifier = Modifier.background(AppTheme.colors.background.app).padding(top = AppTheme.space.s32)) {
-            if (windowClass == WindowClass.Phone) {
-                BottomSheetPreviewSurface(modifier = Modifier.width(390.dp)) { content() }
-            } else {
-                Box(modifier = Modifier.padding(AppTheme.space.s24)) {
-                    PopoverSurface(modifier = Modifier.width(300.dp)) { content() }
-                }
+    }
+}
+
+@Composable
+private fun PickerPreviewFrame(
+    windowClass: WindowClass,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier = Modifier.background(AppTheme.colors.background.app).padding(top = AppTheme.space.s32)) {
+        if (windowClass == WindowClass.Phone) {
+            BottomSheetPreviewSurface(modifier = Modifier.width(390.dp)) { content() }
+        } else {
+            Box(modifier = Modifier.padding(AppTheme.space.s24)) {
+                PopoverSurface(modifier = Modifier.width(300.dp)) { content() }
             }
         }
     }

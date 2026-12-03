@@ -72,39 +72,13 @@ fun CardiganButton(
     isLoading: Boolean = false,
     leadingIcon: Painter? = null,
 ) {
-    val colors = AppTheme.colors
+    val colors = buttonColors(style)
     val shape = RoundedCornerShape(AppTheme.radius.r6)
-    val containerColor =
-        when (style) {
-            ButtonStyle.Primary -> colors.accent.default
-            ButtonStyle.Secondary -> colors.background.surface
-            ButtonStyle.Danger -> colors.danger.default
-            ButtonStyle.Ghost, ButtonStyle.DangerGhost -> Color.Transparent
-        }
-    val contentColor =
-        when (style) {
-            ButtonStyle.Primary -> colors.text.onAccent
-            ButtonStyle.Secondary -> colors.text.primary
-            ButtonStyle.Ghost -> colors.text.muted
-            ButtonStyle.Danger -> colors.text.onDanger
-            ButtonStyle.DangerGhost -> colors.danger.default
-        }
-    val rippleColor =
-        when (style) {
-            ButtonStyle.Primary, ButtonStyle.Danger -> colors.text.onAccent
-            else -> colors.text.primary
-        }
-    val border = if (style == ButtonStyle.Secondary) BorderStroke(AppTheme.space.s1, colors.border.strong) else null
-    val shadowModifier =
-        if (style ==
-            ButtonStyle.Secondary
-        ) {
-            Modifier.dropShadow(shape, AppTheme.shadows.small)
-        } else {
-            Modifier
-        }
+    val isSecondary = style == ButtonStyle.Secondary
+    val border = if (isSecondary) BorderStroke(AppTheme.space.s1, AppTheme.colors.border.strong) else null
+    val shadowModifier = if (isSecondary) Modifier.dropShadow(shape, AppTheme.shadows.small) else Modifier
 
-    CompositionLocalProvider(LocalRippleConfiguration provides RippleConfiguration(color = rippleColor)) {
+    CompositionLocalProvider(LocalRippleConfiguration provides RippleConfiguration(color = colors.ripple)) {
         Surface(
             onClick = onClick,
             modifier =
@@ -117,8 +91,8 @@ fun CardiganButton(
                     },
             enabled = enabled && !isLoading,
             shape = shape,
-            color = containerColor,
-            contentColor = contentColor,
+            color = colors.container,
+            contentColor = colors.content,
             border = border,
         ) {
             Row(
@@ -129,19 +103,7 @@ fun CardiganButton(
                 horizontalArrangement = Arrangement.spacedBy(AppTheme.space.s7, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                when {
-                    isLoading -> {
-                        Spinner()
-                    }
-
-                    leadingIcon != null -> {
-                        Icon(
-                            painter = leadingIcon,
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonIconSize),
-                        )
-                    }
-                }
+                ButtonLeading(isLoading = isLoading, leadingIcon = leadingIcon)
                 Text(
                     text = text,
                     style = buttonTextStyle(size),
@@ -149,6 +111,44 @@ fun CardiganButton(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
+
+private class ButtonColors(
+    val container: Color,
+    val content: Color,
+    val ripple: Color,
+)
+
+@Composable
+private fun buttonColors(style: ButtonStyle): ButtonColors {
+    val colors = AppTheme.colors
+    return when (style) {
+        ButtonStyle.Primary -> ButtonColors(colors.accent.default, colors.text.onAccent, colors.text.onAccent)
+        ButtonStyle.Secondary -> ButtonColors(colors.background.surface, colors.text.primary, colors.text.primary)
+        ButtonStyle.Ghost -> ButtonColors(Color.Transparent, colors.text.muted, colors.text.primary)
+        ButtonStyle.Danger -> ButtonColors(colors.danger.default, colors.text.onDanger, colors.text.onAccent)
+        ButtonStyle.DangerGhost -> ButtonColors(Color.Transparent, colors.danger.default, colors.text.primary)
+    }
+}
+
+@Composable
+private fun ButtonLeading(
+    isLoading: Boolean,
+    leadingIcon: Painter?,
+) {
+    when {
+        isLoading -> {
+            Spinner()
+        }
+
+        leadingIcon != null -> {
+            Icon(
+                painter = leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonIconSize),
+            )
         }
     }
 }
