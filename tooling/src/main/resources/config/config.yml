@@ -6,3 +6,5 @@ cardigan:
     active: false
   ObserveEventsWithObserveAsEvents:
     active: false
+  NoStringResourceInUiState:
+    active: false

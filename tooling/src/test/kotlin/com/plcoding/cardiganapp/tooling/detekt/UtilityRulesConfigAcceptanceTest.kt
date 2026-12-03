@@ -44,6 +44,30 @@ class UtilityRulesConfigAcceptanceTest {
         }
     }
 
+    @Test
+    fun `string resource IDs in state are reported in production code only`() {
+        val content =
+            arrayOf(
+                "package com.example",
+                "",
+                "import org.jetbrains.compose.resources.StringResource",
+                "",
+                "data class LabelsState(val error: StringResource? = null)",
+            )
+        val production = project.write("feature/x/presentation/src/commonMain/kotlin/com/example/LabelsState.kt", *content)
+        val tests =
+            listOf("commonTest", "androidHostTest", "androidDeviceTest", "iosTest", "iosArm64Test", "iosSimulatorArm64Test")
+                .map { project.write("feature/x/presentation/src/$it/kotlin/com/example/LabelsState.kt", *content) } +
+                project.write("tooling/src/test/kotlin/com/example/LabelsState.kt", *content)
+
+        val issues = project.run().ofRule("NoStringResourceInUiState")
+
+        with(project) {
+            assertThat(issues.inFile(production).lines(), name = production).containsExactly(5)
+            tests.forEach { assertThat(issues.inFile(it), name = it).isEmpty() }
+        }
+    }
+
     private companion object {
         val UTILITY_RULES =
             listOf("NoKotlinResult", "ObserveEventsWithObserveAsEvents", "NoStringResourceInUiState", "HardcodedUiText")

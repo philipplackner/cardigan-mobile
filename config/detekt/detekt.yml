@@ -88,3 +88,13 @@ cardigan:
     active: true
   ObserveEventsWithObserveAsEvents:
     active: true
+  NoStringResourceInUiState:
+    active: true
+    excludes:
+      - '**/commonTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+      - '**/iosTest/**'
+      - '**/iosArm64Test/**'
+      - '**/iosSimulatorArm64Test/**'
+      - '**/src/test/**'

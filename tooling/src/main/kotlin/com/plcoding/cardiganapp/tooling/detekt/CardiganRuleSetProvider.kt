@@ -8,5 +8,14 @@ import dev.detekt.api.RuleSetProvider
 class CardiganRuleSetProvider : RuleSetProvider {
     override val ruleSetId: RuleSetId = RuleSetId("cardigan")
 
-    override fun instance(): RuleSet = RuleSet(ruleSetId, listOf(::NoMockingLibraries, ::NoKotlinResult, ::ObserveEventsWithObserveAsEvents))
+    override fun instance(): RuleSet =
+        RuleSet(
+            ruleSetId,
+            listOf(
+                ::NoMockingLibraries,
+                ::NoKotlinResult,
+                ::ObserveEventsWithObserveAsEvents,
+                ::NoStringResourceInUiState,
+            ),
+        )
 }
