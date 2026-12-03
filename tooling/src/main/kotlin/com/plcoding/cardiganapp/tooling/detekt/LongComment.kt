@@ -49,56 +49,53 @@ class LongComment(
     }
 
     private fun commentBlocks(file: KtFile): List<CommentBlock> {
-        val source = file.text
-        val blocks = mutableListOf<CommentBlock>()
-        var lineRun = mutableListOf<PsiComment>()
-        var lastLine = -1
-
-        fun closeRun() {
-            if (lineRun.isNotEmpty()) blocks += CommentBlock(lineRun.first(), lineRun.flatMap { it.textLines() })
-            lineRun = mutableListOf()
-        }
-
+        val collector = CommentBlockCollector(file.text)
         file
             .collectDescendantsOfType<PsiComment> { it !is KDoc }
             .sortedBy { it.textRange.startOffset }
-            .forEach { comment ->
-                val line = source.lineAt(comment.textRange.startOffset)
-                val ownLine = source.startsOwnLine(comment.textRange.startOffset)
-                if (comment.tokenType != KtTokens.EOL_COMMENT) {
-                    closeRun()
-                    blocks += CommentBlock(comment, comment.textLines())
-                } else if (ownLine && line == lastLine + 1 && lineRun.isNotEmpty()) {
-                    lineRun += comment
-                } else {
-                    closeRun()
-                    if (ownLine) lineRun += comment else blocks += CommentBlock(comment, comment.textLines())
-                }
-                lastLine = if (ownLine && comment.tokenType == KtTokens.EOL_COMMENT) line else -1
-            }
-        closeRun()
-        return blocks
+            .forEach(collector::add)
+        return collector.finish()
     }
 
-    private fun PsiComment.textLines(): List<String> =
-        if (tokenType == KtTokens.EOL_COMMENT) {
-            listOf(text.removePrefix("//").trim()).filter { it.isNotEmpty() }
-        } else {
-            text
-                .removePrefix("/*")
-                .removeSuffix("*/")
-                .lines()
-                .map {
-                    it
-                        .trim()
-                        .removePrefix("*")
-                        .trim()
-                }.filter { it.isNotEmpty() }
+    private class CommentBlockCollector(
+        private val source: String,
+    ) {
+        private val blocks = mutableListOf<CommentBlock>()
+        private var lineRun = mutableListOf<PsiComment>()
+        private var lastLine = -1
+
+        fun add(comment: PsiComment) {
+            val line = source.lineAt(comment.textRange.startOffset)
+            val ownLine = source.startsOwnLine(comment.textRange.startOffset)
+            val isLineComment = comment.tokenType == KtTokens.EOL_COMMENT
+            when {
+                isLineComment && ownLine && line == lastLine + 1 && lineRun.isNotEmpty() -> {
+                    lineRun += comment
+                }
+
+                isLineComment && ownLine -> {
+                    closeRun()
+                    lineRun += comment
+                }
+
+                else -> {
+                    closeRun()
+                    blocks += CommentBlock(comment, comment.textLines())
+                }
+            }
+            lastLine = if (ownLine && isLineComment) line else -1
         }
 
-    private fun String.lineAt(offset: Int): Int = substring(0, offset).count { it == '\n' }
+        fun finish(): List<CommentBlock> {
+            closeRun()
+            return blocks
+        }
 
-    private fun String.startsOwnLine(offset: Int): Boolean = substring(0, offset).substringAfterLast('\n').isBlank()
+        private fun closeRun() {
+            if (lineRun.isNotEmpty()) blocks += CommentBlock(lineRun.first(), lineRun.flatMap { it.textLines() })
+            lineRun = mutableListOf()
+        }
+    }
 
     private class CommentBlock(
         val first: PsiComment,
@@ -113,3 +110,23 @@ class LongComment(
         val EXEMPT_PREFIXES = listOf("why:", "Break vectors:")
     }
 }
+
+private fun PsiComment.textLines(): List<String> =
+    if (tokenType == KtTokens.EOL_COMMENT) {
+        listOf(text.removePrefix("//").trim()).filter { it.isNotEmpty() }
+    } else {
+        text
+            .removePrefix("/*")
+            .removeSuffix("*/")
+            .lines()
+            .map {
+                it
+                    .trim()
+                    .removePrefix("*")
+                    .trim()
+            }.filter { it.isNotEmpty() }
+    }
+
+private fun String.lineAt(offset: Int): Int = substring(0, offset).count { it == '\n' }
+
+private fun String.startsOwnLine(offset: Int): Boolean = substring(0, offset).substringAfterLast('\n').isBlank()

@@ -10,10 +10,12 @@ import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtEscapeStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtFunctionLiteral
+import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtLambdaArgument
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry
@@ -167,31 +169,44 @@ class HardcodedUiText(
     private fun KtStringTemplateExpression.isDynamicStringArgument(): Boolean {
         val call = argumentCall() ?: return false
         if (call.calleeName() != DYNAMIC_STRING) return false
-        val imports = containingKtFile.importDirectives
         val qualified = call.parent as? KtDotQualifiedExpression
-        if (qualified != null && qualified.selectorExpression == call) {
-            val receiver = qualified.receiverExpression.text
-            if (receiver == UI_TEXT_FQ_NAME) return true
-            if (receiver != UI_TEXT) return false
-            return containingKtFile.packageFqName.asString() == UI_TEXT_PACKAGE ||
-                imports.any { import ->
-                    if (import.isAllUnder) {
-                        import.importedFqName?.asString() == UI_TEXT_PACKAGE
-                    } else {
-                        import.importedName?.asString() == UI_TEXT &&
-                            import.importedFqName?.asString() == UI_TEXT_FQ_NAME
-                    }
-                }
-        }
-        return imports.any { import ->
-            if (import.isAllUnder) {
-                import.importedFqName?.asString() == UI_TEXT_FQ_NAME
-            } else {
-                import.importedName?.asString() == DYNAMIC_STRING &&
-                    import.importedFqName?.asString() == "$UI_TEXT_FQ_NAME.$DYNAMIC_STRING"
-            }
+        return if (qualified != null && qualified.selectorExpression == call) {
+            isUiTextReceiver(qualified.receiverExpression.text)
+        } else {
+            containingKtFile.importDirectives.any { it.importsDynamicString() }
         }
     }
+
+    private fun KtElement.isUiTextReceiver(receiver: String): Boolean =
+        when (receiver) {
+            UI_TEXT_FQ_NAME -> {
+                true
+            }
+
+            UI_TEXT -> {
+                containingKtFile.packageFqName.asString() == UI_TEXT_PACKAGE ||
+                    containingKtFile.importDirectives.any { it.importsUiText() }
+            }
+
+            else -> {
+                false
+            }
+        }
+
+    private fun KtImportDirective.importsUiText(): Boolean =
+        if (isAllUnder) {
+            importedFqName?.asString() == UI_TEXT_PACKAGE
+        } else {
+            importedName?.asString() == UI_TEXT && importedFqName?.asString() == UI_TEXT_FQ_NAME
+        }
+
+    private fun KtImportDirective.importsDynamicString(): Boolean =
+        if (isAllUnder) {
+            importedFqName?.asString() == UI_TEXT_FQ_NAME
+        } else {
+            importedName?.asString() == DYNAMIC_STRING &&
+                importedFqName?.asString() == "$UI_TEXT_FQ_NAME.$DYNAMIC_STRING"
+        }
 
     private fun KtExpression.nearestNamedFunction(): KtNamedFunction? = getStrictParentOfType<KtNamedFunction>()
 
