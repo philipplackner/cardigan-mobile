@@ -46,22 +46,30 @@ class AuthFormsTest {
         for ((email, emailProblem) in emails) {
             for ((password, passwordProblem) in passwords) {
                 for (repeat in listOf(password, "", password + "x")) {
-                    val check = RegisterForm.check(email, password, repeat)
-                    val repeatProblem =
-                        when {
-                            repeat.isEmpty() -> RepeatPasswordProblem.Required
-                            repeat != password -> RepeatPasswordProblem.Mismatch
-                            else -> null
-                        }
-                    assertThat(check.email).isEqualTo(emailProblem)
-                    assertThat(check.password).isEqualTo(passwordProblem)
-                    assertThat(check.repeatPassword).isEqualTo(repeatProblem)
-                    assertThat(
-                        check.isValid,
-                    ).isEqualTo(emailProblem == null && passwordProblem == null && repeatProblem == null)
+                    assertRegisterCheck(email to emailProblem, password to passwordProblem, repeat)
                 }
             }
         }
+    }
+
+    private fun assertRegisterCheck(
+        email: Pair<String, EmailProblem?>,
+        password: Pair<String, PasswordProblem?>,
+        repeat: String,
+    ) {
+        val (emailText, emailProblem) = email
+        val (passwordText, passwordProblem) = password
+        val check = RegisterForm.check(emailText, passwordText, repeat)
+        val repeatProblem =
+            when {
+                repeat.isEmpty() -> RepeatPasswordProblem.Required
+                repeat != passwordText -> RepeatPasswordProblem.Mismatch
+                else -> null
+            }
+        assertThat(check.email).isEqualTo(emailProblem)
+        assertThat(check.password).isEqualTo(passwordProblem)
+        assertThat(check.repeatPassword).isEqualTo(repeatProblem)
+        assertThat(check.isValid).isEqualTo(emailProblem == null && passwordProblem == null && repeatProblem == null)
     }
 
     @Test

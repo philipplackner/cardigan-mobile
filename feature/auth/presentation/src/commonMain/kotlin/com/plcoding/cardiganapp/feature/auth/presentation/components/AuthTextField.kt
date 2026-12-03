@@ -51,14 +51,7 @@ internal fun AuthTextField(
                 Modifier
                     .fillMaxWidth()
                     .onFocusChanged { onFocusChange(it.isFocused) }
-                    .semantics {
-                        contentType =
-                            when (kind) {
-                                AuthFieldKind.Email -> ContentType.EmailAddress
-                                AuthFieldKind.Password -> ContentType.Password
-                                AuthFieldKind.NewPassword -> ContentType.NewPassword
-                            }
-                    },
+                    .semantics { contentType = kind.contentType() },
             placeholder = placeholder,
             isError = isError,
             enabled = enabled,
@@ -69,17 +62,29 @@ internal fun AuthTextField(
                     keyboardType = if (isPassword) KeyboardType.Password else KeyboardType.Email,
                     imeAction = imeAction,
                 ),
-            keyboardActions =
-                if (imeAction ==
-                    ImeAction.Done
-                ) {
-                    KeyboardActions(onDone = { onDone() })
-                } else {
-                    KeyboardActions.Default
-                },
+            keyboardActions = keyboardActions(imeAction, onDone),
             visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
         )
         below()
         if (error != null) ErrorMessage(text = error)
     }
 }
+
+private fun AuthFieldKind.contentType(): ContentType =
+    when (this) {
+        AuthFieldKind.Email -> ContentType.EmailAddress
+        AuthFieldKind.Password -> ContentType.Password
+        AuthFieldKind.NewPassword -> ContentType.NewPassword
+    }
+
+private fun keyboardActions(
+    imeAction: ImeAction,
+    onDone: () -> Unit,
+): KeyboardActions =
+    if (imeAction ==
+        ImeAction.Done
+    ) {
+        KeyboardActions(onDone = { onDone() })
+    } else {
+        KeyboardActions.Default
+    }
