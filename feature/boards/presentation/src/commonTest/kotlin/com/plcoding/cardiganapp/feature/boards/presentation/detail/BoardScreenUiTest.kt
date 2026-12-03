@@ -34,11 +34,7 @@ import com.plcoding.cardiganapp.feature.boards.presentation.fakes.column
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.label
 import kotlin.test.Test
 
-/*
- * Each state on phone and desktop, the main board on tablet: header text per window class and
- * card count, columns and tiles, label order on a tile, the D38 labels, touch targets, skeleton,
- * load error, no columns, no cards, quick add and add column fields, and pull to refresh.
- */
+// Each state on phone and desktop, and the main board on tablet.
 @OptIn(ExperimentalTestApi::class)
 class BoardScreenUiTest {
     private val actions = mutableListOf<BoardAction>()

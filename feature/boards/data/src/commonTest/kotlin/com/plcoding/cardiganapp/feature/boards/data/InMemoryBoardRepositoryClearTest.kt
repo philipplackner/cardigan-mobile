@@ -26,7 +26,7 @@ import kotlin.test.Test
 import kotlin.uuid.Uuid
 
 /*
- * Break vectors for clear() (a sign-out) against requests that started before it:
+ * Break vectors: clear() (a sign-out) against requests that started before it.
  * - the first load is in flight and nothing is loaded yet
  * - a refresh in flight over a loaded list, completing on another dispatcher (Dispatchers.Default)
  * - a create, a rename, a rename that gets 404 and a delete, each in flight

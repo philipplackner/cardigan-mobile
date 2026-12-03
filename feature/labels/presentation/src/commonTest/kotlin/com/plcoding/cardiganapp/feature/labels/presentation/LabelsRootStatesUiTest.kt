@@ -32,8 +32,8 @@ import com.plcoding.cardiganapp.feature.labels.presentation.fakes.label
 import kotlin.test.Test
 
 /*
- * Root + the real ViewModel for the states the spec scenarios don't pin down.
- * Break vectors: a count while loading, in the error state or on Desktop falling back to the phone
+ * Break vectors: Root + the real ViewModel, for the states the spec scenarios don't pin down.
+ * A count while loading, in the error state or on Desktop falling back to the phone
  * layout; New label hidden or blocked while loading; an empty-state button without a handler; a reduced
  * phone Edit dialog; fields or Cancel enabled while a write runs; controls without accessibility labels
  * or under 48 dp; isRefreshing not passed to the refresh box; a visible refresh button.

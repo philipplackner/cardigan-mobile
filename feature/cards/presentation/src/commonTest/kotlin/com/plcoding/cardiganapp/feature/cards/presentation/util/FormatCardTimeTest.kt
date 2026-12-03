@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.time.Instant
 
 /*
- * Break vectors (pinned to UTC+2, where UTC dates differ from local dates, and Europe/Berlin for DST):
+ * Break vectors: pinned to UTC+2, where UTC dates differ from local dates, and Europe/Berlin for DST.
  * - single-digit day (not padded) and hour (padded), 24-hour clock, every month abbreviation
  * - local midnight today, one minute before it, local midnight yesterday, one minute before that
  * - yesterday across a year boundary

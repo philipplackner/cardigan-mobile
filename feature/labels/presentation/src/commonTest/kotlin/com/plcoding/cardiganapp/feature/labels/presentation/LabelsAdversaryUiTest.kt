@@ -16,7 +16,7 @@ import kotlin.test.Test
 import kotlin.uuid.Uuid
 
 /*
- * Break vector: a first load that fails after a create succeeded while it ran is dropped without
+ * Break vectors: a first load that fails after a create succeeded while it ran is dropped without
  * recording the failure, so once the created label is gone the page falls back to the skeleton
  * although no load runs.
  */
@@ -25,7 +25,7 @@ class LabelsAdversaryUiTest {
     private val repository = FakeLabelRepository()
     private val toasts = FakeToastController()
 
-    // adversary: add-labels-ui specs/labels/spec.md > Load error state ("When the first load fails, the page SHALL show “Couldn’t load your labels”"); Loading state ("While the first load runs")
+    // adversary: add-labels-ui specs/labels/spec.md > Load error state; Loading state
     @Test
     fun failedFirstLoadShowsTheErrorStateOnceTheLabelCreatedDuringItIsDeleted() =
         runComposeUiTest {

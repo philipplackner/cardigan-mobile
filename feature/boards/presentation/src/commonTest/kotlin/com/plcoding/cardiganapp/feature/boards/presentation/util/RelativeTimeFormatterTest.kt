@@ -18,7 +18,7 @@ import kotlin.test.Test
 import kotlin.time.Instant
 
 /*
- * Break vectors (pinned to Europe/Berlin, which is not UTC and has DST):
+ * Break vectors: pinned to Europe/Berlin, which is not UTC and has DST.
  * - under a minute, exactly one minute, 59 minutes, an updated time in the future
  * - hours rounded down, same-day check in the local zone, not UTC
  * - just after midnight (minutes win over the date), previous day, more than 1 h after midnight

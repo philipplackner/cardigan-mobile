@@ -41,8 +41,7 @@ import com.plcoding.cardiganapp.feature.cards.presentation.fakes.sampleCardId
 import kotlin.test.Test
 
 /*
- * Root + the real view model, for the parts the acceptance tests leave open.
- * Break vectors:
+ * Break vectors: Root + the real view model, for the parts the acceptance tests leave open.
  * - saving: only the Save button disabled, the spinner missing, a window class left out
  * - leave handle: a continuation kept after "Keep editing", not replaced by a second request,
  *   run only once, or run after a save that ignored the request

@@ -17,6 +17,7 @@ class CardiganRuleSetProvider : RuleSetProvider {
                 ::ObserveEventsWithObserveAsEvents,
                 ::NoStringResourceInUiState,
                 ::HardcodedUiText,
+                ::LongComment,
             ),
         )
 }

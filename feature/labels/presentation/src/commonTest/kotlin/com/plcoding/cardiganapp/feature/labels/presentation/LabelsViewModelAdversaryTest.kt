@@ -92,7 +92,7 @@ class LabelsViewModelAdversaryTest {
             assertThat(viewModel.state.value.dialog).isNull()
         }
 
-    // adversary: add-labels-ui specs/labels/spec.md > Dialogs while saving ("the fields ... SHALL be disabled"); Failed writes keep the dialog open ("with its input")
+    // adversary: add-labels-ui specs/labels/spec.md > Dialogs while saving (fields); Failed writes keep the dialog open
     @Test
     fun typingWhileACreateRunsChangesNothing() =
         runTest {
@@ -113,7 +113,7 @@ class LabelsViewModelAdversaryTest {
             assertThat(viewModel.editor.canSubmit).isTrue()
         }
 
-    // adversary: add-labels-ui specs/labels/spec.md > Dialogs while saving ("the fields, swatches ... SHALL be disabled"); Failed writes keep the dialog open ("with its input")
+    // adversary: add-labels-ui specs/labels/spec.md > Dialogs while saving; Failed writes keep the dialog open
     @Test
     fun pickingAColorWhileACreateRunsChangesNothing() =
         runTest {

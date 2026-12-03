@@ -10,3 +10,7 @@ cardigan:
     active: false
   HardcodedUiText:
     active: false
+  LongComment:
+    active: false
+    maxLines: 2
+    maxLength: 149

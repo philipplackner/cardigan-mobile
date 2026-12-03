@@ -10,7 +10,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.measureTime
 
 /*
- * Break vectors (cardigan-shared-specs `domain-user`, change practical-email-format):
+ * Break vectors: from cardigan-shared-specs `domain-user`, change practical-email-format.
  * - emptiness: empty, whitespace only (incl. U+3000)
  * - normalization: surrounding spaces trimmed before the check
  * - local part: plus and dots, 64 vs 65 characters (the lookahead), leading/trailing/double dots,

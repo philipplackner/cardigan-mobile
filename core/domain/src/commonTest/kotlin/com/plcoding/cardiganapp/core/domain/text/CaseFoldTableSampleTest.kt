@@ -5,12 +5,12 @@ import assertk.assertions.isEqualTo
 import kotlin.test.Test
 
 /*
- * Break vector: a generated table that keeps its first and last rows but loses or garbles rows in
+ * Break vectors: a generated table that keeps its first and last rows but loses or garbles rows in
  * between (method-size workaround, a broken generator, a mis-sorted source array that breaks the
  * binary search). Every 37th C or F row of the checked-in CaseFolding.txt 16.0.0, across all planes.
  */
 class CaseFoldTableSampleTest {
-    // adversary: add-labels-ui design.md §1 (table generated from core/domain/unicode/CaseFolding.txt 16.0.0, status C and F); expected values copied from that file
+    // adversary: add-labels-ui design.md §1, expected values copied from CaseFolding.txt 16.0.0 (status C and F)
     @Test
     fun foldsASpreadOfRowsFromTheUnicodeData() {
         val rows =

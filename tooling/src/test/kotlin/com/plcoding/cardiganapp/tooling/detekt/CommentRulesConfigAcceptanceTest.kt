@@ -3,6 +3,8 @@ package com.plcoding.cardiganapp.tooling.detekt
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import dev.detekt.api.Severity
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -110,6 +112,36 @@ class CommentRulesConfigAcceptanceTest {
 
         with(project) {
             files.forEach { assertThat(issues.inFile(it).lines(), name = it).containsExactly(6, 11) }
+        }
+    }
+
+    @Test
+    fun `long comments are warnings in production and test code`() {
+        val content =
+            arrayOf(
+                "package com.example",
+                "",
+                "fun load(): Int {",
+                "    // one",
+                "    // two",
+                "    // three",
+                "    return 1",
+                "}",
+            )
+        val files =
+            listOf(
+                "feature/x/data/src/commonMain/kotlin/com/example/Load.kt",
+                "feature/x/data/src/iosMain/kotlin/com/example/Load.kt",
+                "feature/x/data/src/commonTest/kotlin/com/example/Load.kt",
+            ).map { project.write(it, *content) }
+
+        val issues = project.run().ofRule("LongComment")
+
+        with(project) {
+            files.forEach { file ->
+                assertThat(issues.inFile(file).lines(), name = file).containsExactly(4)
+                assertThat(issues.inFile(file).single().severity, name = file).isEqualTo(Severity.Warning)
+            }
         }
     }
 }

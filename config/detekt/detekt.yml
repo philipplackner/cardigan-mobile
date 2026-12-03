@@ -122,3 +122,9 @@ cardigan:
       - '**/iosArm64Test/**'
       - '**/iosSimulatorArm64Test/**'
       - '**/src/test/**'
+  LongComment:
+    active: true
+    # A warning, so the run doesn't fail: the agent keeps a why-comment with a `why:` prefix or removes it.
+    severity: warning
+    maxLines: 2
+    maxLength: 149
