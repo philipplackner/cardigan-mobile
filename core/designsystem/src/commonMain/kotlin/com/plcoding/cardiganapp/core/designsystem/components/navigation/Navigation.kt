@@ -77,6 +77,9 @@ fun NavItem(
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(AppTheme.radius.r6)
     val isSelected = state == NavItemState.Selected
+    val iconTint = if (isSelected) colors.accent.default else colors.text.muted
+    val labelStyle = if (isSelected) AppTheme.textStyles.sans13_5Medium145 else AppTheme.textStyles.sans13_5Regular145
+    val labelColor = if (state == NavItemState.Dim) colors.text.muted else colors.text.primary
     Row(
         modifier =
             modifier
@@ -91,14 +94,14 @@ fun NavItem(
         Icon(
             painter = icon,
             contentDescription = null,
-            tint = if (isSelected) colors.accent.default else colors.text.muted,
+            tint = iconTint,
             modifier = Modifier.size(NavIconSize),
         )
         Text(
             text = label,
             modifier = Modifier.weight(1f),
-            style = if (isSelected) AppTheme.textStyles.sans13_5Medium145 else AppTheme.textStyles.sans13_5Regular145,
-            color = if (state == NavItemState.Dim) colors.text.muted else colors.text.primary,
+            style = labelStyle,
+            color = labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
