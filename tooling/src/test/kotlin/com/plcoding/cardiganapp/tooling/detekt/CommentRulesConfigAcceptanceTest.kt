@@ -77,4 +77,39 @@ class CommentRulesConfigAcceptanceTest {
         assertThat(issues.ofRule("DocumentationOverPrivateProperty")).isEmpty()
         assertThat(issues.ofRule("DocumentationOverPrivateFunction")).isEmpty()
     }
+
+    @Test
+    fun `kdoc params that no longer match the signature are reported`() {
+        val content =
+            arrayOf(
+                "package com.example",
+                "",
+                "/**",
+                " * @param oldName the renamed parameter.",
+                " */",
+                "fun renamed(newName: String) = newName",
+                "",
+                "/**",
+                " * @param first the first value.",
+                " */",
+                "fun added(first: Int, second: Int) = first + second",
+                "",
+                "/**",
+                " * @param first the first value.",
+                " * @param second the second value.",
+                " */",
+                "fun inSync(first: Int, second: Int) = first + second",
+            )
+        val files =
+            listOf(
+                "feature/x/domain/src/commonMain/kotlin/com/example/Docs.kt",
+                "feature/x/domain/src/commonTest/kotlin/com/example/Docs.kt",
+            ).map { project.write(it, *content) }
+
+        val issues = project.run().ofRule("OutdatedDocumentation")
+
+        with(project) {
+            files.forEach { assertThat(issues.inFile(it).lines(), name = it).containsExactly(6, 11) }
+        }
+    }
 }

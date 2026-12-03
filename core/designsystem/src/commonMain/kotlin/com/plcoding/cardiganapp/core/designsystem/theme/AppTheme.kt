@@ -30,6 +30,7 @@ internal val LocalAppTypography =
  * @param darkTheme follows the system setting. Only previews pass it explicitly.
  * @param windowClass replaces the measured window class. Only previews pass it, to show the
  * tablet and desktop variants.
+ * @param content the screen or preview to theme.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

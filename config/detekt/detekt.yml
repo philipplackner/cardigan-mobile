@@ -10,6 +10,9 @@ comments:
     active: true
   DocumentationOverPrivateProperty:
     active: true
+  OutdatedDocumentation:
+    active: true
+    exhaustive: true
 
 coroutines:
   GlobalCoroutineUsage:
