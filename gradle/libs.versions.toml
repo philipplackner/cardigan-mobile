@@ -101,6 +101,7 @@ kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", ver
 detekt-api = { module = "dev.detekt:detekt-api", version.ref = "detekt" }
 detekt-core = { module = "dev.detekt:detekt-core", version.ref = "detekt" }
 detekt-test = { module = "dev.detekt:detekt-test", version.ref = "detekt" }
+detekt-rules = { module = "dev.detekt:detekt-rules", version.ref = "detekt" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 
 [bundles]

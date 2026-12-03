@@ -5,6 +5,10 @@ config:
     # build-logic runs without the :tooling plugin, so the cardigan rule set is unknown there.
     - 'cardigan'
 
+coroutines:
+  GlobalCoroutineUsage:
+    active: true
+
 empty-blocks:
   EmptyClassBlock:
     # ktlint: standard:no-empty-class-body
@@ -37,6 +41,25 @@ naming:
     active: false
 
 style:
+  ForbiddenImport:
+    active: true
+    forbiddenImports:
+      - value: 'kotlinx.coroutines.GlobalScope'
+        reason: 'GlobalScope is forbidden. Use a lifecycle-bound scope.'
+  ForbiddenMethodCall:
+    active: true
+    # Replaces detekt's default list on purpose: only the project's bans apply.
+    methods:
+      - value: 'kotlinx.coroutines.runBlocking'
+        reason: 'runBlocking blocks the thread. Use suspend functions, or runTest in tests.'
+      - value: 'kotlin.runCatching'
+        reason: 'runCatching catches CancellationException and breaks coroutine cancellation. Use try/catch with the specific exception.'
+      - value: 'androidx.compose.runtime.collectAsState'
+        reason: 'Use collectAsStateWithLifecycle instead of collectAsState.'
+      - value: 'kotlin.io.println'
+        reason: 'Use a real logger (Kermit) instead of console output.'
+      - value: 'kotlin.io.print'
+        reason: 'Use a real logger (Kermit) instead of console output.'
   MaxLineLength:
     # ktlint: standard:max-line-length
     active: false

@@ -22,6 +22,7 @@ dependencies {
     testCompileOnly(libs.detekt.test)
     testRuntimeOnly(libs.detekt.core)
     testRuntimeOnly(libs.detekt.test)
+    testRuntimeOnly(libs.detekt.rules)
 
     testCompileOnly(libs.konsist)
     konsistTestRuntimeClasspath(libs.konsist)
