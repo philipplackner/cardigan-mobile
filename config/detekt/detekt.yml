@@ -84,3 +84,5 @@ cardigan:
       - '**/iosArm64Test/**'
       - '**/iosSimulatorArm64Test/**'
       - '**/src/test/**'
+  NoKotlinResult:
+    active: true

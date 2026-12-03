@@ -2,3 +2,5 @@ cardigan:
   active: true
   NoMockingLibraries:
     active: false
+  NoKotlinResult:
+    active: false
