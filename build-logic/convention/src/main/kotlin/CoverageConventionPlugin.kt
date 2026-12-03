@@ -6,6 +6,7 @@ import com.plcoding.cardiganapp.convention.applyCoverageExclusions
 import com.plcoding.cardiganapp.convention.isCoverageRequested
 import com.plcoding.cardiganapp.convention.isCoverageTaskName
 import com.plcoding.cardiganapp.convention.libs
+import com.plcoding.cardiganapp.convention.selectOptedInModules
 import com.plcoding.cardiganapp.convention.versionString
 import kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension
 import org.gradle.api.GradleException
@@ -38,95 +39,110 @@ class CoverageConventionPlugin : Plugin<Project> {
                     ?.takeIf { it.isNotEmpty() }
                     ?: DEFAULT_COMPARE_BRANCH
 
-            extensions.configure<KoverProjectExtension> {
-                reports {
-                    filters {
-                        applyCoverageExclusions()
-                    }
-                    total {
-                        verify {
-                            onCheck.set(false)
-                        }
+            configureKoverReports()
+
+            val selection = CoverageSelection()
+            if (coverageRequested) {
+                gradle.projectsEvaluated { selectModules(requestedModules, selection) }
+            }
+
+            registerCoverageReport(selection, minLine, minBranch)
+            registerCoverageDiff(selection, compareBranch)
+
+            if (!coverageRequested) failOnCoverageTasks()
+        }
+    }
+
+    private fun Project.failOnCoverageTasks() {
+        gradle.taskGraph.whenReady {
+            if (allTasks.any { isCoverageTaskName(it.name) }) {
+                throw GradleException(COVERAGE_NEEDS_INSTRUMENTATION)
+            }
+        }
+    }
+
+    private class CoverageSelection {
+        val modulePaths = mutableListOf<String>()
+        val sourceRoots = mutableListOf<String>()
+    }
+
+    private fun Project.configureKoverReports() {
+        extensions.configure<KoverProjectExtension> {
+            reports {
+                filters {
+                    applyCoverageExclusions()
+                }
+                total {
+                    verify {
+                        onCheck.set(false)
                     }
                 }
             }
+        }
+    }
 
-            val selectedModulePaths = mutableListOf<String>()
-            val selectedSourceRoots = mutableListOf<String>()
+    private fun Project.selectModules(
+        requestedModules: List<String>,
+        selection: CoverageSelection,
+    ) {
+        val selected =
+            selectOptedInModules(
+                pluginId = KOVER_CONVENTION_PLUGIN_ID,
+                requested = requestedModules.takeIf { it.isNotEmpty() },
+                unknownModulesMessage = "coverage.modules contains modules that can't be reported",
+            )
+        selected.forEach { module ->
+            selection.modulePaths += module.path
+            selection.sourceRoots +=
+                SOURCE_SETS
+                    .map { module.file("src/$it/kotlin") }
+                    .filter { it.isDirectory }
+                    .map { it.relativeTo(rootDir).path }
+            dependencies.add("kover", dependencies.project(mapOf("path" to module.path)))
+        }
+    }
 
-            gradle.projectsEvaluated {
-                if (!coverageRequested) return@projectsEvaluated
-                val optedIn =
-                    subprojects
-                        .filter { it.pluginManager.hasPlugin(KOVER_CONVENTION_PLUGIN_ID) }
-                        .sortedBy { it.path }
+    private fun Project.registerCoverageReport(
+        selection: CoverageSelection,
+        minLine: Double?,
+        minBranch: Double?,
+    ) {
+        val reportsDir = layout.buildDirectory.dir(REPORTS_DIR)
+        val htmlIndex = reportsDir.map { it.file("html/index.html") }
+        tasks.register<CoverageSummaryTask>("coverageReport") {
+            group = COVERAGE_GROUP
+            description = "Runs the host tests of the selected modules and writes a merged coverage report."
+            dependsOn("koverXmlReport", "koverHtmlReport")
+            xmlReport.set(reportsDir.map { it.file("report.xml") })
+            moduleCount.set(provider { selection.modulePaths.size })
+            htmlReportPath.set(
+                htmlIndex.map {
+                    it.asFile
+                        .relativeTo(rootDir)
+                        .path
+                },
+            )
+            minLine?.let { this.minLine.set(it) }
+            minBranch?.let { this.minBranch.set(it) }
+        }
+    }
 
-                val selected =
-                    if (requestedModules.isEmpty()) {
-                        optedIn
-                    } else {
-                        val byPath = optedIn.associateBy { it.path }
-                        val unknown = requestedModules.filterNot { it in byPath }
-                        if (unknown.isNotEmpty()) {
-                            throw GradleException(
-                                "coverage.modules contains modules that can't be reported: " +
-                                    "${unknown.joinToString()}.\n" +
-                                    "Valid modules:\n" + optedIn.joinToString("\n") { "  ${it.path}" },
-                            )
-                        }
-                        requestedModules.map { byPath.getValue(it) }
-                    }
-                selected.forEach { module ->
-                    selectedModulePaths += module.path
-                    selectedSourceRoots +=
-                        SOURCE_SETS
-                            .map { module.file("src/$it/kotlin") }
-                            .filter { it.isDirectory }
-                            .map { it.relativeTo(rootDir).path }
-                    dependencies.add("kover", dependencies.project(mapOf("path" to module.path)))
-                }
-            }
-
-            val reportsDir = layout.buildDirectory.dir("reports/kover")
-            val htmlIndex = reportsDir.map { it.file("html/index.html") }
-
-            tasks.register<CoverageSummaryTask>("coverageReport") {
-                group = COVERAGE_GROUP
-                description = "Runs the host tests of the selected modules and writes a merged coverage report."
-                dependsOn("koverXmlReport", "koverHtmlReport")
-                xmlReport.set(reportsDir.map { it.file("report.xml") })
-                moduleCount.set(provider { selectedModulePaths.size })
-                htmlReportPath.set(
-                    htmlIndex.map {
-                        it.asFile
-                            .relativeTo(rootDir)
-                            .path
-                    },
-                )
-                minLine?.let { this.minLine.set(it) }
-                minBranch?.let { this.minBranch.set(it) }
-            }
-
-            tasks.register<CoverageDiffTask>("coverageDiff") {
-                group = COVERAGE_GROUP
-                description = "Shows coverage of the lines changed against coverage.compareBranch."
-                dependsOn("koverXmlReport")
-                xmlReport.set(reportsDir.map { it.file("report.xml") })
-                diffCoverVersion.set(libs.versionString("diffCover"))
-                excludeNewer.set(libs.versionString("diffCoverExcludeNewer"))
-                this.compareBranch.set(compareBranch)
-                sourceRoots.set(provider { selectedSourceRoots.toList() })
-                repositoryDir.set(layout.projectDirectory)
-                htmlReport.set(layout.buildDirectory.file("reports/diff-coverage/index.html"))
-            }
-
-            if (!coverageRequested) {
-                gradle.taskGraph.whenReady {
-                    if (allTasks.any { isCoverageTaskName(it.name) }) {
-                        throw GradleException(COVERAGE_NEEDS_INSTRUMENTATION)
-                    }
-                }
-            }
+    private fun Project.registerCoverageDiff(
+        selection: CoverageSelection,
+        compareBranch: String,
+    ) {
+        val reportsDir = layout.buildDirectory.dir(REPORTS_DIR)
+        tasks.register<CoverageDiffTask>("coverageDiff") {
+            group = COVERAGE_GROUP
+            description = "Shows coverage of the lines changed against coverage.compareBranch."
+            dependsOn("koverXmlReport")
+            xmlReport.set(reportsDir.map { it.file("report.xml") })
+            diffCoverVersion.set(libs.versionString("diffCover"))
+            excludeNewer.set(libs.versionString("diffCoverExcludeNewer"))
+            this.compareBranch.set(compareBranch)
+            sourceRoots.set(provider { selection.sourceRoots.toList() })
+            repositoryDir.set(layout.projectDirectory)
+            htmlReport.set(layout.buildDirectory.file("reports/diff-coverage/index.html"))
         }
     }
 
@@ -155,6 +171,7 @@ class CoverageConventionPlugin : Plugin<Project> {
         const val KOVER_COVERAGE_PLUGIN = "com.plcoding.cardiganapp.convention.coverage"
         const val COVERAGE_GROUP = "verification"
         const val DEFAULT_COMPARE_BRANCH = "origin/master"
+        const val REPORTS_DIR = "reports/kover"
         val SOURCE_SETS = listOf("commonMain", "androidMain")
     }
 }
