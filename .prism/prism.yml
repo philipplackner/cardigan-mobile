@@ -16,28 +16,39 @@ gates:
       fix: ./gradlew -q ktlintFile -Pktlint.file={file} -Pktlint.format=true
       run: ./gradlew -q ktlintFile -Pktlint.file={file}
 
+  # Build steps run when sources, resources, build scripts, the version catalog
+  # or the API spec (which the DTOs are generated from) change.
   turn:                        # before the agent hands its turn back
     - name: konsist
+      files: ["**/*.{kt,kts}", "tooling/**", "gradle/libs.versions.toml"]
       run: ./gradlew konsist
     - name: detekt
+      files: ["**/*.{kt,kts}", "config/detekt/**", "tooling/**", "gradle/libs.versions.toml"]
       run: ./gradlew detekt
     - name: duplication
+      files: ["**/*.kt", ".jscpd.json"]
       run: ./gradlew duplicationCheck
 
   commit:                      # before a commit
     - name: ktlint
+      files: ["**/*.{kt,kts}", ".editorconfig", "gradle/libs.versions.toml"]
       run: ./gradlew ktlintCheck --continue
     - name: android build
+      files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
       run: ./gradlew :androidApp:assembleDebug
     - name: ios link
+      files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
       run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
     - name: unit tests
+      files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
       run: ./gradlew testAndroidHostTest :tooling:test
 
   push:                        # before a push
     - name: instrumentation tests
-      run: sh scripts/android-device-tests.sh   # starts an emulator when no device is connected
+      files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json", "scripts/android-device-tests.sh"]
+      run: ./prism lock device -- sh scripts/android-device-tests.sh   # starts an emulator when no device is connected
     - name: diff coverage
+      files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
       run: ./gradlew coverageDiff
 
 baseBranch: master             # what turn and push compare against

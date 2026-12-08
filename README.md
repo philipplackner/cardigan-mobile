@@ -30,6 +30,8 @@ git config core.hooksPath .githooks
 
 The pre-push checks run the Android device tests. With no device connected, they start an emulator
 through the Android CLI: the AVD in `ANDROID_TEST_AVD`, or else the first one `android emulator list` shows.
+To run them by hand without colliding with another run on the same machine:
+`./prism lock device -- sh scripts/android-device-tests.sh`.
 
 ### Running tests
 
