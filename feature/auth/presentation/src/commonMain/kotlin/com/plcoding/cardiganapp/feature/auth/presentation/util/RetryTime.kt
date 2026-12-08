@@ -16,7 +16,14 @@ sealed interface RetryTime {
     ) : RetryTime
 
     companion object {
-        fun of(seconds: Int): RetryTime = if (seconds < 60) Seconds(seconds) else Minutes((seconds + 59) / 60)
+        private const val SECONDS_PER_MINUTE = 60
+
+        fun of(seconds: Int): RetryTime =
+            if (seconds < SECONDS_PER_MINUTE) {
+                Seconds(seconds)
+            } else {
+                Minutes((seconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE)
+            }
     }
 }
 

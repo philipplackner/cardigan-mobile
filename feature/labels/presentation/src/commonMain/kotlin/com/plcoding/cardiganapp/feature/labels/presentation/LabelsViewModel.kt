@@ -150,8 +150,7 @@ class LabelsViewModel(
         }
     }
 
-    /** Reloads without a loading state. [endsWait] clears the editor's wait after a lost create either way. */
-    private fun startBackgroundReload(endsWait: Boolean = false) {
+    private fun reloadWithoutLoadingState(clearEditorWaitAfterwards: Boolean = false) {
         val startedAt = generation
         viewModelScope.launch {
             val result = repository.labels()
@@ -165,7 +164,7 @@ class LabelsViewModel(
                         current
                     }
                 val dialog = loaded.dialog
-                if (endsWait && dialog is LabelDialog.Editor && dialog.isWaitingForReload) {
+                if (clearEditorWaitAfterwards && dialog is LabelDialog.Editor && dialog.isWaitingForReload) {
                     loaded.copy(dialog = dialog.copy(isWaitingForReload = false))
                 } else {
                     loaded
@@ -262,7 +261,7 @@ class LabelsViewModel(
                             )
                         }
                     }
-                    if (wasUnloaded) startBackgroundReload()
+                    if (wasUnloaded) reloadWithoutLoadingState()
                 }
 
                 is Result.Error -> {
@@ -283,7 +282,7 @@ class LabelsViewModel(
         toastController.show(errorToast(UiText.Resource(Res.string.labels_create_failed)))
         val waits = error.mayHaveBeenStored()
         updateEditor { it.copy(isSaving = false, isWaitingForReload = waits) }
-        if (waits) startBackgroundReload(endsWait = true)
+        if (waits) reloadWithoutLoadingState(clearEditorWaitAfterwards = true)
     }
 
     private fun update(
@@ -329,7 +328,7 @@ class LabelsViewModel(
         name: String,
     ) {
         updateEditor { it.copy(isSaving = false, nameError = error.toUiText(name)) }
-        if (error == LabelNameFieldError.AlreadyUsed) startBackgroundReload()
+        if (error == LabelNameFieldError.AlreadyUsed) reloadWithoutLoadingState()
     }
 
     private fun confirmDelete() {

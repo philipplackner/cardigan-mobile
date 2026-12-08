@@ -118,8 +118,8 @@ class MutationRootConventionPlugin : Plugin<Project> {
                     .asFile.absolutePath
             report.configure {
                 dependsOn(pitest)
-                sourceDirs.from(pitest.map { it.sourceDirs })
-                compiledCodeDirs.from(pitest.map { it.mutableCodePaths })
+                sourceDirs.from(pitest.map { task -> task.sourceDirs })
+                compiledCodeDirs.from(pitest.map { task -> task.mutableCodePaths })
             }
         }
     }

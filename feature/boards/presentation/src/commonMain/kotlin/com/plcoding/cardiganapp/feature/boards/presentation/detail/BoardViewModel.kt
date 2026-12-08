@@ -88,6 +88,43 @@ class BoardViewModel(
                 _events.trySend(BoardEvent.BoardDeleted)
             }
 
+            is BoardAction.OpenQuickAdd,
+            BoardAction.OpenAddColumn,
+            is BoardAction.InlineTextChange,
+            BoardAction.InlineSubmit,
+            BoardAction.InlineCancel,
+            BoardAction.InlineOutsideTap,
+            BoardAction.DiscardKeepEditing,
+            BoardAction.DiscardConfirm,
+            -> {
+                onInlineAction(action)
+            }
+
+            is BoardAction.MoveColumnLeft,
+            is BoardAction.MoveColumnRight,
+            is BoardAction.RenameColumnClick,
+            is BoardAction.DeleteColumnClick,
+            is BoardAction.RenameTextChange,
+            BoardAction.RenameSave,
+            BoardAction.DeleteConfirm,
+            BoardAction.DialogDismiss,
+            -> {
+                onColumnAction(action)
+            }
+
+            BoardAction.BackClick,
+            is BoardAction.CardClick,
+            BoardAction.RenameBoardClick,
+            BoardAction.DeleteBoardClick,
+            BoardAction.ExportClick,
+            -> {
+                Unit
+            }
+        }
+    }
+
+    private fun onInlineAction(action: BoardAction) {
+        when (action) {
             is BoardAction.OpenQuickAdd -> {
                 openInline(InlineTarget.QuickAdd(action.columnId))
             }
@@ -123,6 +160,14 @@ class BoardViewModel(
                 discardAndSwitch()
             }
 
+            else -> {
+                Unit
+            }
+        }
+    }
+
+    private fun onColumnAction(action: BoardAction) {
+        when (action) {
             is BoardAction.MoveColumnLeft -> {
                 moveColumn(action.columnId, -1)
             }
@@ -155,12 +200,7 @@ class BoardViewModel(
                 dismissDialog()
             }
 
-            BoardAction.BackClick,
-            is BoardAction.CardClick,
-            BoardAction.RenameBoardClick,
-            BoardAction.DeleteBoardClick,
-            BoardAction.ExportClick,
-            -> {
+            else -> {
                 Unit
             }
         }

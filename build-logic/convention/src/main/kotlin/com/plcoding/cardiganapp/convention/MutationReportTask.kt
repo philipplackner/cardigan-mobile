@@ -69,10 +69,10 @@ abstract class MutationReportTask : DefaultTask() {
             .classLoaderIsolation {
                 classpath.from(aggregatorClasspath)
             }.submit(PitestAggregateAction::class.java) {
-                mutationFiles.from(withMutants.map { File(it.reportDir, "mutations.xml") })
-                lineCoverageFiles.from(withMutants.map { File(it.reportDir, "linecoverage.xml") })
-                sourceDirs.from(this@MutationReportTask.sourceDirs.filter { it.isDirectory })
-                compiledCodeDirs.from(this@MutationReportTask.compiledCodeDirs.filter { it.isDirectory })
+                mutationFiles.from(withMutants.map { module -> File(module.reportDir, "mutations.xml") })
+                lineCoverageFiles.from(withMutants.map { module -> File(module.reportDir, "linecoverage.xml") })
+                sourceDirs.from(this@MutationReportTask.sourceDirs.filter { dir -> dir.isDirectory })
+                compiledCodeDirs.from(this@MutationReportTask.compiledCodeDirs.filter { dir -> dir.isDirectory })
                 outputDir.set(this@MutationReportTask.outputDir)
             }
         workerExecutor.await()

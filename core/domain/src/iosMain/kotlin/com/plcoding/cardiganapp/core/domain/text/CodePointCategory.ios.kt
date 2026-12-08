@@ -3,7 +3,7 @@ package com.plcoding.cardiganapp.core.domain.text
 import platform.Foundation.NSCharacterSet
 
 actual fun codePointCategory(codePoint: Int): CodePointCategory {
-    if (codePoint <= 0xFFFF) {
+    if (codePoint <= Char.MAX_VALUE.code) {
         return when (codePoint.toChar().category) {
             CharCategory.LOWERCASE_LETTER -> CodePointCategory.Lower
             CharCategory.UPPERCASE_LETTER -> CodePointCategory.Upper

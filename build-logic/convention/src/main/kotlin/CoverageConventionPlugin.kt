@@ -5,6 +5,7 @@ import com.plcoding.cardiganapp.convention.KOVER_CONVENTION_PLUGIN_ID
 import com.plcoding.cardiganapp.convention.applyCoverageExclusions
 import com.plcoding.cardiganapp.convention.isCoverageRequested
 import com.plcoding.cardiganapp.convention.isCoverageTaskName
+import com.plcoding.cardiganapp.convention.isPercent
 import com.plcoding.cardiganapp.convention.libs
 import com.plcoding.cardiganapp.convention.selectOptedInModules
 import com.plcoding.cardiganapp.convention.versionString
@@ -161,7 +162,7 @@ class CoverageConventionPlugin : Plugin<Project> {
                 .orNull
                 ?.trim() ?: return null
         val value = raw.toDoubleOrNull()
-        if (value == null || value.isNaN() || value < 0.0 || value > 100.0) {
+        if (!value.isPercent()) {
             throw GradleException("$property must be a number from 0 to 100, got '$raw'.")
         }
         return value

@@ -59,12 +59,12 @@ import com.plcoding.cardiganapp.core.designsystem.components.overlays.Menu
 import com.plcoding.cardiganapp.core.designsystem.components.overlays.MenuDivider
 import com.plcoding.cardiganapp.core.designsystem.components.overlays.MenuItem
 import com.plcoding.cardiganapp.core.designsystem.icons.CardiganIcons
+import com.plcoding.cardiganapp.core.designsystem.layout.ProvideConsumedInsets
+import com.plcoding.cardiganapp.core.designsystem.layout.contentInsets
+import com.plcoding.cardiganapp.core.designsystem.layout.plus
 import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.designsystem.theme.LocalWindowClass
 import com.plcoding.cardiganapp.core.designsystem.theme.WindowClass
-import com.plcoding.cardiganapp.feature.boards.presentation.components.ProvideConsumedInsets
-import com.plcoding.cardiganapp.feature.boards.presentation.components.contentInsets
-import com.plcoding.cardiganapp.feature.boards.presentation.components.plus
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 

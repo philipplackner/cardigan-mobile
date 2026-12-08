@@ -85,7 +85,7 @@ abstract class CoverageSummaryTask : DefaultTask() {
     private fun Map<String, Pair<Long, Long>>.percentage(type: String): Double? {
         val (covered, missed) = this[type] ?: return null
         val total = covered + missed
-        return if (total == 0L) null else covered * 100.0 / total
+        return if (total == 0L) null else covered * FULL_PERCENT / total
     }
 
     private fun Double?.format(): String = if (this == null) "n/a" else String.format(Locale.ROOT, "%.1f%%", this)

@@ -14,6 +14,7 @@ import com.plcoding.cardiganapp.core.presentation.toast.ToastController
 import com.plcoding.cardiganapp.core.presentation.toast.ToastMessage
 import com.plcoding.cardiganapp.core.presentation.toast.ToastType
 import com.plcoding.cardiganapp.core.presentation.util.UiText
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,9 +48,12 @@ class SaveExportActivity : ComponentActivity() {
         createDocument.launch(file.name)
     }
 
-    private fun save(target: Uri) {
+    private fun save(
+        target: Uri,
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    ) {
         lifecycleScope.launch {
-            val saved = withContext(Dispatchers.IO) { copy(exportedFile(this@SaveExportActivity, fileName), target) }
+            val saved = withContext(ioDispatcher) { copy(exportedFile(this@SaveExportActivity, fileName), target) }
             showResult(saved)
             finish()
         }
@@ -61,9 +65,9 @@ class SaveExportActivity : ComponentActivity() {
     ): Boolean =
         try {
             source != null && writeTo(source, target)
-        } catch (e: IOException) {
+        } catch (ignored: IOException) {
             false
-        } catch (e: SecurityException) {
+        } catch (ignored: SecurityException) {
             false
         }
 

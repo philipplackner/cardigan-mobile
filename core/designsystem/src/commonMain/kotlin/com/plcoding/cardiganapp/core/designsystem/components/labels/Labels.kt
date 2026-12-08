@@ -257,7 +257,7 @@ private fun LabelDotsGrid() {
                 .padding(AppTheme.space.s24),
         verticalArrangement = Arrangement.spacedBy(AppTheme.space.s12),
     ) {
-        LabelColor.entries.chunked(10).forEach { row ->
+        LabelColor.entries.chunked(size = 10).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.space.s12)) {
                 row.forEach { LabelDot(color = it) }
             }

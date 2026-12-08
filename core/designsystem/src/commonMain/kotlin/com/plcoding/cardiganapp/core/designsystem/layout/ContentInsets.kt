@@ -1,4 +1,4 @@
-package com.plcoding.cardiganapp.feature.boards.presentation.components
+package com.plcoding.cardiganapp.core.designsystem.layout
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +24,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 
 /** Side and bottom safe-drawing insets that nothing above this point has consumed yet. */
 @Composable
-internal fun contentInsets(): PaddingValues =
+fun contentInsets(): PaddingValues =
     WindowInsets.safeDrawing
         .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
         .exclude(LocalConsumedInsets.current)
@@ -34,7 +34,7 @@ private val LocalConsumedInsets = compositionLocalOf { WindowInsets(0, 0, 0, 0) 
 
 /** Makes the insets consumed above this point visible to [contentInsets] below it. */
 @Composable
-internal fun ProvideConsumedInsets(content: @Composable () -> Unit) {
+fun ProvideConsumedInsets(content: @Composable () -> Unit) {
     var consumed by remember { mutableStateOf(WindowInsets(0, 0, 0, 0)) }
     Box(modifier = Modifier.fillMaxSize().onConsumedWindowInsetsChanged { consumed = it }) {
         CompositionLocalProvider(LocalConsumedInsets provides consumed, content = content)
@@ -42,7 +42,7 @@ internal fun ProvideConsumedInsets(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal operator fun PaddingValues.plus(other: PaddingValues): PaddingValues {
+operator fun PaddingValues.plus(other: PaddingValues): PaddingValues {
     val direction = LocalLayoutDirection.current
     return PaddingValues(
         start = calculateStartPadding(direction) + other.calculateStartPadding(direction),

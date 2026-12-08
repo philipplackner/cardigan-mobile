@@ -48,9 +48,9 @@ class ResultTest {
     @Test
     fun `chained calls run in order on the mapped value and only one branch fires`() {
         val calls = mutableListOf<String>()
+        val start: Result<Int, TestError> = Result.Success(2)
 
-        Result
-            .Success(2)
+        start
             .map { it * 10 }
             .onSuccess { calls += "success:$it" }
             .onFailure { calls += "failure:$it" }

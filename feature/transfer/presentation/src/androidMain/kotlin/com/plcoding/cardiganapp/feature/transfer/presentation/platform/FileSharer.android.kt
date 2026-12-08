@@ -11,6 +11,7 @@ import cardiganapp.feature.transfer.presentation.generated.resources.Res
 import cardiganapp.feature.transfer.presentation.generated.resources.export_save_to_device
 import com.plcoding.cardiganapp.feature.transfer.domain.ExportFileName
 import com.plcoding.cardiganapp.feature.transfer.domain.ExportedFile
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
@@ -26,11 +27,12 @@ private const val FILE_PROVIDER_SUFFIX = ".fileprovider"
 
 private class AndroidFileSharer(
     private val context: Context,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : FileSharer {
     override suspend fun share(file: ExportedFile) {
         val name = ExportFileName.sanitize(file.fileName) ?: ExportFileName.LAST_RESORT
         val target =
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 val dir = exportsDir(context)
                 dir.deleteRecursively()
                 dir.mkdirs()

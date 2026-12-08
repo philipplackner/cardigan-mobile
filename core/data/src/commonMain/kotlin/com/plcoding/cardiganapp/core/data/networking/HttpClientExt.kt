@@ -14,6 +14,8 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 import io.ktor.serialization.ContentConvertException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
@@ -88,66 +90,33 @@ expect suspend fun <T> platformSafeCall(
  * that aren't problem details (e.g. from a proxy) are handled the same way.
  */
 suspend inline fun <reified T> responseToResult(response: HttpResponse): Result<T, DataError.Network> =
-    when (response.status.value) {
-        in 200..299 -> {
-            if (typeOf<T>() == typeOf<Unit>()) {
-                Result.Success(Unit as T)
-            } else {
-                Result.Success(response.body<T>())
-            }
+    if (response.status.isSuccess()) {
+        if (typeOf<T>() == typeOf<Unit>()) {
+            Result.Success(Unit as T)
+        } else {
+            Result.Success(response.body<T>())
         }
+    } else {
+        Result.Error(response.status.toNetworkError())
+    }
 
-        400 -> {
-            Result.Error(DataError.Network.BAD_REQUEST)
-        }
+private val SERVER_ERROR_STATUSES = 500..599
 
-        401 -> {
-            Result.Error(DataError.Network.UNAUTHORIZED)
-        }
-
-        403 -> {
-            Result.Error(DataError.Network.FORBIDDEN)
-        }
-
-        404 -> {
-            Result.Error(DataError.Network.NOT_FOUND)
-        }
-
-        408 -> {
-            Result.Error(DataError.Network.REQUEST_TIMEOUT)
-        }
-
-        409 -> {
-            Result.Error(DataError.Network.CONFLICT)
-        }
-
-        413 -> {
-            Result.Error(DataError.Network.PAYLOAD_TOO_LARGE)
-        }
-
-        415 -> {
-            Result.Error(DataError.Network.UNSUPPORTED_MEDIA_TYPE)
-        }
-
-        422 -> {
-            Result.Error(DataError.Network.UNPROCESSABLE_ENTITY)
-        }
-
-        429 -> {
-            Result.Error(DataError.Network.TOO_MANY_REQUESTS)
-        }
-
-        503 -> {
-            Result.Error(DataError.Network.SERVICE_UNAVAILABLE)
-        }
-
-        in 500..599 -> {
-            Result.Error(DataError.Network.SERVER_ERROR)
-        }
-
-        else -> {
-            Result.Error(DataError.Network.UNKNOWN)
-        }
+@PublishedApi
+internal fun HttpStatusCode.toNetworkError(): DataError.Network =
+    when (this) {
+        HttpStatusCode.BadRequest -> DataError.Network.BAD_REQUEST
+        HttpStatusCode.Unauthorized -> DataError.Network.UNAUTHORIZED
+        HttpStatusCode.Forbidden -> DataError.Network.FORBIDDEN
+        HttpStatusCode.NotFound -> DataError.Network.NOT_FOUND
+        HttpStatusCode.RequestTimeout -> DataError.Network.REQUEST_TIMEOUT
+        HttpStatusCode.Conflict -> DataError.Network.CONFLICT
+        HttpStatusCode.PayloadTooLarge -> DataError.Network.PAYLOAD_TOO_LARGE
+        HttpStatusCode.UnsupportedMediaType -> DataError.Network.UNSUPPORTED_MEDIA_TYPE
+        HttpStatusCode.UnprocessableEntity -> DataError.Network.UNPROCESSABLE_ENTITY
+        HttpStatusCode.TooManyRequests -> DataError.Network.TOO_MANY_REQUESTS
+        HttpStatusCode.ServiceUnavailable -> DataError.Network.SERVICE_UNAVAILABLE
+        else -> if (value in SERVER_ERROR_STATUSES) DataError.Network.SERVER_ERROR else DataError.Network.UNKNOWN
     }
 
 /**

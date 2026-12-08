@@ -86,10 +86,13 @@ class BoardsGraphTestHost {
                     boardsGraph(
                         navController = controller,
                         accountEmail = { "ada@example.com" },
-                        onOpenBoard = { id, name, key -> opened += Triple(id, name, key) },
-                        onImportClick = {},
-                        onLabelsClick = {},
-                        onLogOutClick = {},
+                        callbacks =
+                            BoardsGraphCallbacks(
+                                onOpenBoard = { id, name, key -> opened += Triple(id, name, key) },
+                                onImportClick = {},
+                                onLabelsClick = {},
+                                onLogOutClick = {},
+                            ),
                     )
                 }
             }

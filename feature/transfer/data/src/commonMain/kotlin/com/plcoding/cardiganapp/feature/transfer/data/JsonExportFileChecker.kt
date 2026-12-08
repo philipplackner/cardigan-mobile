@@ -24,13 +24,16 @@ class JsonExportFileChecker : ExportFileChecker {
     }
 
     private fun decodeUtf8(bytes: ByteArray): String? {
-        val start = if (bytes.size >= 3 && bytes[0] == BOM_0 && bytes[1] == BOM_1 && bytes[2] == BOM_2) 3 else 0
+        val start = if (bytes.startsWith(UTF8_BOM)) UTF8_BOM.size else 0
         return try {
             bytes.decodeToString(start, bytes.size, throwOnInvalidSequence = true)
         } catch (ignored: CharacterCodingException) {
             null
         }
     }
+
+    private fun ByteArray.startsWith(prefix: ByteArray): Boolean =
+        size >= prefix.size && prefix.indices.all { this[it] == prefix[it] }
 
     private fun parseOrNull(text: String): JsonElement? =
         try {
@@ -51,8 +54,6 @@ class JsonExportFileChecker : ExportFileChecker {
         const val FORMAT_VERSION_VALUE = "1"
         const val BOARD = "board"
         const val KEY = "key"
-        const val BOM_0 = 0xEF.toByte()
-        const val BOM_1 = 0xBB.toByte()
-        const val BOM_2 = 0xBF.toByte()
+        val UTF8_BOM = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
     }
 }

@@ -2,6 +2,22 @@ package com.plcoding.cardiganapp.core.domain.text
 
 import com.plcoding.cardiganapp.core.domain.util.Error
 
+private const val LAST_C0_CONTROL = 0x1F
+private const val SUPPLEMENTARY_PLANE_START = 0x10000
+private const val SURROGATE_PAYLOAD_BITS = 10
+
+/** The code point that the surrogate pair [high] and [low] encode. */
+fun codePointOf(
+    high: Char,
+    low: Char,
+): Int =
+    SUPPLEMENTARY_PLANE_START +
+        ((high.code - Char.MIN_HIGH_SURROGATE.code) shl SURROGATE_PAYLOAD_BITS) +
+        (low.code - Char.MIN_LOW_SURROGATE.code)
+
+/** The number of UTF-16 code units [codePoint] takes. */
+fun utf16Length(codePoint: Int): Int = if (codePoint >= SUPPLEMENTARY_PLANE_START) 2 else 1
+
 /** Name field errors from cardigan-shared-specs `text-length`, shared by board, column and label names. */
 sealed interface NameError : Error {
     data object Required : NameError
@@ -67,8 +83,7 @@ inline fun forEachCodePoint(
     while (index < text.length) {
         val high = text[index]
         if (high.isHighSurrogate() && index + 1 < text.length && text[index + 1].isLowSurrogate()) {
-            val low = text[index + 1]
-            action(0x10000 + ((high.code - 0xD800) shl 10) + (low.code - 0xDC00))
+            action(codePointOf(high, text[index + 1]))
             index += 2
         } else {
             action(high.code)
@@ -89,25 +104,15 @@ fun hasInvalidCharacter(
     var index = 0
     while (index < text.length) {
         val char = text[index]
-        when {
-            char.isHighSurrogate() -> {
-                if (index + 1 >= text.length || !text[index + 1].isLowSurrogate()) return true
-                index += 2
-                continue
-            }
-
-            char.isLowSurrogate() -> {
-                return true
-            }
-
-            char.code <= 0x1F && !(multiLine && char.isAllowedMultiLineControl()) -> {
-                return true
-            }
-        }
-        index++
+        val isPair = char.isHighSurrogate() && index + 1 < text.length && text[index + 1].isLowSurrogate()
+        if (!isPair && char.isInvalidOnItsOwn(multiLine)) return true
+        index += if (isPair) 2 else 1
     }
     return false
 }
+
+private fun Char.isInvalidOnItsOwn(multiLine: Boolean): Boolean =
+    isSurrogate() || (code <= LAST_C0_CONTROL && !(multiLine && isAllowedMultiLineControl()))
 
 private fun Char.isAllowedMultiLineControl(): Boolean = this == '\t' || this == '\n' || this == '\r'
 
@@ -141,11 +146,8 @@ fun validateMultiLineText(
     }
 
 // Kotlin's isWhitespace() differs from the Unicode White_Space property that the shared spec names.
-private fun isUnicodeWhiteSpace(char: Char): Boolean =
-    when (char.code) {
-        in 0x0009..0x000D, 0x0020, 0x0085, 0x00A0, 0x1680, in 0x2000..0x200A,
-        0x2028, 0x2029, 0x202F, 0x205F, 0x3000,
-        -> true
+private fun isUnicodeWhiteSpace(char: Char): Boolean = char.code in UNICODE_WHITE_SPACE
 
-        else -> false
-    }
+private val UNICODE_WHITE_SPACE: Set<Int> =
+    (0x0009..0x000D).toSet() + (0x2000..0x200A) +
+        setOf(0x0020, 0x0085, 0x00A0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000)

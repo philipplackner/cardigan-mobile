@@ -22,6 +22,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.reflect.KClass
 
+/** Where the board list leads outside the boards graph. */
+class BoardsGraphCallbacks(
+    val onOpenBoard: (boardId: String, name: String, key: String) -> Unit,
+    val onImportClick: () -> Unit,
+    val onLabelsClick: () -> Unit,
+    val onLogOutClick: () -> Unit,
+)
+
 /**
  * Registers the board list and the New board, Rename board and Delete board dialogs.
  * [accountEmail] is read while the list is shown; null leaves the phone menu's account line out.
@@ -30,28 +38,25 @@ import kotlin.reflect.KClass
 fun NavGraphBuilder.boardsGraph(
     navController: NavController,
     accountEmail: () -> String?,
-    onOpenBoard: (boardId: String, name: String, key: String) -> Unit,
-    onImportClick: () -> Unit,
-    onLabelsClick: () -> Unit,
-    onLogOutClick: () -> Unit,
+    callbacks: BoardsGraphCallbacks,
 ) {
     composable<BoardListRoute> {
         BoardListRoot(
             accountEmail = accountEmail(),
-            onOpenBoard = onOpenBoard,
+            onOpenBoard = callbacks.onOpenBoard,
             onNewBoardClick = navController::navigateToNewBoard,
             onRenameClick = navController::navigateToRenameBoard,
             onDeleteClick = navController::navigateToDeleteBoard,
-            onImportClick = onImportClick,
-            onLabelsClick = onLabelsClick,
-            onLogOutClick = onLogOutClick,
+            onImportClick = callbacks.onImportClick,
+            onLabelsClick = callbacks.onLabelsClick,
+            onLogOutClick = callbacks.onLogOutClick,
         )
     }
     dialog<NewBoardRoute>(dialogProperties = boardDialogDestinationProperties()) {
         BoardDialogDestinationNoDimEffect()
         NewBoardRoot(
             onClose = { navController.popBoardDialog(NewBoardRoute::class) },
-            onCreated = onOpenBoard,
+            onCreated = callbacks.onOpenBoard,
         )
     }
     dialog<RenameBoardRoute>(dialogProperties = boardDialogDestinationProperties()) { entry ->

@@ -82,12 +82,12 @@ import com.plcoding.cardiganapp.core.designsystem.components.overlays.MenuDivide
 import com.plcoding.cardiganapp.core.designsystem.components.overlays.MenuHeader
 import com.plcoding.cardiganapp.core.designsystem.components.overlays.MenuItem
 import com.plcoding.cardiganapp.core.designsystem.icons.CardiganIcons
+import com.plcoding.cardiganapp.core.designsystem.layout.ProvideConsumedInsets
+import com.plcoding.cardiganapp.core.designsystem.layout.contentInsets
+import com.plcoding.cardiganapp.core.designsystem.layout.plus
 import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.designsystem.theme.LocalWindowClass
 import com.plcoding.cardiganapp.core.designsystem.theme.WindowClass
-import com.plcoding.cardiganapp.feature.boards.presentation.components.ProvideConsumedInsets
-import com.plcoding.cardiganapp.feature.boards.presentation.components.contentInsets
-import com.plcoding.cardiganapp.feature.boards.presentation.components.plus
 import com.plcoding.cardiganapp.feature.boards.presentation.util.boardCountText
 import org.jetbrains.compose.resources.stringResource
 
@@ -414,8 +414,8 @@ private fun PhoneSkeletonList() {
                         ),
                 verticalArrangement = Arrangement.spacedBy(AppTheme.space.s6),
             ) {
-                Skeleton(modifier = Modifier.fillMaxWidth(0.6f).height(14.dp))
-                Skeleton(modifier = Modifier.fillMaxWidth(0.4f).height(10.dp))
+                Skeleton(modifier = Modifier.fillMaxWidth(fraction = 0.6f).height(14.dp))
+                Skeleton(modifier = Modifier.fillMaxWidth(fraction = 0.4f).height(10.dp))
             }
         }
     }
@@ -589,7 +589,7 @@ private fun SkeletonTile() {
         verticalArrangement = Arrangement.spacedBy(AppTheme.space.s10),
     ) {
         Skeleton(modifier = Modifier.size(width = 42.dp, height = 18.dp))
-        Skeleton(modifier = Modifier.fillMaxWidth(0.7f).height(16.dp))
+        Skeleton(modifier = Modifier.fillMaxWidth(fraction = 0.7f).height(16.dp))
         Row(
             modifier =
                 Modifier

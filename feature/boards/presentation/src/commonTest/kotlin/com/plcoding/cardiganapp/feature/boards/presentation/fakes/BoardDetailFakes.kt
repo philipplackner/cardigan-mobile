@@ -81,13 +81,23 @@ class FakeBoardDetailRepository(
         moves += columnId to position
         gate()
         scripted<List<Uuid>>()?.let { return it }
-        val column =
-            server.columns.firstOrNull { it.id == columnId } ?: return Result.Error(ColumnWriteError.ColumnNotFound)
+        val column = server.columns.firstOrNull { it.id == columnId }
         val rest = server.columns.filterNot { it.id == columnId }
-        if (position !in 0..rest.size) return Result.Error(ColumnWriteError.Stale)
-        val moved = rest.toMutableList().apply { add(position, column) }
-        server = server.copy(columns = moved)
-        return Result.Success(moved.map { it.id })
+        return when {
+            column == null -> {
+                Result.Error(ColumnWriteError.ColumnNotFound)
+            }
+
+            position !in 0..rest.size -> {
+                Result.Error(ColumnWriteError.Stale)
+            }
+
+            else -> {
+                val moved = rest.toMutableList().apply { add(position, column) }
+                server = server.copy(columns = moved)
+                Result.Success(moved.map { it.id })
+            }
+        }
     }
 
     override suspend fun deleteColumn(

@@ -11,6 +11,7 @@ import com.plcoding.cardiganapp.core.domain.util.EmptyResult
 import com.plcoding.cardiganapp.core.domain.util.Result
 import com.plcoding.cardiganapp.core.presentation.toast.ToastController
 import com.plcoding.cardiganapp.core.presentation.toast.ToastMessage
+import com.plcoding.cardiganapp.feature.boards.data.detail.NotConnectedBoardDetailRepository
 import com.plcoding.cardiganapp.feature.boards.domain.BoardSaveError
 import com.plcoding.cardiganapp.feature.boards.domain.BoardSummary
 import com.plcoding.cardiganapp.feature.boards.domain.RemoteBoardDataSource
@@ -18,7 +19,6 @@ import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardDetailReposito
 import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardLoadError
 import com.plcoding.cardiganapp.feature.boards.domain.detail.CardCreateError
 import com.plcoding.cardiganapp.feature.boards.domain.detail.CardCreateRepository
-import com.plcoding.cardiganapp.feature.boards.domain.detail.ColumnWriteError
 import com.plcoding.cardiganapp.feature.transfer.domain.BoardTransferRepository
 import com.plcoding.cardiganapp.feature.transfer.domain.CheckedFile
 import com.plcoding.cardiganapp.feature.transfer.domain.ExportError
@@ -123,33 +123,11 @@ class RecordingToastController : ToastController {
 }
 
 /** Board content for any board ID, with one empty column. Writes are not needed by the app tests. */
-class FakeBoardDetailRepository : BoardDetailRepository {
+class FakeBoardDetailRepository : BoardDetailRepository by NotConnectedBoardDetailRepository() {
     override suspend fun loadBoard(boardId: Uuid): Result<BoardContent, BoardLoadError> =
         Result.Success(
             BoardContent(Board(boardId, "Cardigan v1", "CRD"), listOf(Column(Uuid.random(), "To do", emptyList()))),
         )
-
-    override suspend fun addColumn(
-        boardId: Uuid,
-        name: String,
-    ): Result<Column, ColumnWriteError> = Result.Error(ColumnWriteError.Failed)
-
-    override suspend fun renameColumn(
-        boardId: Uuid,
-        columnId: Uuid,
-        name: String,
-    ): Result<Column, ColumnWriteError> = Result.Error(ColumnWriteError.Failed)
-
-    override suspend fun moveColumn(
-        boardId: Uuid,
-        columnId: Uuid,
-        position: Int,
-    ): Result<List<Uuid>, ColumnWriteError> = Result.Error(ColumnWriteError.Failed)
-
-    override suspend fun deleteColumn(
-        boardId: Uuid,
-        columnId: Uuid,
-    ): EmptyResult<ColumnWriteError> = Result.Error(ColumnWriteError.Failed)
 }
 
 class FakeCardCreateRepository : CardCreateRepository {

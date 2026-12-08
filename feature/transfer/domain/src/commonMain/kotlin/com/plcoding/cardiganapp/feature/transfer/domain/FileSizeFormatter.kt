@@ -18,6 +18,7 @@ data class FileSize(
 object FileSizeFormatter {
     private const val KIB = 1024L
     private const val MIB = KIB * KIB
+    private const val TENTHS_PER_UNIT = 10L
 
     fun format(bytes: Long): FileSize {
         val size = bytes.coerceAtLeast(0L)
@@ -25,9 +26,9 @@ object FileSizeFormatter {
         val kb = rounded(size / KIB, size % KIB, KIB, roundUp)
         if (kb < KIB) return FileSize(kb.toString(), FileSizeUnit.KB)
         // Tenths of a MiB aren't whole bytes, so split off whole MiB first to stay exact without overflow.
-        val restTimesTen = (size % MIB) * 10
-        val tenths = rounded((size / MIB) * 10 + restTimesTen / MIB, restTimesTen % MIB, MIB, roundUp)
-        return FileSize("${tenths / 10}.${tenths % 10}", FileSizeUnit.MB)
+        val restTimesTen = (size % MIB) * TENTHS_PER_UNIT
+        val tenths = rounded((size / MIB) * TENTHS_PER_UNIT + restTimesTen / MIB, restTimesTen % MIB, MIB, roundUp)
+        return FileSize("${tenths / TENTHS_PER_UNIT}.${tenths % TENTHS_PER_UNIT}", FileSizeUnit.MB)
     }
 
     private fun rounded(

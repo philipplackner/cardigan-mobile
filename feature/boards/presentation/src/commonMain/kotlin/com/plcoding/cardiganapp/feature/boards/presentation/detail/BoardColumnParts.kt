@@ -489,8 +489,8 @@ internal fun SkeletonStrip(phone: Boolean) {
                         verticalArrangement = Arrangement.spacedBy(AppTheme.space.s7),
                     ) {
                         Skeleton(modifier = Modifier.width(48.dp).height(9.dp))
-                        Skeleton(modifier = Modifier.fillMaxWidth(0.9f).height(12.dp))
-                        Skeleton(modifier = Modifier.fillMaxWidth(0.6f).height(12.dp))
+                        Skeleton(modifier = Modifier.fillMaxWidth(fraction = 0.9f).height(12.dp))
+                        Skeleton(modifier = Modifier.fillMaxWidth(fraction = 0.6f).height(12.dp))
                     }
                 }
             }

@@ -56,7 +56,8 @@ class BoardsGraphBackUiTest {
     @Test
     fun backWhileSavingKeepsTheDialog() =
         runComposeUiTest {
-            host.repository.gate = CompletableDeferred()
+            val gate = CompletableDeferred<Unit>()
+            host.repository.gate = gate
             host.show(this, startAtList = false)
             runOnIdle {
                 host.navController.navigateToRenameBoard(
@@ -73,8 +74,7 @@ class BoardsGraphBackUiTest {
             waitForIdle()
             onNodeWithText(title).assertExists()
 
-            host.repository.gate!!
-                .complete(Unit)
+            gate.complete(Unit)
             waitUntil { host.renamed.isNotEmpty() }
             assertThat(host.renamed).containsExactly("Path tracer")
         }

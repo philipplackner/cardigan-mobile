@@ -1,6 +1,8 @@
 package com.plcoding.cardiganapp.core.domain.label
 
 import com.plcoding.cardiganapp.core.domain.text.caseFold
+import com.plcoding.cardiganapp.core.domain.text.codePointOf
+import com.plcoding.cardiganapp.core.domain.text.utf16Length
 import com.plcoding.cardiganapp.core.domain.util.DataError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import kotlin.uuid.Uuid
@@ -60,8 +62,8 @@ private fun compareByCodePoints(
         val ca = codePointAt(a, i)
         val cb = codePointAt(b, j)
         if (ca != cb) return ca.compareTo(cb)
-        i += if (ca > 0xFFFF) 2 else 1
-        j += if (cb > 0xFFFF) 2 else 1
+        i += utf16Length(ca)
+        j += utf16Length(cb)
     }
     return (a.length - i).compareTo(b.length - j)
 }
@@ -73,7 +75,7 @@ private fun codePointAt(
     val high = text[index]
     if (high.isHighSurrogate() && index + 1 < text.length) {
         val low = text[index + 1]
-        if (low.isLowSurrogate()) return 0x10000 + ((high.code - 0xD800) shl 10) + (low.code - 0xDC00)
+        if (low.isLowSurrogate()) return codePointOf(high, low)
     }
     return high.code
 }

@@ -58,6 +58,9 @@ import com.plcoding.cardiganapp.core.designsystem.components.labels.LabelRow
 import com.plcoding.cardiganapp.core.designsystem.components.navigation.PageHeader
 import com.plcoding.cardiganapp.core.designsystem.components.navigation.TitleAppBar
 import com.plcoding.cardiganapp.core.designsystem.icons.CardiganIcons
+import com.plcoding.cardiganapp.core.designsystem.layout.ProvideConsumedInsets
+import com.plcoding.cardiganapp.core.designsystem.layout.contentInsets
+import com.plcoding.cardiganapp.core.designsystem.layout.plus
 import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.designsystem.theme.WindowClass
 import org.jetbrains.compose.resources.pluralStringResource

@@ -61,7 +61,7 @@ class LongComment(
         private val source: String,
     ) {
         private val blocks = mutableListOf<CommentBlock>()
-        private var lineRun = mutableListOf<PsiComment>()
+        private val lineRun = mutableListOf<PsiComment>()
         private var lastLine = -1
 
         fun add(comment: PsiComment) {
@@ -93,7 +93,7 @@ class LongComment(
 
         private fun closeRun() {
             if (lineRun.isNotEmpty()) blocks += CommentBlock(lineRun.first(), lineRun.flatMap { it.textLines() })
-            lineRun = mutableListOf()
+            lineRun.clear()
         }
     }
 

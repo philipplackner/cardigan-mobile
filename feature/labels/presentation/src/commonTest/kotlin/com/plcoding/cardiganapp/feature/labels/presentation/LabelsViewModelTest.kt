@@ -390,7 +390,7 @@ class LabelsViewModelTest {
             }
         }
 
-    private suspend fun TestScope.assertSubmitRejects(
+    private fun TestScope.assertSubmitRejects(
         input: String,
         expected: String,
     ) {
@@ -527,7 +527,7 @@ class LabelsViewModelTest {
             assertThat(repository.updateCalls).isEmpty()
         }
 
-    private suspend fun TestScope.assertServerFieldError(
+    private fun TestScope.assertServerFieldError(
         error: LabelNameFieldError,
         expected: String,
         update: Boolean,
@@ -643,7 +643,7 @@ class LabelsViewModelTest {
             assertServerClashReloads(update = true, reloadSucceeds = false)
         }
 
-    private suspend fun TestScope.assertLostCreateWaits(
+    private fun TestScope.assertLostCreateWaits(
         createError: DataError.Network,
         reloadSucceeds: Boolean,
     ) {

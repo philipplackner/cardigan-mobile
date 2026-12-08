@@ -13,6 +13,8 @@ import com.plcoding.cardiganapp.core.presentation.toast.ToastController
 import com.plcoding.cardiganapp.feature.auth.presentation.navigation.authGraph
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardListReloader
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardListRoute
+import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardViewCallbacks
+import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardsGraphCallbacks
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.boardViewDestination
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.boardsGraph
 import com.plcoding.cardiganapp.feature.boards.presentation.util.boardsReloadFailedToast
@@ -61,22 +63,28 @@ fun AppNavHost(
         boardsGraph(
             navController = navController,
             accountEmail = { currentEmail },
-            onOpenBoard = onOpenBoard,
-            onImportClick = navController::navigateToImport,
-            onLabelsClick = onLabelsClick,
-            onLogOutClick = onLogOut,
+            callbacks =
+                BoardsGraphCallbacks(
+                    onOpenBoard = onOpenBoard,
+                    onImportClick = navController::navigateToImport,
+                    onLabelsClick = onLabelsClick,
+                    onLogOutClick = onLogOut,
+                ),
         )
         boardViewDestination(
             navController = navController,
-            onBack = { navController.popBackStack() },
-            // TODO(card-detail): open the card once mob-card-detail-ui lands.
-            onCardClick = { _, _ -> },
-            onExportClick = navController::navigateToExport,
-            onBoardMissing = {
-                reloadBoards()
-                navController.popBackStack(BoardListRoute, inclusive = false)
-            },
-            onBoardDeleted = { navController.popBackStack(BoardListRoute, inclusive = false) },
+            callbacks =
+                BoardViewCallbacks(
+                    onBack = { navController.popBackStack() },
+                    // TODO(card-detail): open the card once mob-card-detail-ui lands.
+                    onCardClick = { _, _ -> },
+                    onExportClick = navController::navigateToExport,
+                    onBoardMissing = {
+                        reloadBoards()
+                        navController.popBackStack(BoardListRoute, inclusive = false)
+                    },
+                    onBoardDeleted = { navController.popBackStack(BoardListRoute, inclusive = false) },
+                ),
         )
         labelsDestination(onBack = { navController.popBackStack() })
         transferGraph(

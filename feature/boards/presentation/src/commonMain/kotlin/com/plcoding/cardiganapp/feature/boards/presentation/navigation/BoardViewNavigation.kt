@@ -22,17 +22,24 @@ data class BoardRoute(
 )
 
 /**
+ * Where the board view leads. [onBoardMissing] runs after the "This board no longer exists." toast,
+ * [onBoardDeleted] after a delete from the board menu.
+ */
+class BoardViewCallbacks(
+    val onBack: () -> Unit,
+    val onCardClick: (boardId: String, cardId: String) -> Unit,
+    val onExportClick: (boardId: String, boardName: String) -> Unit,
+    val onBoardMissing: (boardId: String) -> Unit,
+    val onBoardDeleted: (boardId: String) -> Unit,
+)
+
+/**
  * Registers the board view. Rename board and Delete board open the board list's dialogs through
- * [navController]; their results come back to this entry. [onBoardMissing] runs after the
- * "This board no longer exists." toast, [onBoardDeleted] after a delete from the board menu.
+ * [navController]; their results come back to this entry.
  */
 fun NavGraphBuilder.boardViewDestination(
     navController: NavController,
-    onBack: () -> Unit,
-    onCardClick: (boardId: String, cardId: String) -> Unit,
-    onExportClick: (boardId: String, boardName: String) -> Unit,
-    onBoardMissing: (boardId: String) -> Unit,
-    onBoardDeleted: (boardId: String) -> Unit,
+    callbacks: BoardViewCallbacks,
 ) {
     composable<BoardRoute> { entry ->
         val viewModel = koinViewModel<BoardViewModel>()
@@ -44,13 +51,13 @@ fun NavGraphBuilder.boardViewDestination(
         )
         BoardRoot(
             viewModel = viewModel,
-            onBack = onBack,
-            onCardClick = { cardId -> onCardClick(boardId, cardId) },
-            onExportClick = onExportClick,
+            onBack = callbacks.onBack,
+            onCardClick = { cardId -> callbacks.onCardClick(boardId, cardId) },
+            onExportClick = callbacks.onExportClick,
             onRenameBoardClick = navController::navigateToRenameBoard,
             onDeleteBoardClick = navController::navigateToDeleteBoard,
-            onBoardMissing = { onBoardMissing(boardId) },
-            onBoardDeleted = { onBoardDeleted(boardId) },
+            onBoardMissing = { callbacks.onBoardMissing(boardId) },
+            onBoardDeleted = { callbacks.onBoardDeleted(boardId) },
         )
     }
 }

@@ -90,9 +90,6 @@ class BoardRootUiTest {
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("To do")).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun ComposeUiTest.awaitText(text: String) =
-        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
-
     private fun ComposeUiTest.awaitGone(text: String) =
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty() }
 

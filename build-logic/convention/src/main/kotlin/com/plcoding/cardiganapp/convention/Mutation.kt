@@ -83,7 +83,7 @@ private fun Project.parseThreads(): Int {
 private fun Project.parseMinScore(): Double? {
     val raw = providers.gradleProperty("mutation.minScore").orNull ?: return null
     val value = raw.trim().toDoubleOrNull()
-    if (value == null || value.isNaN() || value < 0.0 || value > 100.0) {
+    if (!value.isPercent()) {
         throw GradleException("mutation.minScore must be a number from 0 to 100, got '$raw'.")
     }
     return value

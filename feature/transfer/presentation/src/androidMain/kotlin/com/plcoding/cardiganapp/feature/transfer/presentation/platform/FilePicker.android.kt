@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,7 +37,7 @@ actual fun rememberFilePicker(
                 currentOnCancelled()
             } else {
                 scope.launch {
-                    val file = withContext(Dispatchers.IO) { readPickedFile(resolver, uri) }
+                    val file = readPickedFileInBackground(resolver, uri)
                     currentOnPicked(file)
                 }
             }
@@ -48,6 +49,12 @@ actual fun rememberFilePicker(
     }
 }
 
+private suspend fun readPickedFileInBackground(
+    resolver: ContentResolver,
+    uri: Uri,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+): PickedFile = withContext(ioDispatcher) { readPickedFile(resolver, uri) }
+
 private fun readPickedFile(
     resolver: ContentResolver,
     uri: Uri,
@@ -57,9 +64,9 @@ private fun readPickedFile(
     return try {
         resolver.openInputStream(uri)?.use { readCapped(it, name, info.size) }
             ?: unreadable(name)
-    } catch (e: IOException) {
+    } catch (ignored: IOException) {
         unreadable(name)
-    } catch (e: SecurityException) {
+    } catch (ignored: SecurityException) {
         unreadable(name)
     }
 }
