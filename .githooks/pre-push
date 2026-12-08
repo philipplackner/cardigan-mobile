@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs the PRISM push gate for pushes made outside the agent.
+# The agent's own pushes are already gated by PRISM's Claude Code hook (CLAUDECODE=1).
+[ "${CLAUDECODE:-}" = "1" ] && exit 0
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+zero=0000000000000000000000000000000000000000
+status=0
+# `./prism run push` only checks HEAD, so each pushed ref goes to PRISM's push verifier directly.
+while read -r local_ref local_sha _remote_ref _remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue
+    sh .prism/verify/push-verify.sh "$local_ref" || status=1
+done
+exit "$status"

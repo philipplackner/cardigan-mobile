@@ -7,18 +7,38 @@ modules:                       # only the modules a change touches are checked
   ignore: [build-logic, feature/auth/data, feature/auth/domain, feature/auth/presentation, feature/boards/data, feature/boards/domain, feature/boards/presentation, feature/cards/data, feature/cards/domain, feature/cards/presentation, feature/labels/data, feature/labels/domain, feature/labels/presentation, feature/transfer/data, feature/transfer/domain, feature/transfer/presentation]
   dependents: '"$PRISM_PY" .prism/recipes/gradle-deps.py dependents --root . {modules}'   # also checks what depends on a change
 
-# No steps yet: every gate is in place, and passes at once. Add a step under a
-# gate, then run ./prism doctor. For example:
-#
-# gates:
-#   turn:                      # before the agent hands its turn back
-#     - name: lint
-#       run: ./gradlew lint    # any command; when it fails, the turn is blocked
-#       files: "**/*.kt"       # optional: run only when these change
-#   push:                      # before code leaves the machine
-#     - name: tests
-#       run: ./gradlew test
-gates: {}
+# The git hooks in .githooks/ run the commit and push gates for commits and
+# pushes made outside the agent.
+gates:
+  edit:                        # right after the agent edits a file
+    - name: ktlint
+      files: "**/*.{kt,kts}"
+      fix: ./gradlew -q ktlintFile -Pktlint.file={file} -Pktlint.format=true
+      run: ./gradlew -q ktlintFile -Pktlint.file={file}
+
+  turn:                        # before the agent hands its turn back
+    - name: konsist
+      run: ./gradlew konsist
+    - name: detekt
+      run: ./gradlew detekt
+    - name: duplication
+      run: ./gradlew duplicationCheck
+
+  commit:                      # before a commit
+    - name: ktlint
+      run: ./gradlew ktlintCheck --continue
+    - name: android build
+      run: ./gradlew :androidApp:assembleDebug
+    - name: ios link
+      run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
+    - name: unit tests
+      run: ./gradlew testAndroidHostTest :tooling:test
+
+  push:                        # before a push
+    - name: instrumentation tests
+      run: sh scripts/android-device-tests.sh   # starts an emulator when no device is connected
+    - name: diff coverage
+      run: ./gradlew coverageDiff
 
 baseBranch: master             # what turn and push compare against
 
