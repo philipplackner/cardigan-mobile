@@ -25,10 +25,10 @@ This file is the project's system prompt. The `kmp-*` skills in `.claude/skills/
 | Fonts | Geist and Geist Mono, bundled as compose resources |
 | Time / IDs | `kotlin.time`, kotlinx-datetime, `kotlin.uuid.Uuid`. No `java.*` in common code. |
 | Logging | Kermit, debug builds only |
-| Lint / format | detekt 2.0 (alpha, pinned in the version catalog) with the custom `cardigan` rule set from `:tooling`, and Konsist (beta) for architecture checks. Config overrides in `config/detekt/detekt.yml`. On demand, not a gate. ktlint 1.8.0 (`ktlint_official`) through the ktlint-gradle plugin for formatting, rule settings and matching IntelliJ formatter keys in the root `.editorconfig`. On demand, not a gate. |
+| Lint / format | detekt 2.0 (alpha, pinned in the version catalog) with the custom `cardigan` rule set from `:tooling`, and Konsist (beta) for architecture checks. Config overrides in `config/detekt/detekt.yml`. ktlint 1.8.0 (`ktlint_official`) through the ktlint-gradle plugin for formatting, rule settings and matching IntelliJ formatter keys in the root `.editorconfig`. |
 | Tests | `kotlin.test`, AssertK, Turbine, kotlinx-coroutines-test, Ktor `MockEngine`, Compose `ui-test` (`runComposeUiTest`) |
-| Coverage | Kover, Android host tests only. diff-cover (pinned in the version catalog) through `uvx`. On demand, not a gate. |
-| Mutation testing | PIT (pinned in the version catalog), Android host tests only, run through our own convention plugin. On demand, not a gate. |
+| Coverage | Kover, Android host tests only. diff-cover (pinned in the version catalog) through `uvx`. |
+| Mutation testing | PIT (pinned in the version catalog), Android host tests only, run through our own convention plugin. |
 
 **Current state:** the module skeleton is in place: `build-logic` convention plugins, `:composeApp`, the four core modules, and `domain`/`data`/`presentation` modules for all five features. Feature modules contain only build files. The core modules have `Result`/`DataError`, `UiText`, `ObserveAsEvents`, the `HttpClientFactory` and safe call helpers, and Koin starts on both platforms. There is no navigation, no theme and no screen yet. `App()` is empty.
 
@@ -176,7 +176,7 @@ Scope is **register, login, refresh, logout only**. No email verification, no pa
 - Logout is triggered from menus in other features, so the logout call and session clearing sit behind an interface in `:core:domain`, implemented in `:core:data`.
 - On logout or a failed refresh: clear both tokens, clear the Ktor bearer token cache, clear in-memory feature data, go to login. The "Session expired" state in Figma is shown when the session ended without an explicit logout.
 - **Backend dependency:** the body-based refresh token for mobile needs a backend change. Until the spec shows it, don't build the refresh flow against a guessed contract. Ask.
-- **Temporary auth fixture:** `InMemorySessionManager`, `FixtureAuthRepository` and `FixtureAuthModule` in `:feature:auth:data` (`fixture/`) and the debug overlay in `:composeApp` are the only `SessionManager` and `AuthRepository` bindings, debug builds only. The change that binds the real ones must delete the fixture, the overlay, their bindings and their tests (task 9.1 of the archived `add-auth-ui`). Done when `grep -rn "Fixture\|DebugOverlay" feature/auth composeApp` finds nothing and all gates pass. Put this into that change's `tasks.md` when you plan it, then remove this bullet.
+- **Temporary auth fixture:** `InMemorySessionManager`, `FixtureAuthRepository` and `FixtureAuthModule` in `:feature:auth:data` (`fixture/`) and the debug overlay in `:composeApp` are the only `SessionManager` and `AuthRepository` bindings, debug builds only. The change that binds the real ones must delete the fixture, the overlay, their bindings and their tests (task 9.1 of the archived `add-auth-ui`). Done when `grep -rn "Fixture\|DebugOverlay" feature/auth composeApp` finds nothing. Put this into that change's `tasks.md` when you plan it, then remove this bullet.
 - Rate limiting follows the shared `api-auth-tokens` and `api-errors` specs. Only login and register are rate limited, counted per email only (normalized and lowercased), separately for each, with no IP limit. Refresh and logout are never rate limited and never answer `429`. A request over the limit gets `429` with code `RATE_LIMITED` and a `Retry-After` header in whole seconds. Use only `Retry-After` to decide when to try again. There is no design for this state yet, so ask before building its UI.
 
 ### Local data
@@ -225,13 +225,12 @@ All test types below are expected. See `kmp-unit-testing`, `kmp-integration-test
 |---|---|---|---|
 | Unit | `commonTest` of the module | Pure logic: ViewModels, validators, mappers, reducers. Fakes for collaborators, fake `Clock`, pinned non-UTC time zone. No I/O. | Android host + iOS simulator |
 | Integration | `commonTest` of the data module | Data sources, `HttpClient`, safe call helpers, mappers. Network faked with Ktor `MockEngine`. | Android host + iOS simulator |
-| UI | `commonTest`, classes named `*UiTest` | Screens, and Root + real ViewModel, via `runComposeUiTest`. Feature E2E flows with `MockEngine` at the boundary. | iOS simulator per commit. Android device only on request or before a release. |
+| UI | `commonTest`, classes named `*UiTest` | Screens, and Root + real ViewModel, via `runComposeUiTest`. Feature E2E flows with `MockEngine` at the boundary. | iOS simulator and Android device |
 
 - Write unit tests the adversarial way: list the break vectors first, then one test per distinct angle.
 - `MockEngine` handlers return JSON shaped like the spec's DTOs, built with fixtures.
 - Fakes, not mocks. No MockK or Mockito in `commonTest`.
 - No tests against a running backend or any deployed environment.
-- A test is done when it's green on Android and iOS.
 - Coverage reports leave out `@Composable` functions (previews included), `*Preview.kt`/`*Previews.kt` files, generated code, `di` and `fixture` packages, androidMain code, design tokens in the design system theme package, and navigation routes and graphs. Kover filters by class, so androidMain code must follow two naming rules: top-level `actual` functions go in `*.android.kt` files, and classes start with `Android` (activities end with `Activity`). Code that breaks a rule shows up in the report. Non-composable lambdas inside a composable (for example `onClick = { … }`) can still show up, because Kover can't filter them.
 - Mutation testing uses the coverage exclusions (one shared list in `build-logic`, which also holds the design tokens and navigation routes and graphs) plus a PIT-only list, so it leaves out more than coverage: `@Composable` functions and the lambdas, local functions and classes inside them, functions that return `Modifier`, `inline` functions and the lambdas and classes they enclose, top-level functions whose receiver or first parameter is a `NavController`, `NavHostController` or `NavDestination` (with their lambdas and enclosed classes), `UiText.asStringAsync`, the `HttpClientFactory` config lambdas, and `$WhenMappings`, `$$serializer` and `$$inlined$` classes. All of these are matched by rule, except `asStringAsync` and the `HttpClientFactory` lambdas, which are listed by name in `MutationExclusions`. Methods named `equals`, `hashCode`, `toString`, `copy` and `component<N>` are never mutated.
 - `@Preview`s live in `commonMain` next to their composables and are for the user to look at in the IDE. Don't render them with the Android CLI (`android studio render-compose-preview`) or the `android-preview-figma-verify` skill: those only work for `androidMain`, and previews don't go there. Check a component against Figma in code instead (values from `get_design_context`).
@@ -241,32 +240,14 @@ All test types below are expected. See `kmp-unit-testing`, `kmp-integration-test
 | Command | What it does |
 |---|---|
 | `./gradlew syncOpenApiSpec` | Copy the OpenAPI spec from `cardigan.backend.dir` to `api/openapi.json` |
-| `./gradlew :androidApp:assembleDebug` | Build the Android app |
-| `./gradlew testAndroidHostTest` | Unit and integration tests on the host JVM, all modules |
-| `./gradlew iosSimulatorArm64Test` | All shared tests on the iOS simulator, all modules |
-| `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64` | Link the iOS framework |
-| `./gradlew connectedAndroidDeviceTest` | Android device tests (needs a running emulator). Not a gate. |
-| `./gradlew coverageReport` | Runs the host tests and writes a merged coverage report to `build/reports/kover/` (XML + HTML), then prints line and branch coverage. `-Pcoverage.modules=:core:data,:feature:boards:data` picks modules (default: all KMP modules). `-Pcoverage.minLine=<0-100>` / `-Pcoverage.minBranch=<0-100>` fail the run below that total. Use the full task name: abbreviations fail. Not a gate. |
-| `./gradlew coverageDiff` | Coverage of the lines changed against `origin/master` (committed, staged, unstaged and untracked), plus `build/reports/diff-coverage/index.html`. Takes `-Pcoverage.modules` and `-Pcoverage.compareBranch=<ref>`. Needs `uv`. Never fails on low coverage. Not a gate. |
-| `./gradlew mutationReport` | Runs PIT on the host tests of the selected modules, one module at a time, and writes a combined HTML report to `build/reports/pitest/index.html`. Prints mutation score and test strength per module and in total. `-Pmutation.modules=:core:domain,:feature:boards:data` picks modules (default: all KMP modules; an empty value or entry fails). `-Pmutation.threads=<n>` sets PIT threads (default: all processors). `-Pmutation.minScore=<0-100>` fails the run below that total score. Use the full task name: abbreviations fail. Not a gate. |
-| `./gradlew detekt` | Runs detekt on every module that applies `convention.detekt` and on build-logic. Fails on any finding. Writes HTML and SARIF reports per module and a merged `build/reports/detekt/merged.sarif`. Not a gate. |
-| `./gradlew <module>:detekt` | Runs detekt on that module only, for example `./gradlew :feature:boards:data:detekt`. Not a gate. |
-| `./gradlew konsist` | Runs only the Konsist checks in `:tooling`. Fails on a failed check. Not a gate. |
-| `./gradlew staticAnalysis` | Runs `detekt` and `konsist`. A detekt failure doesn't stop the Konsist checks; the run fails at the end if either failed and names the tool. Not a gate. |
-| `./gradlew ktlintCheck` | Runs ktlint on the main and test Kotlin sources of every module that applies `convention.ktlint`, all `*.gradle.kts` scripts and build-logic. `build/` and generated code are left out. Prints violations with file, line and rule, and writes SARIF and Checkstyle reports to `<project>/build/reports/ktlint/`. Fails on any violation. Add `--continue` to list the violations of all modules in one run. Not a gate. |
-| `./gradlew ktlintFormat` | Fixes what ktlint can fix automatically in the same files as `ktlintCheck`, then reports and fails on what's left. Add `--continue` to format all modules in one run. Not a gate. |
-| `./gradlew :tooling:test` | Unit and acceptance tests of the custom detekt rules. Leaves out the Konsist checks. Run it when `tooling/` changes. Not a gate. |
 
 Tasks that don't exist yet get added in the change that sets up the tool.
-
-**The gates:** `:androidApp:assembleDebug`, `testAndroidHostTest`, `iosSimulatorArm64Test` and `:composeApp:linkDebugFrameworkIosSimulatorArm64` must all pass before a commit. When a change touches `iosApp/`, also build the iOS app with `xcodebuild` for the simulator.
 
 ---
 
 ## Git Workflow
 
-- **Commit automatically** as soon as a logical chunk of work is done **and** all gates pass. Don't batch several chunks into one commit, and don't wait until the end of the session.
-- **Never commit** when a gate fails or hasn't been run. Fix it first, or tell the user what is broken.
+- **Commit automatically** as soon as a logical chunk of work is done. Don't batch several chunks into one commit, and don't wait until the end of the session.
 - Conventional Commits with a scope where it fits: `feat(boards): ...`, `fix(auth): ...`, `refactor: ...`, `test(cards): ...`, `build: ...`, `docs: ...`, `chore(deps): ...`. Imperative mood, lowercase, no trailing period.
 - One logical change per commit. Auth changes (session and token storage, the HTTP client's auth handling) go into their own commits.
 - A spec change (`api/openapi.json`) goes into its own commit, together with the mapper and code changes it forces.

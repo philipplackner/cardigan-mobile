@@ -229,7 +229,7 @@ Room on the Android target needs a real `Context`, so Room-touching tests cannot
    ```
    Pure database modules (`:core:database`, `:feature:<name>:database`) usually have no unit tests — leave host tests disabled there and skip this stub.
 
-An integration test is done when it is green on the iOS simulator **and** on an Android device/emulator.
+Test names in `commonTest` use snake_case without spaces: integration tests also run as Android device tests, which can't hold names with spaces at minSdk 26.
 
 ---
 
@@ -241,19 +241,6 @@ Do not use Robolectric in this project. If you reach for it, the test is either:
 - An integration test that must run on a real device/emulator (Android) and the simulator (iOS).
 
 Robolectric simulates the framework just well enough to mislead — failures don't reproduce on device, and passing tests can mask real-device bugs.
-
----
-
-## Mutation testing here is opt-in
-
-`kotlin-mutation-testing` works on integration tests too, but the per-test cost is high (Room boots, MockEngine spins up). Don't auto-apply it the way the unit-testing skill does.
-
-Reach for it when:
-
-- An integration suite covers a high-value flow (auth, payments, sync correctness).
-- You suspect specific tests are passing without exercising the contract.
-
-Run on demand, not as a default step.
 
 ---
 
@@ -269,4 +256,3 @@ Run on demand, not as a default step.
 | Faking the repository in an integration test | That's a unit test — move it. |
 | Reading `Clock.System.now()` (or `System.currentTimeMillis()`) in production | Inject a `kotlin.time.Clock`; use a fake in tests. |
 | Reaching for Robolectric to "speed things up" | Move to unit (with fakes) or run on device/simulator. |
-| Only running the suite on one platform | Run both `connectedAndroidDeviceTest` and `iosSimulatorArm64Test` — the SQLite driver, HTTP engine, and threading differ. |

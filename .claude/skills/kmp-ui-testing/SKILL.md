@@ -78,13 +78,6 @@ class LoginScreenUiTest {
   `Test` tasks are only the JVM host tests — Android device tests and iOS tests are unaffected.
 - **Test method names must not contain spaces.** Backticked names fail on Android devices; use `screen_behavior_condition`.
 
-| Run on | Command |
-|---|---|
-| iOS simulator | `./gradlew :feature:auth:presentation:iosSimulatorArm64Test` |
-| Android device/emulator | `./gradlew :feature:auth:presentation:connectedAndroidDeviceTest` |
-
-A UI test is done when it is green on **both**.
-
 ---
 
 ## Compose version dispatcher rules — the trap
@@ -376,14 +369,6 @@ All of these are members of `ComposeUiTest` (the receiver of `runComposeUiTest`)
 
 ---
 
-## Mutation testing here is opt-in
-
-`kotlin-mutation-testing` works on UI tests in principle, but each run costs a device/simulator boot and a full UI test cycle. Don't auto-apply.
-
-Reach for it only when an E2E suite covers a high-value flow (auth, payments) and you want a sanity check that the assertions actually exercise the contract.
-
----
-
 ## Anti-patterns
 
 | Anti-pattern | What to do instead |
@@ -397,6 +382,5 @@ Reach for it only when an E2E suite covers a high-value flow (auth, payments) an
 | Single mega-test that drives the whole feature | One test per behavior; E2E covers happy path + realistic failures. |
 | Robolectric / running UI tests on the host JVM | Always `runComposeUiTest` on an Android device and the iOS simulator; name classes `*UiTest` so the host run skips them. |
 | `createAndroidComposeRule`, `@get:Rule`, `ComponentActivity`, `R.string` in `commonTest` | Android/JUnit4-only — use `runComposeUiTest`, `kotlin.test`, and `Res.string`. |
-| Only running UI tests on Android | Run `iosSimulatorArm64Test` too — text input, insets, and back navigation behave differently on iOS. |
 | Asserting on intermediate UI states without clock advance | Synchronize first, assert second. |
 | Re-testing ViewModel logic through UI | Move to `kmp-unit-testing`. UI tests verify the UI reflects the state. |

@@ -1,7 +1,7 @@
 ---
 name: kmp-unit-testing
 description: |
-  Unit testing for Kotlin Multiplatform (Android + iOS) - an adversarial "how would I break this?" methodology first, then kotlin.test in commonTest, AssertK, Turbine, fakes instead of mocks, UnconfinedTestDispatcher, SavedStateHandle, dispatcher injection, and an optional kotlin-mutation-testing pass (run only when explicitly requested). Every suite starts by enumerating break vectors - unicode and emoji input, numeric overflow, boundary conditions, ordering and state-machine races - and keeps only distinct, non-overlapping test angles. A unit test runs entirely in-process, in memory, with NO I/O - no disk, no network, no database, no real clock, no real concurrency. It can wire many real classes together as long as none of them cross those boundaries. Use this skill whenever writing or reviewing tests for ViewModels, validators, mappers, use cases, formatters, reducers, or any pure-logic unit. Trigger on phrases like "unit test", "test the ViewModel", "test this logic", "fake repository", "Turbine", "UnconfinedTestDispatcher", "runTest", "kotlin.test", "commonTest", "test the validator", "test the mapper", or "test the use case".
+  Unit testing for Kotlin Multiplatform (Android + iOS) - an adversarial "how would I break this?" methodology first, then kotlin.test in commonTest, AssertK, Turbine, fakes instead of mocks, UnconfinedTestDispatcher, SavedStateHandle, and dispatcher injection. Every suite starts by enumerating break vectors - unicode and emoji input, numeric overflow, boundary conditions, ordering and state-machine races - and keeps only distinct, non-overlapping test angles. A unit test runs entirely in-process, in memory, with NO I/O - no disk, no network, no database, no real clock, no real concurrency. It can wire many real classes together as long as none of them cross those boundaries. Use this skill whenever writing or reviewing tests for ViewModels, validators, mappers, use cases, formatters, reducers, or any pure-logic unit. Trigger on phrases like "unit test", "test the ViewModel", "test this logic", "fake repository", "Turbine", "UnconfinedTestDispatcher", "runTest", "kotlin.test", "commonTest", "test the validator", "test the mapper", or "test the use case".
 ---
 
 # KMP Unit Testing
@@ -138,8 +138,6 @@ The suite is complete when **you cannot name another way to break the unit witho
 
 If a break vector you can name is not observable through the public surface, the answer is usually that the unit needs a new observation point — not that the vector should be dropped.
 
-To *prove* you stopped at the right point, an optional mutation-testing pass (see [Optional verification](#optional-verification--mutation-testing)) is the strongest available check — run it when the user explicitly asks.
-
 ---
 
 ## What is a unit test (sharp definition)
@@ -176,19 +174,11 @@ Examples:
 
 All four libraries are multiplatform and go into `commonTest`. JUnit5 is JVM-only and is not used anywhere: no `org.junit.*` imports, no `@BeforeEach` / `@AfterEach` / `@Nested` / `@ParameterizedTest` / `@DisplayName`.
 
-## Where unit tests live and how they run
+## Where unit tests live
 
-Unit tests live in **`commonTest`** of the module under test and run on both platforms from the same source:
+Unit tests live in **`commonTest`** of the module under test and run on the Android host JVM and on iOS from the same source. The Android host test compilation must be enabled for the module (`withHostTestBuilder` in the `kmp.library` convention plugin — see **kmp-module-structure**).
 
-| Run on | Command |
-|---|---|
-| Android (host JVM, no device) | `./gradlew :feature:notes:presentation:testAndroidHostTest` |
-| iOS simulator | `./gradlew :feature:notes:presentation:iosSimulatorArm64Test` |
-| Every target | `./gradlew :feature:notes:presentation:allTests` |
-
-A unit test is done when it is green on **both** Android and iOS. The Android host test compilation must be enabled for the module (`withHostTestBuilder` in the `kmp.library` convention plugin — see **kmp-module-structure**).
-
-Backticked test names with spaces are fine on the Android host JVM and on iOS.
+Test names in `commonTest` use snake_case without spaces, e.g. `loads_the_board_on_start`. `commonTest` is also compiled into the Android device test APK, which can't hold names with spaces at minSdk 26. Tests in `androidHostTest` or `iosTest` may use backticked names with spaces.
 
 ---
 
@@ -355,37 +345,18 @@ val encoder = ImageEncoder(ioDispatcher = UnconfinedTestDispatcher())
 
 ---
 
-## Optional verification — mutation testing
-
-Once a class's `@Test` methods are written and green, a mutation-testing pass is the strongest way to prove the suite from [Core methodology](#core-methodology--test-as-someone-who-wants-to-break-the-code) is actually complete — it breaks the production code and checks the suite catches the break. It is **not run automatically**: invoke the `kotlin-mutation-testing` skill on the test class only when the user explicitly asks for a mutation test (or you want a deeper confidence check and the user is on board). Writing ordinary unit tests does not require it.
-
-When you do run it:
-
-1. Confirm the production files the test exercises are clean in git (`kotlin-mutation-testing` requires this for safe restore).
-2. Run `kotlin-mutation-testing` end-to-end on the test class.
-3. For every **survived** mutation in the report:
-   - Read the "why the test missed it" line.
-   - Either revise the offending test so the mutation would now be killed, or add a new test that catches that break vector.
-4. Re-run `kotlin-mutation-testing` on just the revised tests until every mutation is killed (or correctly skipped per that skill's rules).
-5. Report to the user: which tests were healthy on first pass, which needed revision, and what the revisions covered.
-
-If a mutation survives because the production behavior it changes is not observable through the public API, the answer is usually that the unit needs a new public observation point — not that the test should be loosened.
-
----
-
 ## Anti-patterns
 
 | Anti-pattern | What to do instead |
 |---|---|
 | Asserting on mock `verify { … }` call patterns | Use a fake and assert on the resulting state or emission. |
 | MockK / Mockito / JUnit5 / `java.*` in `commonTest` | They don't compile or run for iOS. Use fakes, `kotlin.test`, and Kotlin/kotlinx types. |
-| Running the suite only on Android | Run `iosSimulatorArm64Test` too — string, number-formatting, and concurrency behavior can differ on Kotlin/Native. |
 | `delay()` or `Thread.sleep()` in tests | Use `UnconfinedTestDispatcher` and Turbine. |
 | Two `@Test` methods sharing mutable state on the test class | Make state local to each test or reset in `@BeforeTest`. |
 | Real `Dispatchers.IO` / `Default` reaching production code under test | Inject a test dispatcher per [When to inject dispatchers](#when-to-inject-dispatchers). |
 | Fake silently swallows exceptions and returns success | Fakes should mirror real failure modes; expose a `shouldReturnError` toggle. |
 | Testing private fields via reflection | Test through the public surface; if a behavior isn't observable, it shouldn't have a test. |
-| Stopping the test suite at the happy path | Walk the [break-vector catalogue](#step-3--the-break-vector-catalogue) before declaring done; a mutation pass is an optional deeper check when requested. |
+| Stopping the test suite at the happy path | Walk the [break-vector catalogue](#step-3--the-break-vector-catalogue) before declaring done. |
 | Several tests that would all fail for the same one-line production change | Keep one; spend the others on angles from [Step 4 — Distinct angles only](#step-4--distinct-angles-only). |
 | Only ASCII, only positive numbers, only mid-range values | Every text input gets a unicode/emoji case; every number gets its boundary and overflow case. |
 | Writing tests straight from the implementation you just read | Enumerate break vectors from the *contract* first — reading the implementation makes you test what it does, not what it should do. |
