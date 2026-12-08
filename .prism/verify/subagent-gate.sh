@@ -7,8 +7,13 @@
 # the MAIN agent's Stop hook caught it — one whole turn later, after nine other
 # subagents had built on top of it.
 #
-# Deliberately NARROWER than stop-gate.sh, and the differences are the point
-# (lib/gate.py `run subagent`):
+# A subagent in a worktree of its own gets the turn gate itself, over that
+# worktree (ADR 0040): nothing else re-checks a tree the main agent's Stop gate
+# never looks at. See "a subagent in its own worktree" below.
+#
+# For a subagent in the shared checkout this gate is deliberately NARROWER
+# than stop-gate.sh, and the differences are the point (lib/gate.py
+# `run subagent`):
 #
 #   * scope is the modules with uncommitted work in the subagent's own tree,
 #     never the whole branch;
@@ -186,6 +191,32 @@ if [ "$root_status" -ne 0 ]; then
 (PRISM_ROOT=[$PRISM_ROOT], event cwd=[$event_cwd]). Its work was NOT checked
 at the subagent boundary. The Stop gate still covers it before the turn ends."
     prism_subagent_report "$message"
+fi
+
+# --- a subagent in its own worktree: the turn gate, over that worktree -----
+# The narrowing below rests on the Stop gate re-checking the same work, and it
+# does not when the subagent worked in another worktree of this repository:
+# the main agent's Stop gate checks the checkout PRISM is installed in. So
+# that worktree gets the turn gate itself (ADR 0040), from stop-gate.sh, with
+# a budget, sign-off and pass cache of its own.
+#
+# The reference is the checkout this script is installed in, never this
+# process's working directory: Claude Code runs the SubagentStop hook INSIDE
+# the subagent's worktree (measured 2026-12-07, harness-capability-matrix.md).
+# The subagent's own event goes through unchanged, so its stop_hook_active
+# gives each new subagent a fresh budget, as a new turn gets one at Stop.
+installed_root=$(git -C "$HOOK_DIR" rev-parse --show-toplevel 2>/dev/null) || installed_root=""
+if [ -n "$installed_root" ] &&
+        [ "$PRISM_ROOT" != "$(prism_native_path "$installed_root")" ]; then
+    worktree_key=$(printf '%s' "$PRISM_ROOT" | prism_sha256)
+    worktree_state="$STATE_DIR/worktree/$worktree_key"
+    find "$STATE_DIR/worktree" -mindepth 1 -maxdepth 1 -type d -mtime +7 \
+        -exec rm -rf {} + 2>/dev/null
+    mkdir -p "$worktree_state"
+    touch "$worktree_state"
+    printf '%s' "$input" | PRISM_ROOT="$PRISM_ROOT" \
+        sh "$HOOK_DIR/stop-gate.sh" --state-dir "$worktree_state"
+    exit $?
 fi
 
 # --- the per-module turn steps, for what this subagent left ---------------

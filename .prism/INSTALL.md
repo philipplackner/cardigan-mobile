@@ -179,7 +179,8 @@ runs here and reports a finding the way its role needs.
 ```
 
 Plus your agent's hook registration, the burn-down workflow for your agent,
-and lines appended to `.gitignore` and `.gitattributes`. In the assisted install, if you choose to add detekt or
+and lines appended to `.gitignore` and
+`.gitattributes`. In the assisted install, if you choose to add detekt or
 Kover, the agent edits your build files and shows you the diff. Nothing else in your build is touched.
 
 ## What blocks on day one (assisted install)

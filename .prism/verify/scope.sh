@@ -12,12 +12,12 @@
 #   * it runs no step. It reads git and .prism/prism.yml (lib/gate.py scope);
 #     the only command it may run is `modules.dependents`.
 #
-# Why it exists: callers outside the gates need the same two lists the gates
-# derive, and the only way to get them was to source lib/affected.sh and call
-# the helpers by hand. That library is POSIX-sh code — `prism_with_dependents $modules`
-# needs the caller to word-split an unquoted expansion, and zsh does not,
-# so every caller outside `sh` had to wrap itself in a heredoc to work at
-# all. Boilerplate in every caller is boilerplate that drifts. status.sh already
+# Why it exists: a person or an agent asking "what will the gates check?"
+# needs the same two lists the gates derive, and the only way to get them was
+# to source lib/affected.sh and call the helpers by hand. That library is
+# POSIX-sh code — `prism_with_dependents $modules` needs the caller to
+# word-split an unquoted expansion, and zsh does not, so every caller outside
+# `sh` had to wrap itself in a heredoc to work at all. status.sh already
 # solved the same problem for coverage by being a script you call with plain
 # arguments; this is that, for scope.
 #

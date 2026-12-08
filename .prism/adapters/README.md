@@ -45,8 +45,3 @@ same rule still is.
 
 Working that list down is what `.claude/skills/prism-burndown/SKILL.md` is for; `prism-doctor` counts what
 is left, and reports when there is nothing.
-
-
-## Review layer
-
-This harness dispatches subagents concurrently, so it receives the full six-reviewer pipeline.

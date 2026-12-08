@@ -111,6 +111,7 @@ prism.yml:21: `postur` is not a key PRISM knows; did you mean `posture`?
 |---|---|---|---|---|
 | `turn` (Stop) | `gates.turn` | the branch since it left `baseBranch`, plus uncommitted and untracked work | outside-every-submodule rule, then `modules.dependents` | blocks, at most 3 times per turn; then lets the turn end, reported as UNVERIFIED |
 | subagent (SubagentStop) | the per-module steps of `gates.turn` (all of them when the repository is one module) | uncommitted and untracked work | none: no dependents, and a file in no submodule is passed over | blocks once, then reports it as still broken |
+| subagent in its own worktree (SubagentStop, Claude Code) | `gates.turn`, as the turn gate | the worktree's branch since it left `baseBranch`, plus its uncommitted and untracked work | as the turn gate | as the turn gate, with a budget per worktree |
 | `commit` (the agent's `git commit`) | `gates.commit` | the files the commit will hold, worked out before it runs; every uncommitted change when that cannot be worked out | outside-every-submodule rule only | denies the commit |
 | `push` (the agent's `git push`) | `gates.push` | the range the push sends | outside-every-submodule rule, then `modules.dependents` | denies the push |
 

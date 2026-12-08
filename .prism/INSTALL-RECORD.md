@@ -1,6 +1,6 @@
 # PRISM install record
 
-Written by `install.py record` on 2026-12-07, from what the installer did and saw. PRISM 1.1.0+3029e4d0dc3c.
+Written by `install.py record` on 2026-12-08, from what the installer did and saw. PRISM 1.2.0+7bf4e08258d0.
 It is the answer to "why is it set up like this?" six months from now: every value below was detected, answered by a person, or measured. Nothing here was guessed.
 
 ## What was detected
@@ -19,23 +19,16 @@ No question was open: detection answered everything.
 
 ## What landed
 
-PRISM's, under `.prism/` and `./prism`, `./prism.cmd`: 44 placed.
+PRISM's, under `.prism/` and `./prism`, `./prism.cmd`: 7 replaced, 37 unchanged.
 Yours, changed only by appending lines that were absent: `.gitignore`, `.gitattributes`.
 
 ## The harness
 
 Harness: **claude-code**
 
-- MERGED `.claude/settings.json`
-- PLACED `.prism/adapters/README.md`
-- PLACED `.claude/agents/bug-reviewer.md`
-- PLACED `.claude/agents/convention-reviewer.md`
-- PLACED `.claude/agents/issue-validator.md`
-- PLACED `.claude/agents/mutation-worker.md`
-- PLACED `.claude/agents/security-reviewer.md`
-- PLACED `.claude/agents/skip-checker.md`
-- PLACED `.claude/agents/verify-audit.md`
-- PLACED `.claude/skills/prism-burndown/SKILL.md`
+- UNCHANGED `.claude/settings.json`
+- REPLACED `.prism/adapters/README.md`
+- UNCHANGED `.claude/skills/prism-burndown/SKILL.md`
 - harness: claude-code `.prism/prism.yml`
 
 ## The on-ramp: what blocks from today

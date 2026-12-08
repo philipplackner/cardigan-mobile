@@ -17,6 +17,17 @@ HOOK_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # Overridable so the test suite never collides with real developer state
 # (the pass-cache is a real artifact of real verified runs).
 STATE_DIR="${PRISM_STATE_DIR:-$HOOK_DIR/state}"
+# The subagent gate runs this gate over a worktree of its own, with that
+# worktree's own budget, sign-off and pass cache (ADR 0040).
+if [ "${1:-}" = "--state-dir" ]; then
+    if [ -z "${2:-}" ]; then
+        printf 'VERIFICATION BLOCKED — stop-gate.sh: --state-dir needs a directory.
+' >&2
+        exit 2
+    fi
+    STATE_DIR=$2
+    shift 2
+fi
 PASS_FILE="$STATE_DIR/stop-last-pass"
 
 # The fingerprint of the tree as it stood the last time this gate exited 0 —
@@ -122,8 +133,9 @@ if [ "$active" != "no" ] && [ "$(prism_block_count)" -ge "$PRISM_MAX_BLOCKS" ]; 
     # where the install's own on-ramp turned the failing step to observe after
     # three blocks, and the fourth stop still announced the work as broken.
     # A pass here is an ordinary pass; only a failure gives up.
+    giveup_failure=""
     if [ -z "${PRISM_STOP_FORCE_MODULES:-}" ] && prism_require_root; then
-        "$PRISM_PY" "$PRISM_LIB_DIR/gate.py" run turn --root "$PRISM_ROOT" >/dev/null 2>&1
+        giveup_failure=$("$PRISM_PY" "$PRISM_LIB_DIR/gate.py" run turn --root "$PRISM_ROOT" 2>&1 >/dev/null)
         case $? in
             0|4)
                 mkdir -p "$STATE_DIR"
@@ -138,9 +150,16 @@ if [ "$active" != "no" ] && [ "$(prism_block_count)" -ge "$PRISM_MAX_BLOCKS" ]; 
         # reset after the give-up: the next turn gets its own budget.
         printf '0' > "$BLOCK_COUNT_FILE"
     fi
-    prism_report "$(printf 'prism-verify: giving up after %s blocked attempts. The turn steps never
+    giveup_message=$(printf 'prism-verify: giving up after %s blocked attempts. The turn steps never
 passed, so this turn is ending UNVERIFIED and the work is still broken.
-Run the failing command yourself to see what it says.\n' "$PRISM_MAX_BLOCKS")"
+Run the failing command yourself to see what it says.' "$PRISM_MAX_BLOCKS")
+    if [ -n "$giveup_failure" ]; then
+        giveup_message="$giveup_message
+
+$giveup_failure"
+    fi
+    prism_report "$giveup_message
+"
     # The give-up is a verdict too: the state was REPORTED, so later turns
     # that leave the tree exactly here are not re-gated. The push gate is the
     # backstop that keeps it off the remote. Never under a forced scope: the
