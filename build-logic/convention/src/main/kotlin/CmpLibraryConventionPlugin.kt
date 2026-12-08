@@ -45,7 +45,6 @@ class CmpLibraryConventionPlugin : Plugin<Project> {
                 "androidDeviceTestImplementation"(libs.library("androidx-compose-uiTestManifest"))
                 // ui-test-junit4 brings Espresso 3.5, which calls an InputManager API removed in newer Android versions.
                 "androidDeviceTestImplementation"(libs.library("androidx-test-espressoCore"))
-                "androidDeviceTestImplementation"(libs.library("androidx-test-runner"))
                 "androidDeviceTestImplementation"(libs.library("androidx-test-core"))
             }
         }

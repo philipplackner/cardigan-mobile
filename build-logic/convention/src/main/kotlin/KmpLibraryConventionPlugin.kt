@@ -24,6 +24,9 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                 "commonTestImplementation"(libs.library("turbine"))
                 "commonTestImplementation"(libs.library("kotlinx-coroutines-test"))
                 "commonTestImplementation"(libs.library("ktor-client-mock"))
+
+                // Without it, the device test APK of a module without Compose crashes before AndroidJUnitRunner starts.
+                "androidDeviceTestImplementation"(libs.library("androidx-test-runner"))
             }
         }
     }
