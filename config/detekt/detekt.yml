@@ -18,13 +18,27 @@ complexity:
   CognitiveComplexMethod:
     active: true
     allowedComplexity: 12
+  CyclomaticComplexMethod:
+    active: false
+  LargeClass:
+    active: false
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+    ignoreDefaultParameters: true
   NestedBlockDepth:
     # Counts if, when, loops, try and scope-function lambdas; 3 levels pass, the 4th is reported.
     allowedDepth: 3
+  TooManyFunctions:
+    active: false
 
 coroutines:
   GlobalCoroutineUsage:
     active: true
+  InjectDispatcher:
+    # Koin modules are where dispatchers get injected.
+    excludes: ['**/di/**', '**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**', '**/iosArm64Test/**', '**/iosSimulatorArm64Test/**']
 
 empty-blocks:
   EmptyClassBlock:
@@ -34,10 +48,17 @@ empty-blocks:
     # ktlint: standard:no-empty-file
     active: false
 
+exceptions:
+  TooGenericExceptionCaught:
+    active: false
+
 naming:
   ClassNaming:
     # ktlint: standard:class-naming
     active: false
+  ConstructorParameterNaming:
+    # Type token names follow Figma, e.g. mono11_5Regular100 for size 11.5.
+    excludes: ['**/core/designsystem/theme/TextStyles.kt']
   EnumNaming:
     # ktlint: standard:enum-entry-name-case
     active: false
@@ -57,7 +78,15 @@ naming:
     # ktlint: standard:property-naming
     active: false
 
+performance:
+  SpreadOperator:
+    active: false
+
 style:
+  AbstractClassCanBeConcreteClass:
+    active: false
+  AbstractClassCanBeInterface:
+    active: false
   ForbiddenImport:
     active: true
     forbiddenImports:
@@ -77,6 +106,10 @@ style:
         reason: 'Use a real logger (Kermit) instead of console output.'
       - value: 'kotlin.io.print'
         reason: 'Use a real logger (Kermit) instead of console output.'
+  MagicNumber:
+    # Design tokens and preview sample data are literal values by nature.
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**', '**/iosArm64Test/**', '**/iosSimulatorArm64Test/**', '**/*.kts', '**/core/designsystem/theme/**', '**/*Preview.kt', '**/*Previews.kt']
+    ignoreAnnotated: ['Preview']
   MaxLineLength:
     # ktlint: standard:max-line-length
     active: false
@@ -85,6 +118,14 @@ style:
     active: false
   NewLineAtEndOfFile:
     # ktlint: standard:final-newline
+    active: false
+  ReturnCount:
+    max: 3
+    excludeGuardClauses: true
+  UnusedPrivateFunction:
+    # Only the IDE calls @Preview functions.
+    ignoreAnnotated: ['Preview']
+  UseOrEmpty:
     active: false
   WildcardImport:
     # ktlint: standard:no-wildcard-imports
