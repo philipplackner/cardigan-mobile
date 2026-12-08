@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import assertk.assertThat
 import assertk.assertions.contains
@@ -25,6 +28,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isGreaterThanOrEqualTo
 import assertk.assertions.isLessThan
+import assertk.assertions.isTrue
 import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.designsystem.theme.WindowClass
 import com.plcoding.cardiganapp.core.domain.label.LabelColor
@@ -38,6 +42,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class BoardScreenUiTest {
     private val actions = mutableListOf<BoardAction>()
+    private var frame = DpSize.Zero
 
     private val api = label("api", LabelColor.Blue)
     private val infra = label("infra", LabelColor.Amber)
@@ -72,6 +77,7 @@ class BoardScreenUiTest {
                 WindowClass.Tablet -> 834.dp to 1112.dp
                 WindowClass.Desktop -> 1440.dp to 900.dp
             }
+        frame = DpSize(width, height)
         setContent {
             AppTheme(darkTheme = false, windowClass = windowClass) {
                 // The test window can be smaller than the frame; keep the frame's top start on screen.
@@ -80,6 +86,14 @@ class BoardScreenUiTest {
                 }
             }
         }
+    }
+
+    // The desktop frame is wider than a phone's screen, so check visibility against the frame, not the screen.
+    private fun ComposeUiTest.assertIsDisplayedInFrame(node: SemanticsNodeInteraction) {
+        val semanticsNode = node.fetchSemanticsNode()
+        val frameBounds = with(density) { Rect(0f, 0f, frame.width.toPx(), frame.height.toPx()) }
+        val visible = semanticsNode.layoutInfo.isPlaced && semanticsNode.boundsInRoot.overlaps(frameBounds)
+        assertThat(visible, name = "${semanticsNode.config} is displayed in the frame").isTrue()
     }
 
     private fun ComposeUiTest.assertTouchTarget(description: String) {
@@ -140,10 +154,10 @@ class BoardScreenUiTest {
     fun desktopBoard() =
         runComposeUiTest {
             show(loaded(), WindowClass.Desktop)
-            onNodeWithText("3 cards").assertIsDisplayed()
-            onNodeWithText("Review").assertIsDisplayed()
-            onNodeWithText("No cards yet").assertIsDisplayed()
-            onNodeWithTag(BoardTestTags.ADD_COLUMN).assertIsDisplayed()
+            assertIsDisplayedInFrame(onNodeWithText("3 cards"))
+            assertIsDisplayedInFrame(onNodeWithText("Review"))
+            assertIsDisplayedInFrame(onNodeWithText("No cards yet"))
+            assertIsDisplayedInFrame(onNodeWithTag(BoardTestTags.ADD_COLUMN))
             assertTouchTarget("Board actions")
         }
 
@@ -197,7 +211,7 @@ class BoardScreenUiTest {
     fun errorDesktopWithoutHint() =
         runComposeUiTest {
             show(BoardState(content = BoardLoadState.Error), WindowClass.Desktop)
-            onNodeWithText("Couldn’t load this board").assertIsDisplayed()
+            assertIsDisplayedInFrame(onNodeWithText("Couldn’t load this board"))
             onNodeWithText("Cardigan v1").assertDoesNotExist()
         }
 
@@ -215,7 +229,7 @@ class BoardScreenUiTest {
     fun noColumnsDesktop() =
         runComposeUiTest {
             show(loaded(boardContent()), WindowClass.Desktop)
-            onNodeWithText("This board has no columns").assertIsDisplayed()
+            assertIsDisplayedInFrame(onNodeWithText("This board has no columns"))
         }
 
     @Test
@@ -259,7 +273,7 @@ class BoardScreenUiTest {
                 ),
                 WindowClass.Desktop,
             )
-            onNodeWithText("Use a single line without control characters.").assertIsDisplayed()
+            assertIsDisplayedInFrame(onNodeWithText("Use a single line without control characters."))
             onAllNodes(hasText("Add card")).fetchSemanticsNodes().let { assertThat(it.size).isEqualTo(1) }
             onNode(hasText("Add card")).assertIsNotEnabled()
         }
