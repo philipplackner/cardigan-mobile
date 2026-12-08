@@ -7,13 +7,13 @@ import kotlin.test.Test
 
 class UiTextTest {
     @Test
-    fun `empty dynamic string stays empty`() =
+    fun empty_dynamic_string_stays_empty() =
         runTest {
             assertThat(UiText.DynamicString("").asStringAsync()).isEqualTo("")
         }
 
     @Test
-    fun `emoji and combining characters pass through unchanged`() =
+    fun emoji_and_combining_characters_pass_through_unchanged() =
         runTest {
             val value = "Fix 🐛 in café 👩‍💻 board"
 
@@ -21,7 +21,7 @@ class UiTextTest {
         }
 
     @Test
-    fun `format placeholders are not interpreted`() =
+    fun format_placeholders_are_not_interpreted() =
         runTest {
             val value = "%s moved %1\$d cards to %%"
 

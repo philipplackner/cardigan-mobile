@@ -25,7 +25,7 @@ class CoreDataModuleIntegrationTest {
     }
 
     @Test
-    fun `http client from koin sends requests through the provided engine to the base url`() =
+    fun http_client_from_koin_sends_requests_through_the_provided_engine_to_the_base_url() =
         runTest {
             val engine = MockEngine { respond(content = "", status = HttpStatusCode.NoContent) }
             val koin =

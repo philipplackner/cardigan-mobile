@@ -50,7 +50,7 @@ class SafeCallIntegrationTest {
     ) = clientWith { respond(content = content, status = status, headers = jsonHeaders) }
 
     @Test
-    fun `every status from the error catalog maps to its network error`() =
+    fun every_status_from_the_error_catalog_maps_to_its_network_error() =
         runTest {
             val expected =
                 mapOf(
@@ -76,7 +76,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `other 5xx statuses map to server error`() =
+    fun other_5xx_statuses_map_to_server_error() =
         runTest {
             listOf(502, 504).forEach { status ->
                 val result = clientRespondingWith(HttpStatusCode.fromValue(status)).get<ItemFixture>("/items")
@@ -86,7 +86,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `unlisted 4xx statuses map to unknown`() =
+    fun unlisted_4xx_statuses_map_to_unknown() =
         runTest {
             listOf(418, 451).forEach { status ->
                 val result = clientRespondingWith(HttpStatusCode.fromValue(status)).get<ItemFixture>("/items")
@@ -96,7 +96,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `204 without body maps to unit success`() =
+    fun status_204_without_body_maps_to_unit_success() =
         runTest {
             val client = clientWith { respond(content = "", status = HttpStatusCode.NoContent) }
 
@@ -106,7 +106,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `unknown fields in a success body are ignored`() =
+    fun unknown_fields_in_a_success_body_are_ignored() =
         runTest {
             val client =
                 clientRespondingWith(
@@ -120,7 +120,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `malformed json in a success body maps to serialization error`() =
+    fun malformed_json_in_a_success_body_maps_to_serialization_error() =
         runTest {
             val client = clientRespondingWith(status = HttpStatusCode.OK, content = """{"id":"1","name":""")
 
@@ -130,7 +130,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `error body that is not problem details still maps by status`() =
+    fun error_body_that_is_not_problem_details_still_maps_by_status() =
         runTest {
             val client =
                 clientWith {
@@ -152,7 +152,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `request timeout exception maps to request timeout`() =
+    fun request_timeout_exception_maps_to_request_timeout() =
         runTest {
             val client = clientWith { request -> throw HttpRequestTimeoutException(request) }
 
@@ -162,7 +162,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `unexpected exception maps to unknown`() =
+    fun unexpected_exception_maps_to_unknown() =
         runTest {
             val client = clientWith { throw IllegalStateException("engine broke") }
 
@@ -172,7 +172,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `cancellation is rethrown instead of mapped`() =
+    fun cancellation_is_rethrown_instead_of_mapped() =
         runTest {
             val client = clientWith { throw CancellationException("cancelled") }
 
@@ -182,7 +182,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `post patch and delete send their method and json body`() =
+    fun post_patch_and_delete_send_their_method_and_json_body() =
         runTest {
             val requests = mutableListOf<String>()
             val client =
@@ -204,7 +204,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `routes are joined to the base url with exactly one slash`() =
+    fun routes_are_joined_to_the_base_url_with_exactly_one_slash() =
         runTest {
             val urls = mutableListOf<String>()
             val client =
@@ -228,7 +228,7 @@ class SafeCallIntegrationTest {
         }
 
     @Test
-    fun `base url with trailing slash is joined without a double slash`() {
+    fun base_url_with_trailing_slash_is_joined_without_a_double_slash() {
         val base = "http://localhost:8080/api/v1"
 
         assertThat(constructRoute("/boards", baseUrl = "$base/")).isEqualTo("$base/boards")

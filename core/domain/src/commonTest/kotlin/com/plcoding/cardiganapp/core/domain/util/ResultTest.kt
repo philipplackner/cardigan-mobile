@@ -15,7 +15,7 @@ class ResultTest {
     private enum class TestError : Error { BOOM }
 
     @Test
-    fun `actions never run on the wrong branch`() {
+    fun actions_never_run_on_the_wrong_branch() {
         val error: Result<Int, TestError> = Result.Error(TestError.BOOM)
         val success: Result<Int, TestError> = Result.Success(1)
 
@@ -26,7 +26,7 @@ class ResultTest {
     }
 
     @Test
-    fun `map on error keeps the original error`() {
+    fun map_on_error_keeps_the_original_error() {
         val result: Result<Int, TestError> = Result.Error(TestError.BOOM)
 
         val mapped = result.map { it.toString() }
@@ -35,7 +35,7 @@ class ResultTest {
     }
 
     @Test
-    fun `onSuccess and onFailure return the same instance they were called on`() {
+    fun onSuccess_and_onFailure_return_the_same_instance_they_were_called_on() {
         val success: Result<Int, TestError> = Result.Success(1)
         val error: Result<Int, TestError> = Result.Error(TestError.BOOM)
 
@@ -46,7 +46,7 @@ class ResultTest {
     }
 
     @Test
-    fun `chained calls run in order on the mapped value and only one branch fires`() {
+    fun chained_calls_run_in_order_on_the_mapped_value_and_only_one_branch_fires() {
         val calls = mutableListOf<String>()
         val start: Result<Int, TestError> = Result.Success(2)
 
@@ -61,7 +61,7 @@ class ResultTest {
     }
 
     @Test
-    fun `asEmptyResult turns success data into Unit and keeps errors`() {
+    fun asEmptyResult_turns_success_data_into_Unit_and_keeps_errors() {
         val success: Result<String, TestError> = Result.Success("data")
         val error: Result<String, TestError> = Result.Error(TestError.BOOM)
 
@@ -70,7 +70,7 @@ class ResultTest {
     }
 
     @Test
-    fun `null data is still a success`() {
+    fun null_data_is_still_a_success() {
         val result: Result<String?, TestError> = Result.Success(null)
         var received = false
 
@@ -87,7 +87,7 @@ class ResultTest {
     }
 
     @Test
-    fun `exception thrown by mapper propagates instead of becoming an error`() {
+    fun exception_thrown_by_mapper_propagates_instead_of_becoming_an_error() {
         val result: Result<Int, TestError> = Result.Success(1)
 
         assertFailure {
