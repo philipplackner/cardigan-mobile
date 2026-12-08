@@ -1,4 +1,5 @@
 import com.plcoding.cardiganapp.convention.libs
+import com.plcoding.cardiganapp.convention.registerKtlintFileTask
 import com.plcoding.cardiganapp.convention.versionString
 import org.gradle.api.NamedDomainObjectProvider
 import org.gradle.api.Plugin
@@ -38,8 +39,8 @@ class KtlintConventionPlugin : Plugin<Project> {
 
             // ktlint-gradle hooks its tasks into check per source set, some of them during evaluation.
             afterEvaluate {
-                tasks.matching { it.name == LifecycleBasePlugin.CHECK_TASK_NAME }.configureEach {
-                    setDependsOn(dependsOn.filterNot { it.isKtlintTask() })
+                tasks.matching { task -> task.name == LifecycleBasePlugin.CHECK_TASK_NAME }.configureEach {
+                    setDependsOn(dependsOn.filterNot { dependency -> dependency.isKtlintTask() })
                 }
             }
 
@@ -49,6 +50,7 @@ class KtlintConventionPlugin : Plugin<Project> {
                     tasks.named(KTLINT_CHECK_TASK) { dependsOn(buildLogic.task("$path:$KTLINT_CHECK_TASK")) }
                     tasks.named(KTLINT_FORMAT_TASK) { dependsOn(buildLogic.task("$path:$KTLINT_FORMAT_TASK")) }
                 }
+                registerKtlintFileTask()
             }
         }
     }
