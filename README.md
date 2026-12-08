@@ -21,14 +21,15 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 
 ### Git hooks
 
-The pre-commit and pre-push hooks in [/.githooks](./.githooks) run the PRISM commit and push checks
-from [.prism/prism.yml](./.prism/prism.yml). Turn them on once per clone:
+The pre-commit hook in [/.githooks](./.githooks) runs the PRISM commit checks
+from [.prism/prism.yml](./.prism/prism.yml). Turn it on once per clone:
 
 ```sh
 git config core.hooksPath .githooks
 ```
 
-The pre-push checks run the Android device tests. With no device connected, they start an emulator
+The push checks run only for pushes made by the agent, not for pushes from the IDE or the command line.
+They run the Android device tests. With no device connected, they start an emulator
 through the Android CLI: the AVD in `ANDROID_TEST_AVD`, or else the first one `android emulator list` shows.
 To run them by hand without colliding with another run on the same machine:
 `./prism lock device -- sh scripts/android-device-tests.sh`.

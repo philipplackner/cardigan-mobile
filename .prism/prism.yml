@@ -7,8 +7,8 @@ modules:                       # only the modules a change touches are checked
   ignore: [build-logic, feature/auth/data, feature/auth/domain, feature/auth/presentation, feature/boards/data, feature/boards/domain, feature/boards/presentation, feature/cards/data, feature/cards/domain, feature/cards/presentation, feature/labels/data, feature/labels/domain, feature/labels/presentation, feature/transfer/data, feature/transfer/domain, feature/transfer/presentation]
   dependents: '"$PRISM_PY" .prism/recipes/gradle-deps.py dependents --root . {modules}'   # also checks what depends on a change
 
-# The git hooks in .githooks/ run the commit and push gates for commits and
-# pushes made outside the agent.
+# The git pre-commit hook in .githooks/ runs the commit gate for commits made
+# outside the agent. The push gate runs only for the agent's pushes.
 gates:
   edit:                        # right after the agent edits a file
     - name: ktlint
