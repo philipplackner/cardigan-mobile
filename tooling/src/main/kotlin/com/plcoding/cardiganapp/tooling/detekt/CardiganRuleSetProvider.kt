@@ -18,6 +18,7 @@ class CardiganRuleSetProvider : RuleSetProvider {
                 ::NoStringResourceInUiState,
                 ::HardcodedUiText,
                 ::LongComment,
+                ::NoSpacesInDeviceTestNames,
             ),
         )
 }

@@ -171,6 +171,12 @@ cardigan:
       - '**/iosArm64Test/**'
       - '**/iosSimulatorArm64Test/**'
       - '**/src/test/**'
+  NoSpacesInDeviceTestNames:
+    active: true
+    # commonTest is compiled into the device test APK too (sourceSetTreeName = "test").
+    includes:
+      - '**/commonTest/**'
+      - '**/androidDeviceTest/**'
   LongComment:
     active: true
     # A warning, so the run doesn't fail: the agent keeps a why-comment with a `why:` prefix or removes it.
