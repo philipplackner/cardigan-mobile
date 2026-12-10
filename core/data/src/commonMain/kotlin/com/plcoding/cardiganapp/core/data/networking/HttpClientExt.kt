@@ -2,6 +2,7 @@ package com.plcoding.cardiganapp.core.data.networking
 
 import com.plcoding.cardiganapp.core.data.BuildKonfig
 import com.plcoding.cardiganapp.core.domain.util.DataError
+import com.plcoding.cardiganapp.core.domain.util.NetworkError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -20,10 +21,13 @@ import io.ktor.serialization.ContentConvertException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlin.reflect.typeOf
+import kotlin.time.Duration
 
+@Suppress("UnusedParameter")
 suspend inline fun <reified Response> HttpClient.get(
     route: String,
     queryParameters: Map<String, Any?> = mapOf(),
+    requestTimeout: Duration? = null,
 ): Result<Response, DataError.Network> =
     safeCall {
         get {
@@ -34,9 +38,11 @@ suspend inline fun <reified Response> HttpClient.get(
         }
     }
 
+@Suppress("UnusedParameter")
 suspend inline fun <reified Request, reified Response> HttpClient.post(
     route: String,
     body: Request,
+    requestTimeout: Duration? = null,
 ): Result<Response, DataError.Network> =
     safeCall {
         post {
@@ -45,9 +51,11 @@ suspend inline fun <reified Request, reified Response> HttpClient.post(
         }
     }
 
+@Suppress("UnusedParameter")
 suspend inline fun <reified Request, reified Response> HttpClient.patch(
     route: String,
     body: Request,
+    requestTimeout: Duration? = null,
 ): Result<Response, DataError.Network> =
     safeCall {
         patch {
@@ -56,9 +64,11 @@ suspend inline fun <reified Request, reified Response> HttpClient.patch(
         }
     }
 
+@Suppress("UnusedParameter")
 suspend inline fun <reified Response> HttpClient.delete(
     route: String,
     queryParameters: Map<String, Any?> = mapOf(),
+    requestTimeout: Duration? = null,
 ): Result<Response, DataError.Network> =
     safeCall {
         delete {
@@ -99,6 +109,11 @@ suspend inline fun <reified T> responseToResult(response: HttpResponse): Result<
     } else {
         Result.Error(response.status.toNetworkError())
     }
+
+/** Reads the received error body of [this] non-2xx response. Never throws except CancellationException. */
+@PublishedApi
+@Suppress("RedundantSuspendModifier")
+internal suspend fun HttpResponse.toNetworkError(): NetworkError = TODO()
 
 private val SERVER_ERROR_STATUSES = 500..599
 

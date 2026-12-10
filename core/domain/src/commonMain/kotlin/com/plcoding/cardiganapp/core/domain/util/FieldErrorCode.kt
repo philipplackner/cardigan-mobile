@@ -16,6 +16,7 @@ enum class FieldErrorCode {
 
     companion object {
         /** Trims whitespace and matches the constant name ignoring case; anything else is [UNKNOWN]. */
+        @Suppress("UnusedParameter")
         fun fromWire(code: String): FieldErrorCode = TODO()
     }
 }

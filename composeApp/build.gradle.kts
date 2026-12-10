@@ -43,6 +43,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.compose.uiTest)
+            implementation(libs.kermit)
         }
     }
 }

@@ -20,6 +20,7 @@ enum class ApiErrorCode {
 
     companion object {
         /** Exact, case-sensitive match on the constant name; anything else is [UNKNOWN]. */
+        @Suppress("UnusedParameter")
         fun fromWire(code: String): ApiErrorCode = TODO()
     }
 }

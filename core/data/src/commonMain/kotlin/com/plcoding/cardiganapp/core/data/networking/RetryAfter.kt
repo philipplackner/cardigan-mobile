@@ -7,4 +7,5 @@ import kotlin.time.Duration.Companion.seconds
 internal val MAX_RETRY_AFTER: Duration = 86_400.seconds
 
 /** `Retry-After` value → delay; null unless it is a positive whole number of seconds. */
+@Suppress("UnusedParameter")
 internal fun parseRetryAfter(value: String?): Duration? = TODO()
