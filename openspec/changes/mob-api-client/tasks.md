@@ -35,7 +35,7 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 [plain] Update `CLAUDE.md`: add `checkOpenApiSpec` to the Commands table next to `syncOpenApiSpec`, describe the error path (`NetworkError` with status category, `ApiProblem`, `retryAfter`) under API contract in place of "isn't built yet", and remove the open items on the backend snapshot and on how ProblemDetail codes reach feature error types. Add Kermit's use for HTTP logging to the Monitoring section. Verify by reading the changed sections.
+- [x] 6.1 [plain] Update `CLAUDE.md`: add `checkOpenApiSpec` to the Commands table next to `syncOpenApiSpec`, describe the error path (`NetworkError` with status category, `ApiProblem`, `retryAfter`) under API contract in place of "isn't built yet", and remove the open items on the backend snapshot and on how ProblemDetail codes reach feature error types. Add Kermit's use for HTTP logging to the Monitoring section. Verify by reading the changed sections.
 
 ## 7. Integration
 

@@ -161,7 +161,7 @@ The backend generates its OpenAPI spec from code and commits it as a snapshot. T
 - DTOs are **generated** from `api/openapi.json` with OpenAPI Generator (`kotlin` generator, multiplatform, kotlinx.serialization, **models only**) into the build directory of `:core:data`, under a package with a `generated` segment so coverage reports leave them out. Generated code isn't committed and is never edited. No generated API client classes: requests go through our own Ktor data sources and safe call helpers from `kmp-error-handling`.
 - Feature data modules keep the rest of `kmp-data-layer`: data source interfaces in `domain`, Ktor implementations in `data`, hand-written mappers from generated DTOs to domain models, `Result` and `DataError` for failures. Generated DTOs never leave the `data` layer.
 - **Never invent an endpoint, field, enum value or error code.** If the spec doesn't have what a screen needs, stop and tell the user what's missing. The backend may not have built it yet.
-- Errors come back as ProblemDetail with a `code` property. Each operation in the spec lists the codes it can return. Known codes map to feature error types (implementing `Error`) in the feature's data layer. `DataError` stays generic. How the code travels from the safe call helper to the feature isn't built yet. Propose it when the first endpoint needs it.
+- Errors come back as ProblemDetail with a `code` property. Each operation in the spec lists the codes it can return. Known codes map to feature error types (implementing `Error`) in the feature's data layer. `DataError` stays generic. The safe call helpers in `:core:data` return `Result<T, NetworkError>` (`:core:domain`, `core.domain.util`): `type` is the `DataError.Network` status category, `problem` is the parsed `ApiProblem` (top-level `ApiErrorCode` and the `ApiFieldError`s with field, code, min and max) or `null` when the body isn't a complete problem, and `retryAfter` is the `Retry-After` delay of a `429` (1 s to 24 h, otherwise `null`). Unknown codes become `UNKNOWN` and keep the status category. Feature data mappers turn the known codes into feature errors.
 - IDs are UUID strings, mapped to `Uuid` or kept as `String` consistently per feature. Instants are ISO date-time strings in UTC, mapped to `kotlin.time.Instant` in the mappers.
 - `MockEngine` responses in tests follow the spec's DTOs, never a guess.
 
@@ -199,7 +199,7 @@ English only for now, but all user-facing text comes from compose string resourc
 
 ### Monitoring
 
-No crash reporting and no analytics. Logging goes through Kermit and only in debug builds. Don't add a crash reporting or analytics SDK without asking.
+No crash reporting and no analytics. Logging goes through Kermit and only in debug builds. In debug builds the Ktor client logs every request and response in full (headers and bodies, no redaction) to Kermit with tag `HTTP`, switched on through `coreDataModule(logHttp = isDebug)`. Release builds don't install the `Logging` plugin. Don't add a crash reporting or analytics SDK without asking.
 
 ### Platform support
 
@@ -240,6 +240,7 @@ All test types below are expected. See `kmp-unit-testing`, `kmp-integration-test
 | Command | What it does |
 |---|---|
 | `./gradlew syncOpenApiSpec` | Copy the OpenAPI spec from `cardigan.backend.dir` to `api/openapi.json` |
+| `./gradlew checkOpenApiSpec` | Fail when `api/openapi.json` differs from the backend snapshot; skipped when `cardigan.backend.dir` isn't set. Runs in the PRISM commit gate. |
 
 Tasks that don't exist yet get added in the change that sets up the tool.
 
@@ -271,11 +272,9 @@ Tasks that don't exist yet get added in the change that sets up the tool.
 
 Ask before building anything that depends on these:
 
-- The backend's OpenAPI snapshot. The backend is still the Spring Initializr skeleton and doesn't have the snapshot folder yet. Until it exists, there is no contract to generate from.
 - The backend change for the body-based refresh token for mobile.
 - Designs for: rate limit (`429`), network error, offline.
 - Production URL and any staging environment.
-- How ProblemDetail `code` values reach feature error types.
 - Drag & drop implementation (Compose foundation or a library).
 - Final breakpoints.
 
