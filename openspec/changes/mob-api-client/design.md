@@ -100,7 +100,7 @@ suspend inline fun <reified T> responseToResult(response: HttpResponse): Result<
 New functions:
 
 ```kotlin
-/** Reads the error body of [this] non-2xx response. Never throws except CancellationException. */
+/** Reads the received error body of [this] non-2xx response. Never throws except CancellationException. */
 @PublishedApi internal suspend fun HttpResponse.toNetworkError(): NetworkError
 
 /** Body text → problem; null when the text isn't a readable `Problem`. */
@@ -111,10 +111,11 @@ internal fun parseRetryAfter(value: String?): Duration?
 ```
 
 Rules:
-- `toNetworkError` sets `type` from the existing `HttpStatusCode.toNetworkError()`, `problem` from `parseProblem(bodyAsText())` regardless of the `Content-Type` header, and `retryAfter` only for 429. Reading or parsing failures give `problem = null`, never `SERIALIZATION` (spec: "Error bodies that are not problem details fall back to the status").
-- `parseProblem` decodes the generated `Problem` DTO with the client's `Json` and maps it. Strict (D16): the body is not a problem (`null`) when any of the six fields `type`, `title`, `status`, `detail`, `code`, `fieldErrors` is missing or null, when any field error lacks `field` or `code`, when `min` or `max` is not an integer, or when `fieldErrors` holds a `null` entry. Unknown extra fields are ignored. Field `min`/`max` pass through unchanged.
+- `toNetworkError` sets `type` from the existing `HttpStatusCode.toNetworkError()`, `problem` from `parseProblem(bodyAsText())` regardless of the `Content-Type` header, and `retryAfter` only for 429. Reading or parsing failures give `problem = null`, never `SERIALIZATION` (spec: "Error bodies that are not problem details fall back to the status"). This covers failures after the body has been received: Ktor 3's default `SaveBody` plugin reads the whole body inside `execute()`, so a transport failure while the body arrives is an exception of `execute()` and maps like any other exception.
+- `parseProblem` parses the body to a `JsonObject` with the client's `Json`. It returns `null` when `status`, or `min`/`max` of any field error, is a JSON string (kotlinx.serialization accepts quoted numbers for `Int`/`Long` even when not lenient). Otherwise it decodes the generated `Problem` DTO from that tree and maps it. Strict (D16): the body is not a problem (`null`) when any of the six fields `type`, `title`, `status`, `detail`, `code`, `fieldErrors` is missing or null, when any field error lacks `field` or `code`, when `min` or `max` is not an integer, or when `fieldErrors` holds a `null` entry. Unknown extra fields are ignored. Field `min`/`max` pass through unchanged.
 - `parseRetryAfter` accepts only ASCII digits without sign, value from 1 to 86 400 (24 h, `MAX_RETRY_AFTER`); `"0"`, `"-5"`, `"1.5"`, `" 30"`, HTTP dates, values above 86 400 and values that overflow `Long` → null, the same as a missing header (D17).
 - Exceptions keep their current mapping and become `NetworkError(type)` with no problem. Decoding failures of a 2xx body stay `SERIALIZATION`.
+- Timeouts map to `REQUEST_TIMEOUT` on both platforms: `HttpRequestTimeoutException`, Ktor's `ConnectTimeoutException` and Ktor's `SocketTimeoutException`. On Android, `ConnectTimeoutException` extends `java.net.ConnectException`, so it is matched before the `ConnectException -> NO_INTERNET` branch. On iOS, the Darwin engine throws `SocketTimeoutException` for `NSURLErrorTimedOut` instead of `DarwinHttpRequestException`, so `platformSafeCall` matches it explicitly.
 - `requestTimeout` sets Ktor's `timeout { requestTimeoutMillis; socketTimeoutMillis }` for that request only.
 
 Rejected: a per-call `(ApiProblem) -> E?` mapper (decisions D6).
@@ -129,10 +130,12 @@ object HttpClientFactory {
 }
 ```
 
-- `HttpTimeout` with the three limits, the same on both engines (D9). Timeouts already map to `REQUEST_TIMEOUT` on both platforms.
-- `Json { ignoreUnknownKeys = true; explicitNulls = false }`. With generated optional properties defaulting to `null`, `explicitNulls = false` drops them from request bodies (spec: "Absent optional request fields are not sent").
+- `HttpTimeout` with the three limits, configured the same for both engines (D9). Darwin ignores `connectTimeoutMillis`; on iOS, `NSURLRequest.timeoutInterval` (the socket timeout) also bounds connecting. Engine timeout exceptions are mapped as described in §2.
+- `Json { ignoreUnknownKeys = true; explicitNulls = false }`. `encodeDefaults` stays false, so optional properties left at their `null` default are not sent; `explicitNulls = false` also drops a null the caller passed explicitly to a property without a null default (spec: "Absent optional request fields are not sent").
 - `logHttp = true` installs Ktor `Logging` with `level = LogLevel.ALL` and `logger = KermitHttpLogger`, no `sanitizeHeader` (D10). `internal class KermitHttpLogger : io.ktor.client.plugins.logging.Logger` writes each message with `co.touchlab.kermit.Logger.withTag("HTTP").d(...)`.
-- Kermit goes into the version catalog and only into `:core:data` for now.
+- With `logHttp = false` the `Logging` plugin is not installed at all; no other code in `:core:data` installs it.
+- The timeout, JSON and logging config sits in `create`'s lambdas, which `mutation-testing` excludes by name. That's accepted for this change: C20–C23 and A15 cover it. A follow-up can narrow the exclusion.
+- Kermit goes into the version catalog, into `:core:data` (`commonMain`), and into `:composeApp` `commonTest` for the logging acceptance tests.
 
 Koin: `coreDataModule` becomes `fun coreDataModule(logHttp: Boolean): Module`, and `appModules(isDebug)` passes `isDebug`. Alternative considered: bind a flag type in `:core:data` and look it up; a parameter is simpler and keeps release builds free of the plugin. `AppBuildInfo` stays in `:composeApp`.
 
@@ -151,7 +154,7 @@ Konsist and the duplication check scan sources under `src/`; the generated root 
 A root convention plugin `com.plcoding.cardiganapp.convention.openapi.root`, applied in the root `build.gradle.kts`, registers:
 
 - `syncOpenApiSpec`: reads `cardigan.backend.dir` from `local.properties`; fails with "Missing cardigan.backend.dir in local.properties" or "No OpenAPI snapshot at <path>"; otherwise copies the file byte for byte to `api/openapi.json`. Not cacheable, always runs.
-- `checkOpenApiSpec`: without the property, logs "cardigan.backend.dir not set, skipping the OpenAPI drift check" and passes. With it, fails when the snapshot is missing or its bytes differ from `api/openapi.json`, with "api/openapi.json is out of date. Run ./gradlew syncOpenApiSpec." Byte comparison, because the sync copies bytes.
+- `checkOpenApiSpec`: without the property, logs at `quiet` level (`logger.quiet`, so `-q` still shows it) "cardigan.backend.dir not set, skipping the OpenAPI drift check" and passes. With it, fails when the snapshot is missing or its bytes differ from `api/openapi.json`, with "api/openapi.json differs from <path>. Check that the backend checkout is on its up-to-date main branch, then run ./gradlew syncOpenApiSpec." Byte comparison, because the sync copies bytes.
 
 PRISM commit gate gets a step before `android build`:
 
@@ -165,14 +168,14 @@ The first `api/openapi.json` comes from running `syncOpenApiSpec` once and goes 
 
 ### 6. Tests
 
-**Acceptance level (D14).** This change has no UI and no feature uses the helpers yet, so the acceptance tests are `MockEngine` integration tests in `:core:data` commonTest through `HttpClientFactory.create` and the helpers from §2–§3, and the debug-logging acceptance tests go through `appModules(isDebug)` in `:composeApp`. They may use the new public types. A `[plain]` task adds the same rule permanently to `.claude/tdd/project.md`: foundation changes without UI use integration tests as their acceptance level.
+**Acceptance level (D14).** This change has no UI and no feature uses the helpers yet, so the acceptance tests are `MockEngine` integration tests in `:core:data` commonTest through `HttpClientFactory.create` and the helpers from §2–§3, and the debug-logging acceptance tests go through `appModules(isDebug)` in `:composeApp`. They may use the new public types. A `[plain]` task adds the same rule, including the use of the new public types, permanently to `.claude/tdd/project.md`: foundation changes without UI use integration tests as their acceptance level.
 
 
 - Unit (`:core:domain` commonTest): `ApiErrorCode.fromWire`, `FieldErrorCode.fromWire`.
 - Unit (`:core:data` commonTest): `parseProblem`, `parseRetryAfter`.
 - Integration (`:core:data` commonTest, `MockEngine` with `HttpClientFactory.create`): error mapping through `get`/`post`, unknown codes, non-problem bodies, Retry-After, timeouts, request bodies without nulls, unknown fields and enum values in success bodies, and the sample `GET /users/me` with the generated `CurrentUserDto` (D11). Fixtures follow the spec's `Problem` and `CurrentUserDto` shapes.
 - The existing `SafeCallIntegrationTest` and `PlatformSafeCallAndroidTest`/`NSErrorMappingTest` move to the new error type (`.type` on the error).
-- Logging: a test with `logHttp = true` and a capturing Kermit `LogWriter` checks that method, URL, headers and body are logged; `logHttp = false` logs nothing. The debug/release switch itself is `appModules(isDebug)` wiring, checked in `AppModulesTest`.
+- Logging: a test with `logHttp = true` and a capturing Kermit `LogWriter` checks that method, URL, headers and body are logged; `logHttp = false` logs nothing and has no `Logging` plugin installed (`pluginOrNull(Logging)` is null). The debug/release switch itself is `appModules(isDebug)` wiring, checked in `AppModulesTest`.
 - The Gradle tasks and the PRISM step are `[plain]` and verified by running them (sync with the real backend dir, check with an edited copy, check without the property).
 
 ## Risks / Trade-offs
@@ -180,7 +183,8 @@ The first `api/openapi.json` comes from running `syncOpenApiSpec` once and goes 
 - [The multiplatform generator emits infrastructure references (e.g. `OctetByteArray`) for binary fields] → No binary fields in the spec today. If generation output doesn't compile without supporting files, enable only the needed infrastructure files and note it in the convention plugin.
 - [Removing `enum` also removes the enum list from request fields] → Mappers send only known constants; the backend still validates (`INVALID_VALUE`). Accepted in D5.
 - [`explicitNulls = false` also lets a missing nullable response field decode as null] → v1 has no nullable response fields; required fields stay non-null in generated DTOs, so a missing one still fails decoding.
-- [Unredacted debug logs contain passwords and tokens] → Debug builds only, by user decision (D10).
+- [Unredacted debug logs contain passwords and tokens] → Debug builds only, by user decision (D10). Release builds are checked once by hand (task 7.3), because tests pass `isDebug` explicitly and never go through `FLAG_DEBUGGABLE` or `Platform.isDebugBinary`.
+- [`explicitNulls = false` means the client can't send an explicit `null`] → v1 has no nullable request fields (shared `api-conventions` > Null values). The change that first adds one defines how the client sends `null` for it.
 - [The drift check passes silently on machines without a backend checkout] → The skip is logged; CI has no backend either, by design (D3).
 - [Changing `coreDataModule` to a function touches `AppModulesTest` and `CoreDataModuleIntegrationTest`] → Small, covered by the same task.
 

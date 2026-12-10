@@ -22,15 +22,19 @@ The app SHALL keep a committed copy of the backend's OpenAPI snapshot and genera
 - **THEN** the sync fails, names the expected file path, and the committed copy is unchanged
 
 #### Scenario: Both platforms build from the copy
-- **WHEN** the app is built for Android and for iOS from a clean checkout
+- **WHEN** the app is built for Android and for iOS with `local.properties` holding only the base URLs (no `cardigan.backend.dir`)
 - **THEN** both builds succeed with DTOs generated from the committed copy, without a backend checkout
 
 ### Requirement: Drift from the backend snapshot is caught before commit
-A drift check SHALL fail when the committed contract copy differs from the snapshot in the configured backend checkout, and its message SHALL name the sync command. It SHALL pass without comparing when no backend checkout is configured. It SHALL run before every commit that changes the contract copy, the core data module or a feature data module.
+A drift check SHALL fail when the committed contract copy differs from the snapshot in the configured backend checkout, and its message SHALL name the sync command without claiming which side is newer. It SHALL pass without comparing when no backend checkout is configured. It SHALL run before every commit that changes the contract copy, the core data module or a feature data module.
 
 #### Scenario: Backend ahead of the copy
 - **WHEN** the backend snapshot differs from the committed copy and a commit changes a feature data module
 - **THEN** the commit is blocked and the message tells the developer to run the sync
+
+#### Scenario: Backend checkout on an older revision
+- **WHEN** the committed copy differs from the snapshot because the backend checkout is on an older branch
+- **THEN** the message says the copy differs from the backend checkout and that the checkout must be on the backend revision the app targets before syncing
 
 #### Scenario: Copy up to date
 - **WHEN** the committed copy equals the backend snapshot
@@ -79,7 +83,7 @@ A top-level or field error code the app does not know SHALL be reported as unkno
 - **THEN** the failure has the code `VALIDATION_FAILED` and a field error for `name` with an unknown code
 
 ### Requirement: Error bodies that are not problem details fall back to the status
-When an error response has no body, a body that is not problem details, or problem details that can't be read or lack a field shared `api-errors` requires, the failure SHALL report the status category with no problem details. Such a failure SHALL NOT be reported as a decoding failure.
+When an error response has no body, a body that is not problem details, or problem details that can't be read, lack a field shared `api-errors` requires, hold a `null` field error, or have a `min` or `max` that is not an integer, the failure SHALL report the status category with no problem details. Such a failure SHALL NOT be reported as a decoding failure.
 
 #### Scenario: Proxy error page
 - **WHEN** a call gets 502 with an HTML body
@@ -97,12 +101,16 @@ When an error response has no body, a body that is not problem details, or probl
 - **WHEN** a call gets 400 `VALIDATION_FAILED` whose only field error has no `field`
 - **THEN** the failure has the bad-request category and no problem details
 
+#### Scenario: Null field error
+- **WHEN** a call gets 400 `VALIDATION_FAILED` whose `fieldErrors` is `[null]`
+- **THEN** the failure has the bad-request category and no problem details
+
 #### Scenario: Empty body
 - **WHEN** a call gets 401 with no body
 - **THEN** the failure has the unauthorized category and no problem details
 
 ### Requirement: Rate-limited failures carry the retry delay
-A 429 failure SHALL carry the `Retry-After` delay when the header is a whole number of seconds from 1 to 86 400 (24 hours), and no delay otherwise. Shared `api-auth-tokens` "Auth endpoints are rate limited" defines the header.
+A 429 failure SHALL carry the `Retry-After` delay when the header is a whole number of seconds from 1 to 86 400 (24 hours), and no delay otherwise. Failures with any other status SHALL carry no delay. Shared `api-auth-tokens` "Auth endpoints are rate limited" defines the header.
 
 #### Scenario: Valid header
 - **WHEN** a call gets 429 `RATE_LIMITED` with `Retry-After: 30`
@@ -120,6 +128,10 @@ A 429 failure SHALL carry the `Retry-After` delay when the header is a whole num
 - **WHEN** a call gets 429 with `Retry-After: 86401`
 - **THEN** the failure has no delay
 
+#### Scenario: Retry-After on another status
+- **WHEN** a call gets 503 with `Retry-After: 30`
+- **THEN** the failure has the service-unavailable category and no delay
+
 ### Requirement: Successful responses tolerate additive contract changes
 A successful response SHALL be decoded when it contains fields the app does not know, and when an enumerated field holds a value the app does not know. The value SHALL reach the data layer unchanged.
 
@@ -136,14 +148,22 @@ A successful response SHALL be decoded when it contains fields the app does not 
 - **THEN** the call fails with the decoding-failure category
 
 ### Requirement: Absent optional request fields are not sent
-A request body SHALL omit every optional field the caller did not set, and SHALL NOT send it as `null`.
+A request body SHALL omit every optional field the caller did not set, and SHALL NOT send it as `null`. This relies on v1 having no nullable request fields (shared `api-conventions` > Null values). The change that first adds a nullable request field SHALL define how the client sends an explicit `null` for it.
 
 #### Scenario: Partial update
 - **WHEN** a data source sends an update with only `name` set
 - **THEN** the request body contains `name` and no other field
 
 ### Requirement: Requests time out the same on both platforms
-Android and iOS SHALL use the same limits: 15 seconds to connect and 30 seconds for the whole request and between received bytes. A single call MAY set longer limits. A timeout SHALL be reported with the timeout category.
+The client SHALL configure the same limits on Android and iOS: 15 seconds to connect and 30 seconds for the whole request and between received bytes. A single call MAY set longer request and between-bytes limits. A timeout SHALL be reported with the timeout category, including a connect timeout. On iOS the engine applies no separate connect limit; the 30-second between-bytes limit also bounds connecting.
+
+#### Scenario: Configured limits
+- **WHEN** any request is sent without its own limit
+- **THEN** it carries a 15-second connect, 30-second request and 30-second between-bytes limit
+
+#### Scenario: Server does not accept the connection
+- **WHEN** the connection is not set up within the connect limit
+- **THEN** the call fails with the timeout category, not the no-internet category
 
 #### Scenario: Slow server
 - **WHEN** the server does not finish a response within 30 seconds
@@ -158,8 +178,8 @@ Debug builds SHALL log every request and response with method, URL, status, head
 
 #### Scenario: Debug build
 - **WHEN** a debug build sends a request
-- **THEN** the console shows its method, URL, headers and body and the response's status, headers and body
+- **THEN** the app's log (Kermit, tag `HTTP`) receives its method, URL, headers and body and the response's status, headers and body
 
 #### Scenario: Release build
 - **WHEN** a release build sends a request
-- **THEN** nothing about the request or response is logged
+- **THEN** the HTTP client has no logging installed and nothing about the request or response reaches the app's log

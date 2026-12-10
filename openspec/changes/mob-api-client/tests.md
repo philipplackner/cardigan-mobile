@@ -24,6 +24,7 @@ Notes for the test writer:
 | `api-client` > The contract copy comes from the backend snapshot > Snapshot missing | not test-first (Workflow line) |
 | `api-client` > The contract copy comes from the backend snapshot > Both platforms build from the copy | not test-first (Workflow line) |
 | `api-client` > Drift from the backend snapshot is caught before commit > Backend ahead of the copy | not test-first (Workflow line) |
+| `api-client` > Drift from the backend snapshot is caught before commit > Backend checkout on an older revision | not test-first (Workflow line) |
 | `api-client` > Drift from the backend snapshot is caught before commit > Copy up to date | not test-first (Workflow line) |
 | `api-client` > Drift from the backend snapshot is caught before commit > No backend configured | not test-first (Workflow line) |
 | `api-client` > Drift from the backend snapshot is caught before commit > Unrelated commit | not test-first (Workflow line) |
@@ -39,23 +40,26 @@ Notes for the test writer:
 | `api-client` > Error bodies that are not problem details fall back to the status > Truncated problem | A07, C08 |
 | `api-client` > Error bodies that are not problem details fall back to the status > Incomplete problem | A22, C08 |
 | `api-client` > Error bodies that are not problem details fall back to the status > Broken field error | A23, C08 |
-| `api-client` > Error bodies that are not problem details fall back to the status > Empty body | A08, C17 |
+| `api-client` > Error bodies that are not problem details fall back to the status > Null field error | A25, C08 |
+| `api-client` > Error bodies that are not problem details fall back to the status > Empty body | A08 |
+| `api-client` > Error bodies that are not problem details fall back to the status (requirement: non-integer `min`/`max`; design §2: body bytes that can't be decoded) | C08, C17 |
 | `api-client` > Rate-limited failures carry the retry delay > Valid header | A09, C09, C14 |
 | `api-client` > Rate-limited failures carry the retry delay > Missing header | A10 |
 | `api-client` > Rate-limited failures carry the retry delay > Invalid header | A11, C10 |
 | `api-client` > Rate-limited failures carry the retry delay > Delay above 24 hours | A24, C09, C10 |
-| `api-client` > Rate-limited failures carry the retry delay (design §2: only for 429) | C13 |
+| `api-client` > Rate-limited failures carry the retry delay > Retry-After on another status | A26, C13 |
 | `api-client` > Successful responses tolerate additive contract changes > New response field | A12 |
 | `api-client` > Successful responses tolerate additive contract changes > New enum value | A13 |
 | `api-client` > Successful responses tolerate additive contract changes > Malformed success body | A14, C16 |
 | `api-client` > Absent optional request fields are not sent > Partial update | A15 |
 | `api-client` > Requests time out the same on both platforms > Slow server | A16, C19 |
 | `api-client` > Requests time out the same on both platforms > Longer limit for one call | A17, C20 |
-| `api-client` > Requests time out the same on both platforms (requirement: 15 s connect, 30 s socket) | C20 |
+| `api-client` > Requests time out the same on both platforms > Configured limits | C20 |
+| `api-client` > Requests time out the same on both platforms > Server does not accept the connection | A27, C19 |
 | `api-client` > HTTP traffic is logged only in debug builds > Debug build | A18, C21, C22 |
 | `api-client` > HTTP traffic is logged only in debug builds > Release build | A19, C23 |
 | decisions.md D7, D15 / design §1 (`fromWire`, `UNKNOWN` fallback, field codes trimmed and case-insensitive) | C01, C02, C03, C04, C24 |
-| decisions.md D16 / design §2 (strict `parseProblem`) | A22, A23, C08 |
+| decisions.md D16 / design §2 (strict `parseProblem`) | A22, A23, A25, C08 |
 | decisions.md D17 / design §2 (`Retry-After` from 1 to 86 400 s) | A24, C09, C10 |
 | decisions.md D11 (sample `GET /users/me`: 200, 401, 500, 5xx without problem, unknown code) | A03, A04, A06, A12, A14 |
 
@@ -185,7 +189,7 @@ Notes for the test writer:
 - Arrange: handler records the request body and answers 200 with a valid `LabelDto`.
 - Act: `client.patch<UpdateLabelRequest, LabelDto>("/labels/<uuid>", UpdateLabelRequest(name = "Bug"))`.
 - Expect: the recorded body parses to the JSON object `{"name":"Bug"}` with exactly one key; the text does not contain `color` or `null`.
-- Must fail when: the client `Json` keeps `explicitNulls = true` (body is `{"name":"Bug","color":null}`), or `encodeDefaults` sends a default color.
+- Must fail when: the client `Json` sets `encodeDefaults = true` without `explicitNulls = false` (body is `{"name":"Bug","color":null}`).
 
 ### A16: A response that takes longer than 30 seconds times out
 - Source: specs/api-client/spec.md > Requests time out the same on both platforms > Slow server
@@ -206,9 +210,9 @@ Notes for the test writer:
 ### A18: A debug build logs request and response
 - Source: specs/api-client/spec.md > HTTP traffic is logged only in debug builds > Debug build; design.md §3 (Koin), §6
 - Level: integration (`:composeApp` commonTest, `AppModulesTest` or a sibling)
-- Arrange: `koinApplication { modules(appModules(isDebug = true) + module { single<HttpClientEngine> { mockEngine } }) }`; capturing Kermit `LogWriter`; handler answers 201 with header `X-Request-Id: req-7f3a` and a `LabelDto` body whose `name` is `Bug`.
-- Act: the Koin `HttpClient` calls `post<CreateLabelRequest, LabelDto>("/labels", CreateLabelRequest(name = "Bug", color = "AMBER"))`.
-- Expect: the captured messages together contain `POST`, `${BuildKonfig.BASE_URL}/labels`, a request header line with `Content-Type` and `application/json`, the request body text `"color":"AMBER"`, `201`, `X-Request-Id` with `req-7f3a`, and the response body's label `id`.
+- Arrange: `koinApplication { modules(appModules(isDebug = true) + module { single<HttpClientEngine> { mockEngine } }) }`; capturing Kermit `LogWriter` (Kermit is on `:composeApp` commonTest, design §3); handler answers 201 with header `X-Request-Id: req-7f3a` and a body `{"id":"<uuid>","name":"Bug","color":"AMBER"}`. Generated DTOs stay in the data layer, so the test uses its own `@Serializable` fixtures (`LabelFixture(name, color)` for the request, `LabelResponseFixture(id, name, color)` for the response).
+- Act: the Koin `HttpClient` calls `post<LabelFixture, LabelResponseFixture>("/labels", LabelFixture(name = "Bug", color = "AMBER"))`.
+- Expect: the captured messages together contain `POST`, `constructRoute("/labels")`, a request header line with `Content-Type` and `application/json`, the request body text `"color":"AMBER"`, `201`, `X-Request-Id` with `req-7f3a`, and the response body's `id`; and `pluginOrNull(Logging)` on the Koin `HttpClient` is not null.
 - Must fail when: `appModules` does not pass `isDebug` to `coreDataModule`, logging is installed at a level below ALL (no bodies or headers), or the logger is Ktor's default instead of Kermit.
 
 ### A19: A release build logs nothing about HTTP
@@ -216,8 +220,8 @@ Notes for the test writer:
 - Level: integration (`:composeApp` commonTest)
 - Arrange: as A18 with `appModules(isDebug = false)`.
 - Act: same call.
-- Expect: no captured message contains `/labels`, `AMBER`, `req-7f3a` or the label `id`, and no entry has the tag `HTTP`.
-- Must fail when: logging is installed regardless of the flag, or `appModules` passes `true` to `coreDataModule`.
+- Expect: no captured message contains `/labels`, `AMBER`, `req-7f3a` or the response `id`, no entry has the tag `HTTP`, and the Koin `HttpClient` has no `Logging` plugin (`pluginOrNull(Logging)` is null).
+- Must fail when: logging is installed regardless of the flag (including at `LogLevel.NONE` or with Ktor's default logger, which writes to stdout and not to Kermit), or `appModules` passes `true` to `coreDataModule`.
 
 ### A20: A top-level code in another case is unknown
 - Source: specs/api-client/spec.md > Unknown codes keep the status category > Top-level code in another case; decisions.md D15
@@ -258,6 +262,30 @@ Notes for the test writer:
 - Act: same call as A09.
 - Expect: `Result.Error(NetworkError(TOO_MANY_REQUESTS, ApiProblem(RATE_LIMITED, emptyList()), retryAfter = null))`.
 - Must fail when: the value is clamped to 24 hours or passed through as 86 401 s.
+
+### A25: A null field error drops the whole problem
+- Source: specs/api-client/spec.md > Error bodies that are not problem details fall back to the status > Null field error; decisions.md D16
+- Level: integration
+- Arrange: handler answers 400 with an otherwise complete problem `VALIDATION_FAILED` whose `fieldErrors` is `[null]`.
+- Act: `client.post<CreateBoardRequest, BoardDto>("/boards", ...)`.
+- Expect: `Result.Error(NetworkError(BAD_REQUEST))` (problem null).
+- Must fail when: null entries are filtered out and `ApiProblem(VALIDATION_FAILED, emptyList())` is returned, or the decoding failure is reported as `SERIALIZATION`.
+
+### A26: Retry-After on a status other than 429 gives no delay
+- Source: specs/api-client/spec.md > Rate-limited failures carry the retry delay > Retry-After on another status
+- Level: integration
+- Arrange: handler answers 503 with problem `INTERNAL_ERROR`, `fieldErrors: []`, header `Retry-After: 30`.
+- Act: `client.get<CurrentUserDto>("/users/me")`.
+- Expect: `Result.Error(NetworkError(SERVICE_UNAVAILABLE, ApiProblem(INTERNAL_ERROR, emptyList()), retryAfter = null))`.
+- Must fail when: the header is parsed for every status, and the result carries `30.seconds`.
+
+### A27: A connect or socket timeout from the engine is reported as a timeout
+- Source: specs/api-client/spec.md > Requests time out the same on both platforms > Server does not accept the connection; design.md §2 (timeout rule)
+- Level: integration, parameterized (commonTest, runs on Android host and iOS simulator)
+- Arrange: handler throws Ktor's `io.ktor.client.network.sockets.ConnectTimeoutException("connect", null)`; second row: Ktor's `io.ktor.client.network.sockets.SocketTimeoutException("read", null)`.
+- Act: `client.get<CurrentUserDto>("/users/me")`.
+- Expect: `Result.Error(NetworkError(REQUEST_TIMEOUT))` for both rows.
+- Must fail when: on Android the `ConnectException -> NO_INTERNET` branch catches `ConnectTimeoutException` first (it extends `java.net.ConnectException` there), or on iOS `SocketTimeoutException` falls through to `UNKNOWN`.
 
 ## Component tests
 
@@ -341,11 +369,11 @@ Notes for the test writer:
   - each of those six set to `null` (six rows),
   - `"code":409`, `"fieldErrors":{}`,
   - a field error without `field`, a field error without `code`,
-  - `"max":"100"`, `"max":1.5`, `"min":true`,
+  - `"max":"100"`, `"max":1.5`, `"min":true`, `"status":"409"`,
   - `"fieldErrors":[null]`, and `"fieldErrors":[{"field":"name","code":"REQUIRED"},null]`.
 - Act: `parseProblem(body)` for each.
 - Expect: `null` for every row, no exception.
-- Must fail when: the parser is lenient (keeps the code when `title` or `detail` is missing), a missing `code` becomes `ApiErrorCode.UNKNOWN` with a problem, a missing `fieldErrors` becomes an empty list, broken or null field error entries are skipped instead of rejecting the body, `"100"` is coerced to a number (`isLenient`/`coerceInputValues`), or any decoding exception escapes.
+- Must fail when: the parser is lenient (keeps the code when `title` or `detail` is missing), a missing `code` becomes `ApiErrorCode.UNKNOWN` with a problem, a missing `fieldErrors` becomes an empty list, broken or null field error entries are skipped instead of rejecting the body, `"100"` or `"409"` is accepted because the generated DTO is decoded without the JSON type check of design §2 (kotlinx.serialization accepts quoted numbers even when not lenient), or any decoding exception escapes.
 
 ### C09: `parseRetryAfter` accepts positive whole seconds
 - Source: design.md §2 (`parseRetryAfter` rule: "ASCII digits without sign, value from 1 to 86 400"); decisions.md D8, D17; spec Rate-limited failures carry the retry delay
@@ -427,15 +455,15 @@ Notes for the test writer:
 - Expect: `Result.Error(NetworkError(SERIALIZATION))` with no problem.
 - Must fail when: every decoding failure falls back to `parseProblem`, giving a problem on a 200.
 
-### C17: A failure while reading the error body gives the status category, not a decoding failure
-- Source: design.md §2 (`toNetworkError` "Never throws except CancellationException"; "Reading or parsing failures give problem = null, never SERIALIZATION")
+### C17: An error body that can't be decoded as text gives the status category, not a decoding failure
+- Source: design.md §2 (`toNetworkError` "Never throws except CancellationException" for a received body; "Reading or parsing failures give problem = null, never SERIALIZATION")
 - Level: integration
 - Unit under test: `HttpClient.get` → `toNetworkError`
-- Technique: break vector: collaborator failure (body channel closed with an `IOException`)
-- Arrange: handler answers 500 with a `ByteReadChannel` that is closed with `IOException("reset")` before any byte.
+- Technique: break vector: undecodable bytes (invalid UTF-8)
+- Arrange: handler answers 500, `Content-Type: application/problem+json`, with the bytes `byteArrayOf(0xC3.toByte(), 0x28)`.
 - Act: `get<CurrentUserDto>("/users/me")`.
 - Expect: `Result.Error(NetworkError(SERVER_ERROR))` (problem null), no exception.
-- Must fail when: the read exception escapes `toNetworkError` and the outer catch maps it to `UNKNOWN` or `SERIALIZATION`.
+- Must fail when: a decoding exception from `bodyAsText`/`parseProblem` escapes `toNetworkError` and becomes `UNKNOWN` or `SERIALIZATION`.
 
 ### C18: The status category table is unchanged (migrated)
 - Source: specs/api-client/spec.md > Failed calls carry the problem details ("the HTTP status category as before"); design.md §6 (existing `SafeCallIntegrationTest` moves to the new type)
@@ -448,17 +476,17 @@ Notes for the test writer:
 - Must fail when: the new `toNetworkError` changes a status mapping (for example sends 422 to BAD_REQUEST).
 
 ### C19: Exceptions still map to their category, now as `NetworkError` without a problem (migrated)
-- Source: design.md §2 ("Exceptions keep their current mapping and become NetworkError(type) with no problem"), §6
+- Source: design.md §2 ("Exceptions keep their current mapping and become NetworkError(type) with no problem"; timeout rule), §6
 - Level: integration (update `SafeCallIntegrationTest`, `PlatformSafeCallAndroidTest` in androidHostTest, `NSErrorMappingTest` in iosTest)
 - Unit under test: `safeCall` / `platformSafeCall`
-- Technique: collaborator failures
-- Arrange: engine throws `HttpRequestTimeoutException`, `IllegalStateException`, `CancellationException`, plus the platform exceptions the existing platform tests use.
-- Act: `get<ItemFixture>("/items")`.
-- Expect: `NetworkError(REQUEST_TIMEOUT)`, `NetworkError(UNKNOWN)`, cancellation rethrown, and each platform case `NetworkError(<its existing type>)`.
-- Must fail when: exceptions are wrapped with a problem or retry delay, or cancellation is swallowed by the new error path.
+- Technique: collaborator failures; class hierarchy (Ktor's `ConnectTimeoutException` is a `java.net.ConnectException` on Android)
+- Arrange: engine throws `HttpRequestTimeoutException`, `IllegalStateException`, `CancellationException`, plus the platform exceptions the existing platform tests use. New platform rows: `ConnectTimeoutException("connect", null)` in `PlatformSafeCallAndroidTest`, and Ktor's `SocketTimeoutException("read", null)` in `NSErrorMappingTest` (the exception the Darwin engine throws for `NSURLErrorTimedOut`).
+- Act: `get<ItemFixture>("/items")`, or `platformSafeCall` directly in the platform tests.
+- Expect: `NetworkError(REQUEST_TIMEOUT)`, `NetworkError(UNKNOWN)`, cancellation rethrown, each existing platform case `NetworkError(<its existing type>)`, and both new platform rows `NetworkError(REQUEST_TIMEOUT)`; a plain `java.net.ConnectException` still gives `NetworkError(NO_INTERNET)`.
+- Must fail when: exceptions are wrapped with a problem or retry delay, cancellation is swallowed by the new error path, the `ConnectException` branch catches `ConnectTimeoutException` first, or Ktor's `SocketTimeoutException` on iOS falls through to `UNKNOWN`.
 
 ### C20: Every request carries the shared timeouts; a per-call limit applies to that call only
-- Source: design.md §3 (`CONNECT_TIMEOUT` 15 s, `REQUEST_TIMEOUT` 30 s "also used as socket timeout"), §2 ("requestTimeout sets requestTimeoutMillis and socketTimeoutMillis for that request only"); spec Requests time out the same on both platforms
+- Source: design.md §3 (`CONNECT_TIMEOUT` 15 s, `REQUEST_TIMEOUT` 30 s "also used as socket timeout"), §2 ("requestTimeout sets requestTimeoutMillis and socketTimeoutMillis for that request only"); spec Requests time out the same on both platforms > Configured limits, Longer limit for one call
 - Level: integration
 - Unit under test: `HttpClientFactory.create`, `get`/`post`/`patch`/`delete` with `requestTimeout`
 - Technique: state transition (override, then no override), equivalence class per helper
@@ -494,8 +522,8 @@ Notes for the test writer:
 - Technique: default parameter value
 - Arrange: capturing Kermit `LogWriter`.
 - Act: one `POST` with a body, using `create(engine)` without `logHttp`.
-- Expect: no captured entries.
-- Must fail when: the default of `logHttp` is `true`, or `Logging` is installed unconditionally.
+- Expect: no captured entries, and `create(engine).pluginOrNull(Logging)` is null.
+- Must fail when: the default of `logHttp` is `true`, or `Logging` is installed unconditionally (including at `LogLevel.NONE` or with Ktor's default logger).
 
 
 ### C24: `FieldErrorCode.fromWire` trims and ignores case
