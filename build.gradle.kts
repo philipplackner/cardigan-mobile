@@ -11,9 +11,11 @@ plugins {
     alias(libs.plugins.kover) apply false
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.openapiGenerator) apply false
     alias(libs.plugins.convention.coverage)
     alias(libs.plugins.convention.mutation.root)
     alias(libs.plugins.convention.static.analysis.root)
     alias(libs.plugins.convention.ktlint)
     alias(libs.plugins.convention.duplication.root)
+    alias(libs.plugins.convention.openapi.root)
 }

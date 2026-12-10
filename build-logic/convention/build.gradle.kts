@@ -22,6 +22,7 @@ dependencies {
     compileOnly(libs.kover.gradlePlugin)
     compileOnly(libs.detekt.gradlePlugin)
     compileOnly(libs.ktlint.gradlePlugin)
+    compileOnly(libs.openapiGenerator.gradlePlugin)
 
     testImplementation(libs.kotlin.test)
     testImplementation(project(":pitest-filters"))
@@ -213,6 +214,13 @@ gradlePlugin {
                     .get()
                     .pluginId
             implementationClass = "DuplicationRootConventionPlugin"
+        }
+        register("openapiRoot") {
+            id =
+                libs.plugins.convention.openapi.root
+                    .get()
+                    .pluginId
+            implementationClass = "OpenApiRootConventionPlugin"
         }
         register("ktlint") {
             id =
