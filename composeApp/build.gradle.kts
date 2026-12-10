@@ -44,6 +44,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.compose.uiTest)
             implementation(libs.kermit)
+            implementation(libs.ktor.client.logging)
         }
     }
 }
