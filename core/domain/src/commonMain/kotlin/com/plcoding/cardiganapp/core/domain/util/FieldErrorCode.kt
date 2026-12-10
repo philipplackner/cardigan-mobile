@@ -17,7 +17,11 @@ enum class FieldErrorCode {
     companion object {
         /** Trims whitespace and matches the constant name ignoring case; anything else is [UNKNOWN]. */
         fun fromWire(code: String): FieldErrorCode {
-            val normalized = code.trim().map { it.asciiUppercase() }.joinToString("")
+            val normalized =
+                code
+                    .trim()
+                    .map { it.asciiUppercase() }
+                    .joinToString("")
             return entries.firstOrNull { it.name == normalized } ?: UNKNOWN
         }
 
