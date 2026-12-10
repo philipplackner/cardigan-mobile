@@ -33,6 +33,9 @@ gates:
     - name: ktlint
       files: ["**/*.{kt,kts}", ".editorconfig", "gradle/libs.versions.toml"]
       run: ./gradlew ktlintCheck --continue
+    - name: openapi drift
+      files: ["api/openapi.json", "core/data/**", "feature/*/data/**"]
+      run: ./gradlew -q checkOpenApiSpec
     - name: android build
       files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
       run: ./gradlew :androidApp:assembleDebug
