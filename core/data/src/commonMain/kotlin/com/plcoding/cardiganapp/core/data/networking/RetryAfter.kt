@@ -7,5 +7,12 @@ import kotlin.time.Duration.Companion.seconds
 internal val MAX_RETRY_AFTER: Duration = 86_400.seconds
 
 /** `Retry-After` value → delay; null unless it is a positive whole number of seconds. */
-@Suppress("UnusedParameter")
-internal fun parseRetryAfter(value: String?): Duration? = TODO()
+internal fun parseRetryAfter(value: String?): Duration? {
+    if (value.isNullOrEmpty() || !value.all { it in '0'..'9' }) return null
+    val digits = value.trimStart('0')
+    if (digits.isEmpty() || digits.length > MAX_RETRY_AFTER_DIGITS) return null
+    val delay = digits.toLong().seconds
+    return delay.takeIf { it <= MAX_RETRY_AFTER }
+}
+
+private val MAX_RETRY_AFTER_DIGITS = MAX_RETRY_AFTER.inWholeSeconds.toString().length

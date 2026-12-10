@@ -23,7 +23,7 @@
 
 - [x] 4.1 [scaffold] Add `parseProblem(body: String): ApiProblem?` and `parseRetryAfter(value: String?): Duration?` (both `TODO()`) and the `MAX_RETRY_AFTER` constant in `core.data.networking`. Verify with `./gradlew :core:data:compileKotlinIosSimulatorArm64 :core:data:compileAndroidMain`.
 - [x] 4.2 [red] Write C05-C10 from tests.md in `:core:data` commonTest as `ProblemParsingTest` and `RetryAfterParsingTest`.
-- [ ] 4.3 [green] Implement `parseProblem` (strict, D16: JSON type check for `status`/`min`/`max` on the `JsonObject`, then the generated `Problem` DTO, design §2) and `parseRetryAfter` (1 to 86 400 seconds, D17), and remove their `@Suppress("UnusedParameter")`. Verify with the tests of 4.2 passing.
+- [x] 4.3 [green] Implement `parseProblem` (strict, D16: JSON type check for `status`/`min`/`max` on the `JsonObject`, then the generated `Problem` DTO, design §2) and `parseRetryAfter` (1 to 86 400 seconds, D17), and remove their `@Suppress("UnusedParameter")`. Verify with the tests of 4.2 passing.
 
 ## 5. HTTP client and safe call helpers (`:core:data`, `:composeApp`)
 
