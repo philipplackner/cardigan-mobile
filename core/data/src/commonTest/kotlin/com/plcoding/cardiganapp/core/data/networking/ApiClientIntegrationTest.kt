@@ -101,7 +101,7 @@ class ApiClientIntegrationTest {
         extraHeaders: Headers = Headers.Empty,
     ): HttpClient = clientWith { respondProblem(status, body, extraHeaders) }
 
-    /** Runs the engine on the test scheduler, so handler delays and the client's timeouts use virtual time. */
+    // Runs the engine on the test scheduler, so handler delays and the client's timeouts use virtual time.
     private fun TestScope.clientOnTestTime(handler: MockRequestHandler): HttpClient =
         HttpClientFactory.create(
             MockEngine(

@@ -84,7 +84,8 @@ class SafeCallIntegrationTest {
             listOf(502, 504).forEach { status ->
                 val result = clientRespondingWith(HttpStatusCode.fromValue(status)).get<ItemFixture>("/items")
 
-                assertThat(result, name = "status $status").isEqualTo(Result.Error(NetworkError(DataError.Network.SERVER_ERROR)))
+                assertThat(result, name = "status $status")
+                    .isEqualTo(Result.Error(NetworkError(DataError.Network.SERVER_ERROR)))
             }
         }
 
@@ -95,7 +96,8 @@ class SafeCallIntegrationTest {
             listOf(418, 451).forEach { status ->
                 val result = clientRespondingWith(HttpStatusCode.fromValue(status)).get<ItemFixture>("/items")
 
-                assertThat(result, name = "status $status").isEqualTo(Result.Error(NetworkError(DataError.Network.UNKNOWN)))
+                assertThat(result, name = "status $status")
+                    .isEqualTo(Result.Error(NetworkError(DataError.Network.UNKNOWN)))
             }
         }
 
