@@ -40,8 +40,9 @@
 ## 7. Integration
 
 - [x] 7.1 [plain] Run `openspec validate mob-api-client --strict` and the full check from `.claude/tdd/project.md` (`./gradlew :androidApp:assembleDebug testAndroidHostTest iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64` plus `./gradlew -p build-logic :convention:test`). Verify both pass.
-- [ ] 7.2 [plain] Run `./gradlew checkOpenApiSpec detekt ktlintCheck konsist duplicationCheck coverageDiff`. Verify all pass and the coverage report leaves out the `generated` package.
+- [x] 7.2 [plain] Run `./gradlew checkOpenApiSpec detekt ktlintCheck konsist duplicationCheck coverageDiff`. Verify all pass and the coverage report leaves out the `generated` package.
 - [ ] 7.3 [plain] Check that release builds don't log HTTP traffic: install `./gradlew :androidApp:assembleRelease` (signed with the debug key for the check) and an iOS Release-configuration build on the simulator, trigger one API call (against the local backend or with no server running), and confirm that logcat and the Xcode console show no `HTTP`-tagged or Ktor log lines. Verify by recording the result in the task.
+  Deferred by the user: no code path calls the HttpClient yet; run this check in the first change that calls a real endpoint.
 
 ## Workflow follow-up
 
