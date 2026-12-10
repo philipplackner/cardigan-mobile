@@ -16,7 +16,12 @@ enum class FieldErrorCode {
 
     companion object {
         /** Trims whitespace and matches the constant name ignoring case; anything else is [UNKNOWN]. */
-        @Suppress("UnusedParameter")
-        fun fromWire(code: String): FieldErrorCode = TODO()
+        fun fromWire(code: String): FieldErrorCode {
+            val normalized = code.trim().map { it.asciiUppercase() }.joinToString("")
+            return entries.firstOrNull { it.name == normalized } ?: UNKNOWN
+        }
+
+        // Unicode case mapping would let e.g. the dotless `ı` match `I`, so only ASCII letters fold.
+        private fun Char.asciiUppercase(): Char = if (this in 'a'..'z') this - ('a' - 'A') else this
     }
 }

@@ -2,7 +2,7 @@
 
 ## 1. Acceptance tests
 
-- [ ] 1.1 [acceptance-red] Write A01-A27 from tests.md. A01-A17 and A20-A27 go into `:core:data` commonTest as `ApiClientIntegrationTest` (MockEngine through `HttpClientFactory.create` and the helpers, spec-shaped `Problem`, `CurrentUserDto`, `LabelDto` and request DTO fixtures); A18-A19 go into `:composeApp` commonTest as `HttpLoggingAppModulesTest` (through `appModules(isDebug)`, with their own `@Serializable` fixtures instead of generated DTOs).
+- [x] 1.1 [acceptance-red] Write A01-A27 from tests.md. A01-A17 and A20-A27 go into `:core:data` commonTest as `ApiClientIntegrationTest` (MockEngine through `HttpClientFactory.create` and the helpers, spec-shaped `Problem`, `CurrentUserDto`, `LabelDto` and request DTO fixtures); A18-A19 go into `:composeApp` commonTest as `HttpLoggingAppModulesTest` (through `appModules(isDebug)`, with their own `@Serializable` fixtures instead of generated DTOs).
 
 ## 2. Build setup and contract
 
@@ -16,19 +16,19 @@
 ## 3. Error codes and network error (`:core:domain`)
 
 - [x] 3.1 [scaffold] Add `ApiErrorCode`, `FieldErrorCode` (both with `fromWire` = `TODO()`), `ApiFieldError`, `ApiProblem` and `NetworkError : DataError` in `core.domain.util` as design §1 names them. Verify with `./gradlew :core:domain:compileKotlinIosSimulatorArm64 :core:domain:compileAndroidMain`.
-- [ ] 3.2 [red] Write C01-C04 and C24 from tests.md in `:core:domain` commonTest as `ApiErrorCodeTest` and `FieldErrorCodeTest`.
-- [ ] 3.3 [green] Implement both `fromWire` functions (exact for top-level codes, trimmed and case-insensitive for field codes, D15) and remove their `@Suppress("UnusedParameter")`. Verify with the tests of 3.2 passing.
+- [x] 3.2 [red] Write C01-C04 and C24 from tests.md in `:core:domain` commonTest as `ApiErrorCodeTest` and `FieldErrorCodeTest`.
+- [x] 3.3 [green] Implement both `fromWire` functions (exact for top-level codes, trimmed and case-insensitive for field codes, D15) and remove their `@Suppress("UnusedParameter")`. Verify with the tests of 3.2 passing.
 
 ## 4. Problem and Retry-After parsing (`:core:data`)
 
 - [x] 4.1 [scaffold] Add `parseProblem(body: String): ApiProblem?` and `parseRetryAfter(value: String?): Duration?` (both `TODO()`) and the `MAX_RETRY_AFTER` constant in `core.data.networking`. Verify with `./gradlew :core:data:compileKotlinIosSimulatorArm64 :core:data:compileAndroidMain`.
-- [ ] 4.2 [red] Write C05-C10 from tests.md in `:core:data` commonTest as `ProblemParsingTest` and `RetryAfterParsingTest`.
+- [x] 4.2 [red] Write C05-C10 from tests.md in `:core:data` commonTest as `ProblemParsingTest` and `RetryAfterParsingTest`.
 - [ ] 4.3 [green] Implement `parseProblem` (strict, D16: JSON type check for `status`/`min`/`max` on the `JsonObject`, then the generated `Problem` DTO, design §2) and `parseRetryAfter` (1 to 86 400 seconds, D17), and remove their `@Suppress("UnusedParameter")`. Verify with the tests of 4.2 passing.
 
 ## 5. HTTP client and safe call helpers (`:core:data`, `:composeApp`)
 
 - [x] 5.1 [scaffold] Add the `requestTimeout: Duration? = null` parameter to the helpers (design §2); add `HttpResponse.toNetworkError()` (`TODO()`), `HttpClientFactory.CONNECT_TIMEOUT`/`REQUEST_TIMEOUT`, the `logHttp` parameter of `create`, and `KermitHttpLogger` (`log` = `TODO()`). Add Kermit to `:core:data` and to `:composeApp` commonTest. The existing tests must still compile and pass. Verify with `./gradlew :composeApp:compileKotlinIosSimulatorArm64 :composeApp:compileAndroidMain`.
-- [ ] 5.2 [red] Write C11-C23 from tests.md: C11-C17 and C20 in `:core:data` commonTest as `ErrorResponseMappingTest` and `HttpTimeoutTest`; migrate `SafeCallIntegrationTest`, `PlatformSafeCallAndroidTest` and `NSErrorMappingTest` to the new error type for C18-C19; C21-C23 as `HttpLoggingTest`; update `CoreDataModuleIntegrationTest` and `AppModulesTest` to the `coreDataModule(logHttp)` signature.
+- [x] 5.2 [red] Write C11-C23 from tests.md: C11-C17 and C20 in `:core:data` commonTest as `ErrorResponseMappingTest` and `HttpTimeoutTest`; migrate `SafeCallIntegrationTest`, `PlatformSafeCallAndroidTest` and `NSErrorMappingTest` to the new error type for C18-C19; C21-C23 as `HttpLoggingTest`; update `CoreDataModuleIntegrationTest` and `AppModulesTest` to the `coreDataModule(logHttp)` signature.
 - [ ] 5.3 [green] Change the helper signatures to `Result<T, NetworkError>` (design §2) and update the Android and iOS `platformSafeCall` actuals to the new type; turn `coreDataModule` into `fun coreDataModule(logHttp: Boolean): Module` with `appModules(isDebug)` passing `isDebug`. Implement `toNetworkError` and wire it into `responseToResult`, map exceptions to `NetworkError(type)` on both platforms (including Ktor's `ConnectTimeoutException` and `SocketTimeoutException` as `REQUEST_TIMEOUT`, design §2), add the per-call timeout to the helpers. Remove the `@Suppress("UnusedParameter")` of the four helpers and the `@Suppress("RedundantSuspendModifier")` of `toNetworkError`. Verify with the tests of 5.2 for C11-C19 passing on Android host and iOS simulator.
 - [ ] 5.4 [green] Configure `HttpClientFactory`: `HttpTimeout` (15 s / 30 s / 30 s), `Json { ignoreUnknownKeys = true; explicitNulls = false }`, and with `logHttp` the Ktor `Logging` plugin at `LogLevel.ALL` through `KermitHttpLogger` (tag `HTTP`, debug severity, no redaction), and remove the `@Suppress("UnusedParameter")` of `create`. Verify with the tests of 5.2 for C20-C23 passing.
 - [ ] 5.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew :core:data:testAndroidHostTest :core:data:iosSimulatorArm64Test :composeApp:testAndroidHostTest :composeApp:iosSimulatorArm64Test` passing.
