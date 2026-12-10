@@ -23,7 +23,7 @@ data class AppBuildInfo(
 
 /**
  * Starts Koin. Call exactly once per process, from the Android `Application` and the iOS app init.
- * [isDebug] binds the temporary auth fixture (D3, removed in add-auth-ui task 9.1).
+ * [isDebug] binds the temporary auth fixture (D3, removed in add-auth-ui task 9.1) and turns on HTTP logging.
  */
 fun initKoin(
     isDebug: Boolean = false,
@@ -38,7 +38,7 @@ fun initKoin(
 fun appModules(isDebug: Boolean = false): List<Module> =
     listOf(
         module { single { AppBuildInfo(isDebug) } },
-        coreDataModule,
+        coreDataModule(logHttp = isDebug),
         appModule,
         authPresentationModule,
         boardsDataModule,

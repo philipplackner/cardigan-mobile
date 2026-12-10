@@ -1,6 +1,7 @@
 package com.plcoding.cardiganapp.core.data.networking
 
 import com.plcoding.cardiganapp.core.domain.util.DataError
+import com.plcoding.cardiganapp.core.domain.util.NetworkError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import io.ktor.client.engine.darwin.DarwinHttpRequestException
 import io.ktor.client.statement.HttpResponse
@@ -15,8 +16,8 @@ import platform.Foundation.NSURLErrorTimedOut
 
 actual suspend fun <T> platformSafeCall(
     execute: suspend () -> HttpResponse,
-    handleResponse: suspend (HttpResponse) -> Result<T, DataError.Network>,
-): Result<T, DataError.Network> =
+    handleResponse: suspend (HttpResponse) -> Result<T, NetworkError>,
+): Result<T, NetworkError> =
     try {
         handleResponse(execute())
     } catch (e: Exception) {
@@ -25,7 +26,7 @@ actual suspend fun <T> platformSafeCall(
                 is DarwinHttpRequestException -> e.origin.toNetworkError()
                 else -> e.toCommonNetworkError()
             }
-        Result.Error(error)
+        Result.Error(NetworkError(error))
     }
 
 internal fun NSError.toNetworkError(): DataError.Network {

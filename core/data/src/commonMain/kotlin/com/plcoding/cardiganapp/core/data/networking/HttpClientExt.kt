@@ -6,7 +6,11 @@ import com.plcoding.cardiganapp.core.domain.util.NetworkError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -15,6 +19,8 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import io.ktor.serialization.ContentConvertException
@@ -23,83 +29,83 @@ import kotlinx.serialization.SerializationException
 import kotlin.reflect.typeOf
 import kotlin.time.Duration
 
-@Suppress("UnusedParameter")
 suspend inline fun <reified Response> HttpClient.get(
     route: String,
     queryParameters: Map<String, Any?> = mapOf(),
     requestTimeout: Duration? = null,
-): Result<Response, DataError.Network> =
+): Result<Response, NetworkError> =
     safeCall {
         get {
             url(constructRoute(route))
+            applyTimeout(requestTimeout)
             queryParameters.forEach { (key, value) ->
                 parameter(key, value)
             }
         }
     }
 
-@Suppress("UnusedParameter")
 suspend inline fun <reified Request, reified Response> HttpClient.post(
     route: String,
     body: Request,
     requestTimeout: Duration? = null,
-): Result<Response, DataError.Network> =
+): Result<Response, NetworkError> =
     safeCall {
         post {
             url(constructRoute(route))
+            applyTimeout(requestTimeout)
             setBody(body)
         }
     }
 
-@Suppress("UnusedParameter")
 suspend inline fun <reified Request, reified Response> HttpClient.patch(
     route: String,
     body: Request,
     requestTimeout: Duration? = null,
-): Result<Response, DataError.Network> =
+): Result<Response, NetworkError> =
     safeCall {
         patch {
             url(constructRoute(route))
+            applyTimeout(requestTimeout)
             setBody(body)
         }
     }
 
-@Suppress("UnusedParameter")
 suspend inline fun <reified Response> HttpClient.delete(
     route: String,
     queryParameters: Map<String, Any?> = mapOf(),
     requestTimeout: Duration? = null,
-): Result<Response, DataError.Network> =
+): Result<Response, NetworkError> =
     safeCall {
         delete {
             url(constructRoute(route))
+            applyTimeout(requestTimeout)
             queryParameters.forEach { (key, value) ->
                 parameter(key, value)
             }
         }
     }
 
-suspend inline fun <reified T> safeCall(noinline execute: suspend () -> HttpResponse): Result<T, DataError.Network> =
+suspend inline fun <reified T> safeCall(noinline execute: suspend () -> HttpResponse): Result<T, NetworkError> =
     platformSafeCall(
         execute = execute,
         handleResponse = { response -> responseToResult(response) },
     )
 
 /**
- * Runs the request and maps exceptions to [DataError.Network]. Connectivity exceptions differ
+ * Runs the request and maps exceptions to a [NetworkError] without problem details. Connectivity exceptions differ
  * per engine (OkHttp on Android, Darwin on iOS), so each platform adds its own mapping on top of
  * [toCommonNetworkError]. [CancellationException] is always rethrown.
  */
 expect suspend fun <T> platformSafeCall(
     execute: suspend () -> HttpResponse,
-    handleResponse: suspend (HttpResponse) -> Result<T, DataError.Network>,
-): Result<T, DataError.Network>
+    handleResponse: suspend (HttpResponse) -> Result<T, NetworkError>,
+): Result<T, NetworkError>
 
 /**
- * Maps a response to a [Result] by HTTP status only. Error bodies are never parsed, so bodies
- * that aren't problem details (e.g. from a proxy) are handled the same way.
+ * Maps a response to a [Result]. A failed response keeps its status category and also carries the
+ * problem details and, for `429`, the `Retry-After` delay when the response has them.
  */
-suspend inline fun <reified T> responseToResult(response: HttpResponse): Result<T, DataError.Network> =
+suspend inline fun <reified T> responseToResult(response: HttpResponse): Result<T, NetworkError> =
     if (response.status.isSuccess()) {
         if (typeOf<T>() == typeOf<Unit>()) {
             Result.Success(Unit as T)
@@ -107,13 +113,41 @@ suspend inline fun <reified T> responseToResult(response: HttpResponse): Result<
             Result.Success(response.body<T>())
         }
     } else {
-        Result.Error(response.status.toNetworkError())
+        Result.Error(response.toNetworkError())
     }
 
 /** Reads the received error body of [this] non-2xx response. Never throws except CancellationException. */
 @PublishedApi
-@Suppress("RedundantSuspendModifier")
-internal suspend fun HttpResponse.toNetworkError(): NetworkError = TODO()
+internal suspend fun HttpResponse.toNetworkError(): NetworkError {
+    val body =
+        try {
+            bodyAsText()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    return NetworkError(
+        type = status.toNetworkError(),
+        problem = body?.let(::parseProblem),
+        retryAfter =
+            if (status == HttpStatusCode.TooManyRequests) {
+                parseRetryAfter(headers[HttpHeaders.RetryAfter])
+            } else {
+                null
+            },
+    )
+}
+
+/** Overrides the request and socket timeouts for this request only; `null` keeps the client's. */
+@PublishedApi
+internal fun HttpRequestBuilder.applyTimeout(requestTimeout: Duration?) {
+    if (requestTimeout == null) return
+    timeout {
+        requestTimeoutMillis = requestTimeout.inWholeMilliseconds
+        socketTimeoutMillis = requestTimeout.inWholeMilliseconds
+    }
+}
 
 private val SERVER_ERROR_STATUSES = 500..599
 
@@ -153,7 +187,10 @@ internal fun Exception.toCommonNetworkError(): DataError.Network =
     when (this) {
         is CancellationException -> throw this
 
-        is HttpRequestTimeoutException -> DataError.Network.REQUEST_TIMEOUT
+        is HttpRequestTimeoutException,
+        is ConnectTimeoutException,
+        is SocketTimeoutException,
+        -> DataError.Network.REQUEST_TIMEOUT
 
         // Ktor wraps body decoding failures in JsonConvertException, not SerializationException.
         is SerializationException, is ContentConvertException -> DataError.Network.SERIALIZATION

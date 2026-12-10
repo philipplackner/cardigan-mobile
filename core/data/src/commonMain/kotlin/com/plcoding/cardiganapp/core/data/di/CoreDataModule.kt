@@ -7,8 +7,9 @@ import org.koin.dsl.module
 /** Provides the platform [io.ktor.client.engine.HttpClientEngine]. */
 expect val coreDataPlatformModule: Module
 
-val coreDataModule =
+/** [logHttp] turns on full HTTP logging; pass `true` in debug builds only. */
+fun coreDataModule(logHttp: Boolean): Module =
     module {
         includes(coreDataPlatformModule)
-        single { HttpClientFactory.create(get()) }
+        single { HttpClientFactory.create(get(), logHttp) }
     }

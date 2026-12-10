@@ -48,7 +48,8 @@ private fun JsonObject.hasFieldErrorShape(): Boolean =
 
 private fun JsonElement?.isString(): Boolean = this is JsonPrimitive && this !is JsonNull && isString
 
-private fun JsonElement?.isInteger(): Boolean = this is JsonPrimitive && this !is JsonNull && !isString && longOrNull != null
+private fun JsonElement?.isInteger(): Boolean =
+    this is JsonPrimitive && this !is JsonNull && !isString && longOrNull != null
 
 private fun JsonElement?.isAbsentOrInteger(): Boolean = this == null || this is JsonNull || isInteger()
 

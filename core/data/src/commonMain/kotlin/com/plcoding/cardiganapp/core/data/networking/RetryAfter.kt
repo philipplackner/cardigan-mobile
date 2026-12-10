@@ -15,4 +15,7 @@ internal fun parseRetryAfter(value: String?): Duration? {
     return delay.takeIf { it <= MAX_RETRY_AFTER }
 }
 
-private val MAX_RETRY_AFTER_DIGITS = MAX_RETRY_AFTER.inWholeSeconds.toString().length
+private val MAX_RETRY_AFTER_DIGITS =
+    MAX_RETRY_AFTER.inWholeSeconds
+        .toString()
+        .length

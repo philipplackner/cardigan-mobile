@@ -31,7 +31,7 @@ class CoreDataModuleIntegrationTest {
             val koin =
                 startKoin {
                     modules(
-                        coreDataModule,
+                        coreDataModule(logHttp = false),
                         module { single<HttpClientEngine> { engine } },
                     )
                 }.koin

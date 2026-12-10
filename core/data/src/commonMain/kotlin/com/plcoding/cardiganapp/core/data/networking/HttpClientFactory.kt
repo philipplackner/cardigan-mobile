@@ -2,12 +2,14 @@ package com.plcoding.cardiganapp.core.data.networking
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.serialization.json.Json
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -18,18 +20,24 @@ object HttpClientFactory {
     val REQUEST_TIMEOUT: Duration = 30.seconds
 
     /** [logHttp] logs every request and response in full through Kermit; pass `true` in debug builds only. */
-    @Suppress("UnusedParameter")
     fun create(
         engine: HttpClientEngine,
         logHttp: Boolean = false,
     ): HttpClient =
         HttpClient(engine) {
+            install(HttpTimeout) {
+                connectTimeoutMillis = CONNECT_TIMEOUT.inWholeMilliseconds
+                requestTimeoutMillis = REQUEST_TIMEOUT.inWholeMilliseconds
+                socketTimeoutMillis = REQUEST_TIMEOUT.inWholeMilliseconds
+            }
             install(ContentNegotiation) {
-                json(
-                    Json {
-                        ignoreUnknownKeys = true
-                    },
-                )
+                json(apiJson)
+            }
+            if (logHttp) {
+                install(Logging) {
+                    level = LogLevel.ALL
+                    logger = KermitHttpLogger()
+                }
             }
             defaultRequest {
                 contentType(ContentType.Application.Json)

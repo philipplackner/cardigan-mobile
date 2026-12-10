@@ -7,6 +7,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import com.plcoding.cardiganapp.core.data.BuildKonfig
 import com.plcoding.cardiganapp.core.domain.util.DataError
+import com.plcoding.cardiganapp.core.domain.util.NetworkError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
@@ -49,6 +50,7 @@ class SafeCallIntegrationTest {
         content: String = "",
     ) = clientWith { respond(content = content, status = status, headers = jsonHeaders) }
 
+    // tests.md: mob-api-client C18
     @Test
     fun every_status_from_the_error_catalog_maps_to_its_network_error() =
         runTest {
@@ -71,27 +73,29 @@ class SafeCallIntegrationTest {
             expected.forEach { (status, error) ->
                 val result = clientRespondingWith(HttpStatusCode.fromValue(status)).get<ItemFixture>("/items")
 
-                assertThat(result, name = "status $status").isEqualTo(Result.Error(error))
+                assertThat(result, name = "status $status").isEqualTo(Result.Error(NetworkError(error)))
             }
         }
 
+    // tests.md: mob-api-client C18
     @Test
     fun other_5xx_statuses_map_to_server_error() =
         runTest {
             listOf(502, 504).forEach { status ->
                 val result = clientRespondingWith(HttpStatusCode.fromValue(status)).get<ItemFixture>("/items")
 
-                assertThat(result, name = "status $status").isEqualTo(Result.Error(DataError.Network.SERVER_ERROR))
+                assertThat(result, name = "status $status").isEqualTo(Result.Error(NetworkError(DataError.Network.SERVER_ERROR)))
             }
         }
 
+    // tests.md: mob-api-client C18
     @Test
     fun unlisted_4xx_statuses_map_to_unknown() =
         runTest {
             listOf(418, 451).forEach { status ->
                 val result = clientRespondingWith(HttpStatusCode.fromValue(status)).get<ItemFixture>("/items")
 
-                assertThat(result, name = "status $status").isEqualTo(Result.Error(DataError.Network.UNKNOWN))
+                assertThat(result, name = "status $status").isEqualTo(Result.Error(NetworkError(DataError.Network.UNKNOWN)))
             }
         }
 
@@ -126,7 +130,7 @@ class SafeCallIntegrationTest {
 
             val result = client.get<ItemFixture>("/items/1")
 
-            assertThat(result).isEqualTo(Result.Error(DataError.Network.SERIALIZATION))
+            assertThat(result).isEqualTo(Result.Error(NetworkError(DataError.Network.SERIALIZATION)))
         }
 
     @Test
@@ -148,9 +152,10 @@ class SafeCallIntegrationTest {
 
             val result = client.get<ItemFixture>("/items")
 
-            assertThat(result).isEqualTo(Result.Error(DataError.Network.SERVER_ERROR))
+            assertThat(result).isEqualTo(Result.Error(NetworkError(DataError.Network.SERVER_ERROR)))
         }
 
+    // tests.md: mob-api-client C19
     @Test
     fun request_timeout_exception_maps_to_request_timeout() =
         runTest {
@@ -158,9 +163,10 @@ class SafeCallIntegrationTest {
 
             val result = client.get<ItemFixture>("/items")
 
-            assertThat(result).isEqualTo(Result.Error(DataError.Network.REQUEST_TIMEOUT))
+            assertThat(result).isEqualTo(Result.Error(NetworkError(DataError.Network.REQUEST_TIMEOUT)))
         }
 
+    // tests.md: mob-api-client C19
     @Test
     fun unexpected_exception_maps_to_unknown() =
         runTest {
@@ -168,9 +174,10 @@ class SafeCallIntegrationTest {
 
             val result = client.get<ItemFixture>("/items")
 
-            assertThat(result).isEqualTo(Result.Error(DataError.Network.UNKNOWN))
+            assertThat(result).isEqualTo(Result.Error(NetworkError(DataError.Network.UNKNOWN)))
         }
 
+    // tests.md: mob-api-client C19
     @Test
     fun cancellation_is_rethrown_instead_of_mapped() =
         runTest {

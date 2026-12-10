@@ -3,9 +3,11 @@ package com.plcoding.cardiganapp.core.data.networking
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import com.plcoding.cardiganapp.core.domain.util.DataError
+import com.plcoding.cardiganapp.core.domain.util.NetworkError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import io.ktor.client.engine.darwin.DarwinHttpRequestException
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.network.sockets.SocketTimeoutException
 import kotlinx.coroutines.test.runTest
 import platform.Foundation.NSCocoaErrorDomain
 import platform.Foundation.NSError
@@ -71,6 +73,7 @@ class NSErrorMappingTest {
         assertThat(error.toNetworkError()).isEqualTo(DataError.Network.UNKNOWN)
     }
 
+    // tests.md: mob-api-client C19
     @Test
     fun `darwin exception thrown by the engine is mapped through its ns error`() =
         runTest {
@@ -79,6 +82,16 @@ class NSErrorMappingTest {
                     MockEngine { throw DarwinHttpRequestException(urlError(NSURLErrorNotConnectedToInternet)) },
                 )
 
-            assertThat(client.get<Unit>("/items")).isEqualTo(Result.Error(DataError.Network.NO_INTERNET))
+            assertThat(client.get<Unit>("/items")).isEqualTo(Result.Error(NetworkError(DataError.Network.NO_INTERNET)))
+        }
+
+    // tests.md: mob-api-client C19
+    @Test
+    fun `ktor socket timeout thrown by the engine maps to request timeout`() =
+        runTest {
+            val client = HttpClientFactory.create(MockEngine { throw SocketTimeoutException("read", null) })
+
+            assertThat(client.get<Unit>("/items"))
+                .isEqualTo(Result.Error(NetworkError(DataError.Network.REQUEST_TIMEOUT)))
         }
 }
