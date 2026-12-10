@@ -15,13 +15,13 @@
 
 ## 3. Error codes and network error (`:core:domain`)
 
-- [ ] 3.1 [scaffold] Add `ApiErrorCode`, `FieldErrorCode` (both with `fromWire` = `TODO()`), `ApiFieldError`, `ApiProblem` and `NetworkError : DataError` in `core.domain.util` as design §1 names them. Verify with `./gradlew :core:domain:compileKotlinIosSimulatorArm64 :core:domain:compileAndroidMain`.
+- [x] 3.1 [scaffold] Add `ApiErrorCode`, `FieldErrorCode` (both with `fromWire` = `TODO()`), `ApiFieldError`, `ApiProblem` and `NetworkError : DataError` in `core.domain.util` as design §1 names them. Verify with `./gradlew :core:domain:compileKotlinIosSimulatorArm64 :core:domain:compileAndroidMain`.
 - [ ] 3.2 [red] Write C01-C04 and C24 from tests.md in `:core:domain` commonTest as `ApiErrorCodeTest` and `FieldErrorCodeTest`.
 - [ ] 3.3 [green] Implement both `fromWire` functions (exact for top-level codes, trimmed and case-insensitive for field codes, D15). Verify with the tests of 3.2 passing.
 
 ## 4. Problem and Retry-After parsing (`:core:data`)
 
-- [ ] 4.1 [scaffold] Add `parseProblem(body: String): ApiProblem?` and `parseRetryAfter(value: String?): Duration?` (both `TODO()`) and the `MAX_RETRY_AFTER` constant in `core.data.networking`. Verify with `./gradlew :core:data:compileKotlinIosSimulatorArm64 :core:data:compileAndroidMain`.
+- [x] 4.1 [scaffold] Add `parseProblem(body: String): ApiProblem?` and `parseRetryAfter(value: String?): Duration?` (both `TODO()`) and the `MAX_RETRY_AFTER` constant in `core.data.networking`. Verify with `./gradlew :core:data:compileKotlinIosSimulatorArm64 :core:data:compileAndroidMain`.
 - [ ] 4.2 [red] Write C05-C10 from tests.md in `:core:data` commonTest as `ProblemParsingTest` and `RetryAfterParsingTest`.
 - [ ] 4.3 [green] Implement `parseProblem` (strict, D16: JSON type check for `status`/`min`/`max` on the `JsonObject`, then the generated `Problem` DTO, design §2) and `parseRetryAfter` (1 to 86 400 seconds, D17). Verify with the tests of 4.2 passing.
 
