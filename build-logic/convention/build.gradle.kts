@@ -215,6 +215,14 @@ gradlePlugin {
                     .pluginId
             implementationClass = "DuplicationRootConventionPlugin"
         }
+        register("openapi") {
+            id =
+                libs.plugins.convention.openapi
+                    .asProvider()
+                    .get()
+                    .pluginId
+            implementationClass = "OpenApiConventionPlugin"
+        }
         register("openapiRoot") {
             id =
                 libs.plugins.convention.openapi.root
