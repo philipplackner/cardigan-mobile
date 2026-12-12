@@ -56,4 +56,28 @@ gates:
 
 baseBranch: master             # what turn and push compare against
 
+# The agent asks before it edits these, so it can't loosen a gate to make something pass.
+protect:
+  - ".prism/**"
+  - prism
+  - prism.cmd
+  - ".githooks/**"
+  - ".claude/settings.json"
+  - ".claude/settings.local.json"
+  - ".claude/hooks/**"
+  - ".claude/tdd/*.sh"
+  - ".claude/tdd/tdd.conf"
+  - ".editorconfig"
+  - ".jscpd.json"
+  - "config/detekt/**"
+  - "**/detekt-baseline.xml"
+  - "**/baseline.xml"
+  - "tooling/**"
+  - scripts/android-device-tests.sh
+  - build-logic/build.gradle.kts
+  - build-logic/convention/build.gradle.kts
+  - "build-logic/pitest-filters/**"
+  - "build-logic/convention/src/main/kotlin/{Detekt,Ktlint,Kover,Coverage,Mutation,MutationRoot,DuplicationRoot,StaticAnalysisRoot,OpenApi,OpenApiRoot}ConventionPlugin.kt"
+  - "build-logic/convention/src/main/kotlin/com/plcoding/cardiganapp/convention/{CheckOpenApiSpecTask,CodeExclusions,Coverage,CoverageDiffTask,CoverageSummaryTask,DuplicationCheckTask,KtlintFile,Mutation,MutationCounts,MutationExclusions,MutationReportTask,Percent,PitestAggregateAction,PitestTask,StaticAnalysis,StaticAnalysisVerifyTask}.kt"
+
 harness: claude-code
