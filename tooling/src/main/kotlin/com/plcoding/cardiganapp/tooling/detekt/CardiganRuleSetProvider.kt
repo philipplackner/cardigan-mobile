@@ -19,6 +19,7 @@ class CardiganRuleSetProvider : RuleSetProvider {
                 ::HardcodedUiText,
                 ::LongComment,
                 ::NoSpacesInDeviceTestNames,
+                ::ClassCouldBeObject,
             ),
         )
 }

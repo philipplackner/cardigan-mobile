@@ -185,3 +185,5 @@ cardigan:
     severity: warning
     maxLines: 2
     maxLength: 149
+  ClassCouldBeObject:
+    active: true

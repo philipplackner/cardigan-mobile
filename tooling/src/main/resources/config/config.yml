@@ -14,3 +14,7 @@ cardigan:
     active: false
     maxLines: 2
     maxLength: 149
+  ClassCouldBeObject:
+    active: false
+    ignoredSupertypes:
+      - 'dev.detekt.api.RuleSetProvider'

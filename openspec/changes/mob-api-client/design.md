@@ -132,7 +132,7 @@ object HttpClientFactory {
 
 - `HttpTimeout` with the three limits, configured the same for both engines (D9). Darwin ignores `connectTimeoutMillis`; on iOS, `NSURLRequest.timeoutInterval` (the socket timeout) also bounds connecting. Engine timeout exceptions are mapped as described in §2.
 - `Json { ignoreUnknownKeys = true; explicitNulls = false }`. `encodeDefaults` stays false, so optional properties left at their `null` default are not sent; `explicitNulls = false` also drops a null the caller passed explicitly to a property without a null default (spec: "Absent optional request fields are not sent").
-- `logHttp = true` installs Ktor `Logging` with `level = LogLevel.ALL` and `logger = KermitHttpLogger`, no `sanitizeHeader` (D10). `internal class KermitHttpLogger : io.ktor.client.plugins.logging.Logger` writes each message with `co.touchlab.kermit.Logger.withTag("HTTP").d(...)`.
+- `logHttp = true` installs Ktor `Logging` with `level = LogLevel.ALL` and `logger = KermitHttpLogger`, no `sanitizeHeader` (D10). `internal object KermitHttpLogger : io.ktor.client.plugins.logging.Logger` writes each message with `co.touchlab.kermit.Logger.withTag("HTTP").d(...)`.
 - With `logHttp = false` the `Logging` plugin is not installed at all; no other code in `:core:data` installs it.
 - The timeout, JSON and logging config sits in `create`'s lambdas, which `mutation-testing` excludes by name. That's accepted for this change: C20–C23 and A15 cover it. A follow-up can narrow the exclusion.
 - Kermit goes into the version catalog, into `:core:data` (`commonMain`), and into `:composeApp` `commonTest` for the logging acceptance tests.
