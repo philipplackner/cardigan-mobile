@@ -36,6 +36,8 @@ complexity:
 coroutines:
   GlobalCoroutineUsage:
     active: true
+  SuspendFunSwallowedCancellation:
+    active: true
   InjectDispatcher:
     # Koin modules are where dispatchers get injected.
     excludes: ['**/di/**', '**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**', '**/iosArm64Test/**', '**/iosSimulatorArm64Test/**']

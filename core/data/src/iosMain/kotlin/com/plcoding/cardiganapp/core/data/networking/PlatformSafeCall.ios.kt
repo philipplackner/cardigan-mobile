@@ -5,6 +5,7 @@ import com.plcoding.cardiganapp.core.domain.util.NetworkError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import io.ktor.client.engine.darwin.DarwinHttpRequestException
 import io.ktor.client.statement.HttpResponse
+import kotlinx.coroutines.CancellationException
 import platform.Foundation.NSError
 import platform.Foundation.NSURLErrorCannotConnectToHost
 import platform.Foundation.NSURLErrorCannotFindHost
@@ -20,6 +21,8 @@ actual suspend fun <T> platformSafeCall(
 ): Result<T, NetworkError> =
     try {
         handleResponse(execute())
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         val error =
             when (e) {

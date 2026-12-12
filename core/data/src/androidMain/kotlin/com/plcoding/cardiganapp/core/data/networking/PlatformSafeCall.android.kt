@@ -5,6 +5,7 @@ import com.plcoding.cardiganapp.core.domain.util.NetworkError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.statement.HttpResponse
+import kotlinx.coroutines.CancellationException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -16,6 +17,8 @@ actual suspend fun <T> platformSafeCall(
 ): Result<T, NetworkError> =
     try {
         handleResponse(execute())
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         val error =
             when (e) {
