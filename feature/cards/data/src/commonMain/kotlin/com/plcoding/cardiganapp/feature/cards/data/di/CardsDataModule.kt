@@ -7,5 +7,5 @@ import org.koin.dsl.module
 val cardsDataModule =
     module {
         // TODO(mob-cards-connect): bind the Ktor card repository.
-        single<CardRepository> { NotConnectedCardRepository() }
+        single<CardRepository> { NotConnectedCardRepository }
     }

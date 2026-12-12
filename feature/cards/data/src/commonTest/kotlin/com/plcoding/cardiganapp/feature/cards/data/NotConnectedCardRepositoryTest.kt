@@ -14,7 +14,7 @@ import kotlin.uuid.Uuid
 
 // Break vectors: NotFound, which would close the detail with "This card no longer exists.", or any success.
 class NotConnectedCardRepositoryTest {
-    private val repository = NotConnectedCardRepository()
+    private val repository = NotConnectedCardRepository
     private val id = Uuid.random()
 
     // tests.md: mob-card-detail-ui C09

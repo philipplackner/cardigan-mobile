@@ -18,11 +18,11 @@ import org.koin.dsl.module
 val boardsDataModule =
     module {
         // TODO(mob-boards-connect): bind the Ktor board data source.
-        single<RemoteBoardDataSource> { NotConnectedRemoteBoardDataSource() }
+        single<RemoteBoardDataSource> { NotConnectedRemoteBoardDataSource }
         single { InMemoryBoardRepository(get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) } binds
             arrayOf(BoardRepository::class, SessionScopedStore::class)
         // TODO(mob-boards-connect): bind the Ktor board detail repository.
-        single<BoardDetailRepository> { NotConnectedBoardDetailRepository() }
+        single<BoardDetailRepository> { NotConnectedBoardDetailRepository }
         // TODO(mob-cards-connect): bind the Ktor card repository.
-        single<CardCreateRepository> { NotConnectedCardCreateRepository() }
+        single<CardCreateRepository> { NotConnectedCardCreateRepository }
     }

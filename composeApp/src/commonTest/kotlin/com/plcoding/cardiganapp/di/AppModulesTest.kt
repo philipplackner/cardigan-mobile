@@ -98,8 +98,8 @@ class AppModulesTest {
             single<SessionManager> { FakeSessionManager() }
             single<AuthRepository> { FakeAuthRepository(get<SessionManager>() as FakeSessionManager) }
             single<BoardDetailRepository> { FakeBoardDetailRepository() }
-            single<CardCreateRepository> { FakeCardCreateRepository() }
-            single<LabelSource> { FakeLabelSource() }
+            single<CardCreateRepository> { FakeCardCreateRepository }
+            single<LabelSource> { FakeLabelSource }
             single<RemoteBoardDataSource> {
                 FakeRemoteBoardDataSource(listOf(summary("0b5c8a6e-1f00-4a3c-9a43-6f5e0e3c1d2a", "Cardigan v1", "CRD")))
             }

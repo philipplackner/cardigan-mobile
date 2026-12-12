@@ -1,7 +1,6 @@
 package com.plcoding.cardiganapp.feature.transfer.presentation.platform
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import com.plcoding.cardiganapp.feature.transfer.domain.ExportFileName
 import com.plcoding.cardiganapp.feature.transfer.domain.ExportedFile
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -24,9 +23,9 @@ import platform.UIKit.popoverPresentationController
 private const val EXPORTS_DIR = "exports"
 
 @Composable
-actual fun rememberFileSharer(): FileSharer = remember { IosFileSharer() }
+actual fun rememberFileSharer(): FileSharer = IosFileSharer
 
-private class IosFileSharer : FileSharer {
+private object IosFileSharer : FileSharer {
     @OptIn(ExperimentalForeignApi::class)
     override suspend fun share(file: ExportedFile) {
         val name = ExportFileName.sanitize(file.fileName) ?: ExportFileName.LAST_RESORT

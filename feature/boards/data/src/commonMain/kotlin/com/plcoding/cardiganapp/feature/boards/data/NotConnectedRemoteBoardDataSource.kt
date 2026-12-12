@@ -12,7 +12,7 @@ import kotlin.uuid.Uuid
  * Stands in for the board endpoints until `mob-boards-connect` binds the Ktor data source. Every
  * call fails with a network error, so the board list shows its load error state.
  */
-class NotConnectedRemoteBoardDataSource : RemoteBoardDataSource {
+object NotConnectedRemoteBoardDataSource : RemoteBoardDataSource {
     override suspend fun getBoards(): Result<List<BoardSummary>, DataError.Network> =
         Result.Error(DataError.Network.UNKNOWN)
 

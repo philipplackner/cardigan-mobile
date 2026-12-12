@@ -123,14 +123,14 @@ class RecordingToastController : ToastController {
 }
 
 /** Board content for any board ID, with one empty column. Writes are not needed by the app tests. */
-class FakeBoardDetailRepository : BoardDetailRepository by NotConnectedBoardDetailRepository() {
+class FakeBoardDetailRepository : BoardDetailRepository by NotConnectedBoardDetailRepository {
     override suspend fun loadBoard(boardId: Uuid): Result<BoardContent, BoardLoadError> =
         Result.Success(
             BoardContent(Board(boardId, "Cardigan v1", "CRD"), listOf(Column(Uuid.random(), "To do", emptyList()))),
         )
 }
 
-class FakeCardCreateRepository : CardCreateRepository {
+object FakeCardCreateRepository : CardCreateRepository {
     override suspend fun createCard(
         boardId: Uuid,
         columnId: Uuid,
@@ -138,6 +138,6 @@ class FakeCardCreateRepository : CardCreateRepository {
     ): Result<Card, CardCreateError> = Result.Error(CardCreateError.Failed)
 }
 
-class FakeLabelSource : LabelSource {
+object FakeLabelSource : LabelSource {
     override suspend fun labels(): Result<List<Label>, DataError> = Result.Success(emptyList())
 }

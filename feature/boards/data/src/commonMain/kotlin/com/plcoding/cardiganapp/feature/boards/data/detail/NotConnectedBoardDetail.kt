@@ -16,7 +16,7 @@ import kotlin.uuid.Uuid
  * Stands in for the board endpoints until `mob-boards-connect` binds the Ktor repository. Every
  * call fails, so the board view shows its load error state.
  */
-class NotConnectedBoardDetailRepository : BoardDetailRepository {
+object NotConnectedBoardDetailRepository : BoardDetailRepository {
     override suspend fun loadBoard(boardId: Uuid): Result<BoardContent, BoardLoadError> =
         Result.Error(BoardLoadError.Failed)
 
@@ -44,7 +44,7 @@ class NotConnectedBoardDetailRepository : BoardDetailRepository {
 }
 
 /** Stands in for card create until `mob-cards-connect` binds the Ktor repository. Every call fails. */
-class NotConnectedCardCreateRepository : CardCreateRepository {
+object NotConnectedCardCreateRepository : CardCreateRepository {
     override suspend fun createCard(
         boardId: Uuid,
         columnId: Uuid,

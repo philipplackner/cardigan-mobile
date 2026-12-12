@@ -13,7 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * Checks `format` and `formatVersion` from cardigan-shared-specs `board-export-format`
  * "Export file identifies its format and version". The server stays the full validator.
  */
-class JsonExportFileChecker : ExportFileChecker {
+object JsonExportFileChecker : ExportFileChecker {
     override fun check(bytes: ByteArray): CheckedFile? {
         val text = decodeUtf8(bytes) ?: return null
         val root = parseOrNull(text) as? JsonObject ?: return null
@@ -47,13 +47,11 @@ class JsonExportFileChecker : ExportFileChecker {
     private fun JsonElement?.isIntegerLiteral(expected: String): Boolean =
         this is JsonPrimitive && !isString && content == expected
 
-    private companion object {
-        const val FORMAT = "format"
-        const val FORMAT_VALUE = "cardigan.board"
-        const val FORMAT_VERSION = "formatVersion"
-        const val FORMAT_VERSION_VALUE = "1"
-        const val BOARD = "board"
-        const val KEY = "key"
-        val UTF8_BOM = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
-    }
+    private const val FORMAT = "format"
+    private const val FORMAT_VALUE = "cardigan.board"
+    private const val FORMAT_VERSION = "formatVersion"
+    private const val FORMAT_VERSION_VALUE = "1"
+    private const val BOARD = "board"
+    private const val KEY = "key"
+    private val UTF8_BOM = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
 }

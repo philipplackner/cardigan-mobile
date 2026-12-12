@@ -63,7 +63,7 @@ import kotlin.test.Test
 import kotlin.uuid.Uuid
 
 /** Keeps every export running, so the export dialog stays open until something closes it. */
-private class PendingExportRepository : BoardTransferRepository {
+private object PendingExportRepository : BoardTransferRepository {
     override suspend fun exportBoard(boardId: Uuid): Result<ExportedFile, ExportError> = awaitCancellation()
 
     override suspend fun importBoard(
@@ -98,11 +98,11 @@ class SessionGateUiTest {
                             single<SessionManager> { session }
                             single<AuthRepository> { FakeAuthRepository(session) }
                             single<RemoteBoardDataSource> { FakeRemoteBoardDataSource(listOf(cardigan)) }
-                            single<BoardTransferRepository> { PendingExportRepository() }
+                            single<BoardTransferRepository> { PendingExportRepository }
                             single<ExportFileChecker> { FakeExportFileChecker(null) }
                             single<BoardDetailRepository> { FakeBoardDetailRepository() }
-                            single<CardCreateRepository> { FakeCardCreateRepository() }
-                            single<LabelSource> { FakeLabelSource() }
+                            single<CardCreateRepository> { FakeCardCreateRepository }
+                            single<LabelSource> { FakeLabelSource }
                         },
                 )
             }.koin

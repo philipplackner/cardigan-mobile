@@ -86,8 +86,8 @@ class LabelsAppTestHost(
                             }
                             single<ExportFileChecker> { FakeExportFileChecker(null) }
                             single<BoardDetailRepository> { FakeBoardDetailRepository() }
-                            single<CardCreateRepository> { FakeCardCreateRepository() }
-                            single<LabelSource> { FakeLabelSource() }
+                            single<CardCreateRepository> { FakeCardCreateRepository }
+                            single<LabelSource> { FakeLabelSource }
                             single<LabelRepository> { labelRepository }
                             single<ToastController> { RecordingToastController() }
                         },

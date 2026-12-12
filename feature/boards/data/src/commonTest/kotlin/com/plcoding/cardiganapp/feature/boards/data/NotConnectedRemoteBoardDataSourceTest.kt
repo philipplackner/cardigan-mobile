@@ -11,7 +11,7 @@ import kotlin.uuid.Uuid
 
 // Break vectors: every endpoint, since the board list must show its error state for each one.
 class NotConnectedRemoteBoardDataSourceTest {
-    private val source = NotConnectedRemoteBoardDataSource()
+    private val source = NotConnectedRemoteBoardDataSource
     private val networkFailure = Result.Error(BoardSaveError.Network(DataError.Network.UNKNOWN))
 
     @Test

@@ -7,7 +7,7 @@ import com.plcoding.cardiganapp.feature.transfer.domain.CheckedFile
 import kotlin.test.Test
 
 class JsonExportFileCheckerTest {
-    private val checker = JsonExportFileChecker()
+    private val checker = JsonExportFileChecker
 
     private fun check(json: String) = checker.check(json.encodeToByteArray())
 

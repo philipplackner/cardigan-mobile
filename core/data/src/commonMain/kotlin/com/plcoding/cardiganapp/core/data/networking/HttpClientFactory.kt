@@ -36,7 +36,7 @@ object HttpClientFactory {
             if (logHttp) {
                 install(Logging) {
                     level = LogLevel.ALL
-                    logger = KermitHttpLogger()
+                    logger = KermitHttpLogger
                 }
             }
             defaultRequest {

@@ -18,7 +18,7 @@ class NotConnectedBoardDetailTest {
     @Test
     fun boardDetailCallsAllFail() =
         runTest {
-            val repository = NotConnectedBoardDetailRepository()
+            val repository = NotConnectedBoardDetailRepository
 
             assertThat(repository.loadBoard(boardId)).isEqualTo(Result.Error(BoardLoadError.Failed))
             assertThat(repository.addColumn(boardId, "To do")).isEqualTo(Result.Error(ColumnWriteError.Failed))
@@ -32,7 +32,7 @@ class NotConnectedBoardDetailTest {
     @Test
     fun cardCreateFails() =
         runTest {
-            assertThat(NotConnectedCardCreateRepository().createCard(boardId, columnId, "Fix login"))
+            assertThat(NotConnectedCardCreateRepository.createCard(boardId, columnId, "Fix login"))
                 .isEqualTo(Result.Error(CardCreateError.Failed))
         }
 }

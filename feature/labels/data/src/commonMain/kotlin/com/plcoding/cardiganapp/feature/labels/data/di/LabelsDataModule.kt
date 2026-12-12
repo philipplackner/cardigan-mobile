@@ -9,6 +9,6 @@ import org.koin.dsl.module
 val labelsDataModule =
     module {
         // TODO(mob-labels-connect): bind the Ktor label repository.
-        single<LabelRepository> { NotConnectedLabelRepository() }
+        single<LabelRepository> { NotConnectedLabelRepository }
         single<LabelSource> { RepositoryLabelSource(get()) }
     }

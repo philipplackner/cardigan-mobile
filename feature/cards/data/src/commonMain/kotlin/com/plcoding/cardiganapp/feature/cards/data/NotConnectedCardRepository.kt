@@ -12,7 +12,7 @@ import com.plcoding.cardiganapp.feature.cards.domain.CardUpdate
 import kotlin.uuid.Uuid
 
 /** Stands in for the card endpoints until `mob-cards-connect` binds the Ktor repository. Every call fails. */
-class NotConnectedCardRepository : CardRepository {
+object NotConnectedCardRepository : CardRepository {
     override suspend fun loadCard(cardId: Uuid): Result<CardDetail, CardLoadError> =
         Result.Error(CardLoadError.Failed(DataError.Network.UNKNOWN))
 

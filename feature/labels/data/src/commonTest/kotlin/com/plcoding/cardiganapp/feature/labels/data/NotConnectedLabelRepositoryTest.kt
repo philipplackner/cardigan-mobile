@@ -12,7 +12,7 @@ import kotlin.uuid.Uuid
 
 // Break vectors: any call that succeeds, for example an empty list that would show the empty state.
 class NotConnectedLabelRepositoryTest {
-    private val repository = NotConnectedLabelRepository()
+    private val repository = NotConnectedLabelRepository
     private val id = Uuid.random()
     private val notConnected = Result.Error(LabelSaveError.Network(DataError.Network.UNKNOWN))
 

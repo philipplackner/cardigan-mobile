@@ -75,8 +75,8 @@ class AppFlowsUiTest {
                         single<ExportFileChecker> { FakeExportFileChecker(fileKey) }
                         single<ToastController> { toasts }
                         single<BoardDetailRepository> { FakeBoardDetailRepository() }
-                        single<CardCreateRepository> { FakeCardCreateRepository() }
-                        single<LabelSource> { FakeLabelSource() }
+                        single<CardCreateRepository> { FakeCardCreateRepository }
+                        single<LabelSource> { FakeLabelSource }
                     },
             )
         }
