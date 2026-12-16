@@ -34,7 +34,7 @@
 - [x] 6.2 [red] Write C32-C37 from tests.md in `:feature:auth:data` commonTest as `KtorAuthRepositoryTest` and `AuthErrorMappingTest`. Write C38 in `AppModulesTest` and C39 as `AuthClientAppModulesTest`, both in `:composeApp` commonTest. Add the fake `SessionStorage` override to `HttpLoggingAppModulesTest`. Delete `FixtureAuthRepositoryTest`.
 - [x] 6.3 [green] Implement `KtorAuthRepository` and `toAuthError` (design §6), and bind the repository in `authDataModule` with the public client. Verify with C32-C37 of 6.2 passing.
 - [x] 6.4 [green] Include `authDataModule` in `appModules` for every build. Delete the `fixture` package, `DebugSessionOverlay`, `DebugFixtureOverlay` and `AppBuildInfo` (design §7). Update the KDoc of `initKoin`: `isDebug` only turns on HTTP logging. Verify with C38 and C39 of 6.2 passing and `grep -rnE "FixtureAuth|InMemorySessionManager|DebugSessionOverlay|DebugFixtureOverlay|fixtureAuthModule" feature composeApp core` finding nothing.
-- [ ] 6.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew :core:data:testAndroidHostTest :core:data:iosSimulatorArm64Test :composeApp:testAndroidHostTest :composeApp:iosSimulatorArm64Test` passing.
+- [x] 6.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew :core:data:testAndroidHostTest :core:data:iosSimulatorArm64Test :composeApp:testAndroidHostTest :composeApp:iosSimulatorArm64Test` passing.
 
 ## 7. Documentation
 
