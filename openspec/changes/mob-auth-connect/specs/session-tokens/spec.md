@@ -17,6 +17,10 @@ The app SHALL store the refresh token and the signed-in email encrypted, with a 
 - **WHEN** a refresh succeeds
 - **THEN** the stored refresh token is the new one, the stored email is unchanged, and both were saved before any request was sent with the new access token
 
+#### Scenario: Reading the store file
+- **WHEN** a signed-in user's session has been refreshed at least once and the app's store file is read directly
+- **THEN** it contains none of the access token, the refresh token and the email in plain text
+
 ### Requirement: The stored session stays on this device
 The app SHALL keep the stored session out of device backups and device transfers.
 
@@ -31,6 +35,10 @@ After the app was deleted and installed again, it SHALL start without a session 
 - **WHEN** a signed-in user deletes the iOS app, installs it again and opens it
 - **THEN** the login screen shows without a banner
 
+#### Scenario: Reinstall on Android
+- **WHEN** a signed-in user's Android app was backed up, is deleted and is installed again, and the system restores the backup
+- **THEN** the login screen shows without a banner
+
 ### Requirement: A login that can't be saved fails
 When the session of a successful login or register can't be saved, the app SHALL stay signed out, SHALL keep nothing of that session, and SHALL ask the server to end it. The screen SHALL show the banner of `auth-screens` "Connection and unexpected errors".
 
@@ -43,11 +51,15 @@ When the session of a successful login or register can't be saved, the app SHALL
 - **THEN** the Register screen shows the same banner and the user is signed out
 
 ### Requirement: A refreshed token that can't be saved ends the session
-When the new refresh token of a refresh can't be saved, the app SHALL end the session as `session-lifecycle` "Session ending on its own" describes, SHALL NOT send a request with the new access token, and SHALL ask the server to end the session.
+When the new refresh token of a refresh can't be saved, the app SHALL end the session as `session-lifecycle` "Session ending on its own" describes, SHALL NOT send a request with the new access token, and SHALL ask the server to end the session. This also applies to the refresh at app start: the login screen SHALL open with the session expired banner, and `session-lifecycle` "Restore failure that isn't a rejection" does not apply.
 
 #### Scenario: Save fails on refresh
 - **WHEN** a refresh succeeds and saving the new refresh token fails
 - **THEN** the login screen shows with the session expired banner, the waiting request is not retried, and one logout request with the new refresh token is sent
+
+#### Scenario: Save fails at app start
+- **WHEN** the refresh at app start succeeds and saving the new refresh token fails
+- **THEN** the login screen is the first screen shown, with the session expired banner, and nothing is stored
 
 ### Requirement: Tokens are refreshed only after a 401 or at app start
 The app SHALL refresh only when a protected request is answered with 401 or when it restores a session at app start. It SHALL NOT refresh because of `accessTokenExpiresAt`. Requests to the public auth endpoints SHALL carry no access token and SHALL NOT cause a refresh.
@@ -57,8 +69,8 @@ The app SHALL refresh only when a protected request is answered with 401 or when
 - **THEN** the request succeeds and no refresh is sent
 
 #### Scenario: Wrong password
-- **WHEN** a login is answered with 401 `INVALID_CREDENTIALS`
-- **THEN** no refresh is sent
+- **WHEN** the app holds a session and a login request is answered with 401 `INVALID_CREDENTIALS`
+- **THEN** the login request carried no access token, no refresh is sent, and the held session is unchanged
 
 #### Scenario: First request after an offline start
 - **WHEN** the restore at app start couldn't reach the backend and a protected request is then answered with 401
@@ -91,7 +103,7 @@ A running refresh SHALL finish and its new refresh token SHALL be saved even whe
 - **THEN** the new refresh token is saved, and the next request uses the new access token without another refresh
 
 ### Requirement: An ended session leaves nothing behind
-The app SHALL throw away the result of a refresh that finishes after its session ended. A request sent during an earlier session SHALL NOT be retried in a later one, and its 401 SHALL NOT end the later session.
+The app SHALL throw away the result of a refresh that finishes after its session ended. A request sent during an earlier session SHALL NOT be retried in a later one, and its 401 SHALL NOT end the later session. Once the app has started to end a session, it SHALL finish clearing it and show the login screen, even when the screen or request that caused it is gone. When the stored session can't be cleared, the app SHALL delete the store's file instead.
 
 #### Scenario: Logout during a refresh
 - **WHEN** the user logs out while a refresh runs and the refresh then succeeds
@@ -101,9 +113,25 @@ The app SHALL throw away the result of a refresh that finishes after its session
 - **WHEN** a request of user A is answered with 401 after A logged out and B logged in
 - **THEN** the request fails, it is not sent again with B's access token, and B stays signed in
 
+#### Scenario: App left during the logout
+- **WHEN** the user logs out and leaves the app before the stored session is deleted
+- **THEN** the stored session is still deleted, one logout request is sent, and the next start shows the login screen without a banner
+
+#### Scenario: Screen left while the session ends
+- **WHEN** a retried request gets a second 401 and the user leaves its screen before the stored session is cleared
+- **THEN** the stored session is removed and the login screen shows with the session expired banner
+
+#### Scenario: Stored session can't be cleared
+- **WHEN** the user logs out and clearing the store fails, for example on a full disk
+- **THEN** the store's file is deleted, and the next start shows the login screen without a banner
+
 ### Requirement: The server is told about a logout once
 On logout the app SHALL send one logout request with the session's refresh token after it has cleared the session on the device. It SHALL ignore the result and SHALL NOT send the request again.
 
+#### Scenario: Device first
+- **WHEN** the user logs out
+- **THEN** one logout request with the session's refresh token is sent, and the stored session is already gone when it is sent
+
 #### Scenario: Logout request fails
-- **WHEN** the logout request is answered with a 5xx
-- **THEN** the user stays on the login screen without a message, and no second logout request is sent
+- **WHEN** the logout request is answered with a 5xx or can't reach the backend
+- **THEN** the user stays on the login screen without a message, and no second logout request is sent in the next 10 minutes or at the next app start

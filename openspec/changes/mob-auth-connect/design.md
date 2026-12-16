@@ -38,7 +38,10 @@ sealed interface StoredSessionState {
 
 data object SessionStorageError : Error
 
-/** Encrypted storage for the one session of this device. Never throws, except on cancellation. */
+/**
+ * Encrypted storage for the one session of this device. Never throws, except on cancellation.
+ * Only for `:core:data`; features use the `HttpClient` and don't inject this.
+ */
 interface SessionStorage {
     suspend fun read(): StoredSessionState
     suspend fun save(session: StoredSession): EmptyResult<SessionStorageError>
@@ -57,7 +60,7 @@ interface SessionStarter {
 }
 ```
 
-`SessionManager` keeps its signature. `SessionStarter` is separate, so only `:feature:auth:data` can start a session. *Alternative:* putting login and register into `:core:data`. Rejected, because they belong to the auth feature and its error types.
+`SessionManager` keeps its signature. `SessionStarter` is separate from `SessionManager`, so the classes that only watch or end the session don't get a function to start one. By convention only `:feature:auth:data` injects it; nothing enforces that. `SessionStorage` is in `:core:domain` because CLAUDE.md asks for it there, and it is public so that tests in `:composeApp` can replace it. `AccessTokens` and `RefreshOutcome` (§4) are public for the same reason, and because the public `HttpClientFactory.create` takes `AccessTokens`. Features must not inject `SessionStorage` or `AccessTokens`; they use `HttpClient`. *Alternative:* putting login and register into `:core:data`. Rejected, because they belong to the auth feature and its error types.
 
 ### 2. Session storage in `:core:data` (`core.data.session`)
 
@@ -72,6 +75,8 @@ internal interface SecureStore {
     suspend fun readFlag(key: String): Boolean
     suspend fun writeFlag(key: String, value: Boolean)
     suspend fun clear()
+    /** Deletes the files of the store. Used only when [clear] failed, for example on a full disk. */
+    suspend fun deleteFile()
 }
 
 internal class MarkedSessionStorage(private val store: SecureStore) : SessionStorage {
@@ -86,9 +91,9 @@ internal class KSafeSecureStore(private val ksafe: KSafe) : SecureStore
 
 - The session is one JSON string `{"refreshToken":"…","email":"…"}`, so token and email can't get out of step.
 - `save` writes the session first, then the marker. If either write throws, it returns the error; the caller clears.
-- `read`: a session that decodes is `Found`, with or without the marker. Otherwise, the marker, a value that doesn't decode, or any thrown exception gives `Unreadable`. Nothing at all gives `None`.
-- `clear` swallows exceptions. `CancellationException` is always rethrown.
-- `KSafeSecureStore` only forwards: encrypted values use `put` and `get` with KSafe's default mode, the flag uses `KSafeWriteMode.Plain`, and `clear` uses `clearAll()`, which wipes the file in one commit. The suspending functions are used throughout, because `putDirect` reports failures only through a callback.
+- `read`: a session that decodes is `Found`, with or without the marker. A value that is there but doesn't decode is `Unreadable`. When the value is missing or reading it throws, the marker decides: true gives `Unreadable`; false, or a marker that can't be read, gives `None`.
+- `clear` calls `SecureStore.clear()`. If that throws, it calls `SecureStore.deleteFile()`, which needs no free space, so a full disk can't keep a session the user logged out of. Only a failure of both is swallowed. `CancellationException` is always rethrown.
+- `KSafeSecureStore` only forwards: encrypted values use `put` and `get` with KSafe's default mode, the flag uses `KSafeWriteMode.Plain`, and `clear` uses `clearAll()`, which wipes the file in one commit. The suspending functions are used throughout, because `putDirect` reports failures only through a callback. `deleteFile` deletes every file in the session folder, which holds nothing but this store and KSafe's copies of a damaged one. The platform module passes it the same folder as KSafe. `restore` reads the store only once per process, so a value KSafe still holds in memory isn't read again.
 
 The `KSafe` instance comes from `coreDataPlatformModule`, with `fileName = "session"`:
 
@@ -122,7 +127,7 @@ Both calls send `refreshTokenTransport` `"BODY"`. A refresh answer without a `re
 ### 4. `DefaultSessionManager` owns the session (`core.data.session`)
 
 ```kotlin
-/** What the HTTP client needs to know about the session. */
+/** What the HTTP client needs to know about the session. Features use the `HttpClient` and don't inject this. */
 interface AccessTokens {
     /** Identifies the running session, or null when signed out. A new login gets a new id. */
     val sessionId: Long?
@@ -172,8 +177,8 @@ This is the coordinator of D4. It holds at most one active session (id, email, r
 
 - **`restore`**: runs once per process, in `scope` (D15). A cancelled caller only stops waiting, and a call while it runs waits for the same restore. Calls after it has finished do nothing. `None` → `SignedOut(NoSession)`. `Unreadable` → clear, `SignedOut(Expired)`. `Found` → the session becomes active without an access token, and the same refresh runs. The state stays `Restoring` until it ends. `Ready` and `Failed` → `SignedIn(email)`, if the session is still active.
 - **`start`**: saves, then sets the session active and `SignedIn(email)`. On a failed save: clear, logout call in `scope`, error. It runs in `NonCancellable`, so a closing screen can't leave a saved session without the matching state.
-- **`logout`**: drops the active session, clears the storage, sets `SignedOut(LoggedOut)`, then sends the logout call in `scope`. Without an active session it does nothing.
-- **`onRetryRejected`**: same id as the active session → clear, `SignedOut(Expired)`. No logout call: D7 asks for one only after a failed save.
+- **`logout`**: drops the active session, clears the storage, sets `SignedOut(LoggedOut)`, then sends the logout call in `scope`. Without an active session it does nothing. All of it, including the wait for the lock, runs in `NonCancellable`: `AppViewModel` calls it in `viewModelScope`, which ends when the user leaves the app, and a cancelled logout must not leave a stored session.
+- **`onRetryRejected`**: same id as the active session → clear, `SignedOut(Expired)`. It also runs in `NonCancellable`, because Ktor calls it in the request's coroutine, which ends with the screen. No logout call: D7 asks for one only after a failed save.
 
 *Alternative:* a separate refresher class next to the session manager. Rejected, because both would need the same lock and the same idea of the current session.
 
@@ -183,6 +188,8 @@ This is the coordinator of D4. It holds at most one active session (id, email, r
 
 1. A small client plugin, installed before `Auth`, that stores `accessTokens.sessionId` in the request's attributes. The retried request keeps it, because Ktor copies the attributes.
 2. `Auth` with `bearer`, `cacheTokens = false`, and `loadTokens` and `refreshTokens` both returning the current access token. With no cache in Ktor, logout has nothing to clear there.
+
+Both plugins and the hook are in their own file, `SessionAuth.kt` (`core.data.networking`), as `internal fun HttpClientConfig<*>.installSessionAuth(accessTokens: AccessTokens)`. `create` only calls it. Mutation testing leaves out the config lambdas of `HttpClientFactory.create` by name (`mutation-testing` "Runtime-bound members are not mutated"), and this logic has to stay in.
 
 The shared refresh is called from `reAuthorizeOnResponse`, not from `refreshTokens`. That hook runs before Ktor takes its lock, so all waiting requests reach `AccessTokens.refresh` at the same time and share one result. Inside `refreshTokens` they would arrive one after the other, and each would start a new refresh after a failure.
 
@@ -196,6 +203,7 @@ Failed(error)                               → throw SessionRefreshException(er
 
 - Ktor calls the hook twice for the first 401. The second call finds a newer access token and returns `Ready` at once.
 - `rejectedToken` is read from the failed request's own `Authorization` header, because Ktor's `oldTokens` is the current token and not the one that was sent.
+- The request's own 30-second limit covers the first try, the wait for the refresh and the retry together (`api-client` "Requests time out the same on both platforms"). When it passes during the wait, the request fails with `REQUEST_TIMEOUT`, at the latest when the wait ends, and isn't retried. The refresh keeps running, and the session is kept unless the refresh itself ends it. Ktor cancels the request's execution context at the limit and the retry would reuse that context, so the hook has to check it: the caller must get `REQUEST_TIMEOUT`, never a `CancellationException`.
 - `SessionRefreshException` is internal. `toCommonNetworkError()` maps it to its `DataError.Network`, so data sources see for example `NO_INTERNET`. The refresh's problem details are not passed on, because a feature could mistake them for an answer to its own request.
 
 *Alternative:* an own `HttpSend` interceptor without the `Auth` plugin. It would be about the same size, but D4 keeps the plugin for attaching and retrying.
@@ -237,6 +245,8 @@ A success without a `refreshToken` and a failed `start` also give `Unavailable`.
 - [KSafe was never built in this project: it ships Swift crypto code for iOS and needs DataStore] → The first setup task adds it and links the iOS framework and the iOS tests before anything depends on it. If that fails, stop and ask the user.
 - [One more third-party dependency, mostly one maintainer, in a sensitive place] → It sits behind `SecureStore`, so replacing it touches one class and two platform modules. The version is pinned.
 - [A temporary Keystore failure at start counts as unreadable and deletes the session] → Follows D8. The user logs in again.
+- [After `deleteFile`, KSafe still holds the old content in memory. On Android its data key, wrapped by the Keystore key, is stored in the same file, so a login in the same process may not be readable at the next start] → Accepted: it needs a failed clear first, and the user only sees the expired banner once and logs in again. Read from the KSafe source, not tried out.
+- [Both the clear and `deleteFile` fail] → The session may still be there at the next start. Accepted.
 - [A refresh whose answer is lost has already used up the old token] → The next refresh is rejected and the user sees the expired banner. The shared spec accepts this (D11).
 - [A login whose screen is closed before the answer leaves an unused session on the server] → It runs out after at most 30 days.
 - [Ktor's hook order is an implementation detail of 3.6.1] → The tests for shared success and shared failure go through the real client, so an update that changes it fails them.

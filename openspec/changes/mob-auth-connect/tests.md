@@ -10,8 +10,8 @@ Notes for the test writer:
 - **Two acceptance levels** (project.md > Acceptance tests):
   - *App UI*: `:composeApp` commonTest, `runComposeUiTest` with the real `App`, real `AppViewModel` and `appModules(isDebug = false)`. Build it like `SessionGateUiTest`, but don't override `SessionManager` or `AuthRepository`. Override only `HttpClientEngine` (a `MockEngine`), `SessionStorage` (a fake) and the board, card, label and transfer boundaries that `SessionGateUiTest` fakes. No screen calls a protected endpoint yet, so a test sends one itself: `koin.get<HttpClient>().get<…>("/users/me")`, launched outside the composition.
   - *Client integration*: the 401 path has no UI yet, so it is tested in `:core:data` commonTest through Koin: `coreDataModule(logHttp = false)` plus a module with the `MockEngine` and the fake `SessionStorage`. Use only public types: `SessionManager`, `SessionStarter`, `SessionStorage`, `HttpClient`.
-- **Fake `SessionStorage`**: in memory, with a settable start state, a settable save result, optional gates that suspend `read` and `save`, and a record of calls in a list the `MockEngine` handler also writes to, so order can be asserted. **A failing `save` must still leave the session in the fake**, because design.md §2 says the caller clears after a partial write. `clear` sets the state to `None`. It must be safe to use from several threads.
-- **Fake `SecureStore`**: in memory, records writes in order, and can throw from each function separately.
+- **Fake `SessionStorage`**: in memory, with a settable start state, a settable save result, optional gates that suspend `read`, `save` and `clear` (the waits are cancellable), and a record of calls in a list the `MockEngine` handler also writes to, so order can be asserted. **A failing `save` must still leave the session in the fake**, because design.md §2 says the caller clears after a partial write. `clear` sets the state to `None`. It must be safe to use from several threads.
+- **Fake `SecureStore`**: in memory, records writes in order, and can throw from each function separately. `deleteFile` removes everything.
 - **`MockEngine` answers** follow `api/openapi.json`: login 200 and register 201 with `AuthSessionDto` (`accessToken`, `accessTokenExpiresAt`, `refreshToken`, `user` with `id`, `email`, `createdAt`); refresh 200 with `AuthTokensDto` (`accessToken`, `accessTokenExpiresAt`, `refreshToken`); logout 204; `GET /users/me` 200 with `CurrentUserDto`. Problems have all six fields (reuse the helpers in core data's `ProblemFixtures.kt`). Paths below leave out the `/api/v1` prefix. Fail the test on a path it doesn't expect.
 - **Names used below**: `AT1`/`RT1` are the first access and refresh token, `AT2`/`RT2` the ones the first refresh returns, `AT3`/`RT3` the next ones. `BT1`/`BR1` belong to user B (`bob@example.com`). "Signed in" means `SessionStarter.start(NewSession("AT1", "RT1", "ann@example.com"))` succeeded, unless a test says it restores. "The expired banner" is "Your session has expired. Log in again to continue."; "the connection banner" is "Couldn't reach Cardigan. Check your connection and try again.".
 - **Token-checking backend**: unless a test says otherwise, the `/users/me` handler answers 200 when `Authorization` is `Bearer <the token named as valid>` and 401 `UNAUTHENTICATED` otherwise.
@@ -25,30 +25,36 @@ Notes for the test writer:
 |---|---|
 | `session-lifecycle` > Unreadable stored session at start > Key lost | A07, C03 |
 | `session-lifecycle` > Unreadable stored session at start > Next start | A16, C05 |
-| `session-lifecycle` > Unreadable stored session at start (requirement: whole store damaged → no banner) | C03 (nothing readable and no marker gives `None`), A16 (`None` gives plain login) |
+| `session-lifecycle` > Unreadable stored session at start > Whole store damaged | C03 (gives `None`), A16 (`None` gives plain login) |
 | `session-lifecycle` > Splash on a slow connection > Backend doesn't answer | A08, C24 |
 | `session-lifecycle` > Splash on a slow connection > App reopened during the splash | A26, C41, C42 |
 | `session-tokens` > The stored session is encrypted > After login | A01, C01 |
 | `session-tokens` > The stored session is encrypted > After a refresh | A17, C14 |
+| `session-tokens` > The stored session is encrypted > Reading the store file | not test-first (Workflow line): task 8.3 |
 | `session-tokens` > The stored session is encrypted (requirement: key held by the platform's secure key storage) | not test-first (Workflow line): KSafe wiring |
 | `session-tokens` > The stored session stays on this device > New device from a backup | not test-first (Workflow line) |
 | `session-tokens` > A reinstalled app starts signed out > Reinstall on iOS | not test-first (Workflow line) |
+| `session-tokens` > A reinstalled app starts signed out > Reinstall on Android | not test-first (Workflow line): task 8.1 |
 | `session-tokens` > A login that can't be saved fails > Save fails on login | A05, C02, C18, C37 |
 | `session-tokens` > A login that can't be saved fails > Save fails on register | A06 |
-| `session-tokens` > A refreshed token that can't be saved ends the session > Save fails on refresh | A13, C13 |
+| `session-tokens` > A refreshed token that can't be saved ends the session > Save fails on refresh | A13 |
+| `session-tokens` > A refreshed token that can't be saved ends the session > Save fails at app start | C13 |
 | `session-tokens` > Tokens are refreshed only after a 401 or at app start > Expiry time has passed | A18 |
-| `session-tokens` > Tokens are refreshed only after a 401 or at app start > Wrong password | A04, C39 |
+| `session-tokens` > Tokens are refreshed only after a 401 or at app start > Wrong password | C39, A04 (signed out) |
 | `session-tokens` > Tokens are refreshed only after a 401 or at app start > First request after an offline start | A19 |
 | `session-tokens` > Tokens are refreshed only after a 401 or at app start (requirement: any 401, nothing but a 401; public endpoints carry no token) | C29, C30, C39 |
-| `session-tokens` > Waiting requests share one refresh and its result > Shared failure | A21, C07, C27 |
+| `session-tokens` > Waiting requests share one refresh and its result > Shared failure | A21, C07, C27, C47 |
 | `session-tokens` > Waiting requests share one refresh and its result > Late 401 | A22, C09, C26 |
 | `session-tokens` > Waiting requests share one refresh and its result > Old 401 during a newer refresh | A27, C43 |
 | `session-tokens` > Waiting requests share one refresh and its result > Later request after a failure | A23 |
 | `session-tokens` > Leaving a screen doesn't stop a refresh > Request cancelled during the refresh | A24 |
 | `session-tokens` > An ended session leaves nothing behind > Logout during a refresh | A14, C12, C21, C22 |
 | `session-tokens` > An ended session leaves nothing behind > Next user logs in | A25, C08, C22, C23 |
-| `session-tokens` > The server is told about a logout once > Logout request fails | A15 |
-| `session-tokens` > The server is told about a logout once (requirement: after the device is cleared, one request) | C19, C20 |
+| `session-tokens` > An ended session leaves nothing behind > App left during the logout | C44 |
+| `session-tokens` > An ended session leaves nothing behind > Screen left while the session ends | C44 |
+| `session-tokens` > An ended session leaves nothing behind > Stored session can't be cleared | C05 |
+| `session-tokens` > The server is told about a logout once > Logout request fails | A15, C45 |
+| `session-tokens` > The server is told about a logout once > Device first | C19, C20 |
 | shared `api-auth-tokens` > Protected requests use a bearer access token (client side) | A17, C25 |
 | shared `api-auth-tokens` > Access tokens are opaque to clients | A18 |
 | shared `api-auth-tokens` > Mobile uses the body transport > Mobile refresh, Mobile logout | A17, C19 |
@@ -64,6 +70,7 @@ Notes for the test writer:
 | decisions.md D16 / design §4: a running refresh is joined before tokens are compared | A27, C43 |
 | design §4: `start` runs in `NonCancellable` | C17 |
 | design §6: login and register requests and error mapping | A01, A02, A03, C32, C33, C34, C35, C36, C37 |
+| design §5: the request's own 30-second limit covers the refresh | C46 |
 | design §3, §7: bindings and the public client | C38, C39, C40 |
 
 ## Acceptance tests
@@ -320,16 +327,17 @@ Notes for the test writer:
   | valid JSON | `readFlag` throws | `Found` |
   | null | true | `Unreadable` |
   | null | false | `None` |
-  | null | `readFlag` throws | `Unreadable` |
+  | null | `readFlag` throws | `None` |
   | `readEncrypted` throws | true | `Unreadable` |
-  | `readEncrypted` throws | false | `Unreadable` |
+  | `readEncrypted` throws | false | `None` |
+  | `readEncrypted` throws | `readFlag` throws | `None` |
   | `""` | false | `Unreadable` |
   | `{"refreshToken":"RT1"` (cut off) | false | `Unreadable` |
   | `{"refreshToken":"RT1"}` (no email) | true | `Unreadable` |
   | `null` (the JSON literal) | false | `Unreadable` |
 
 - Act: `read()`.
-- Must fail when: the marker alone decides, a missing marker hides a readable session, or a value that doesn't decode counts as "nothing stored".
+- Must fail when: the marker alone decides, a missing marker hides a readable session, a value that doesn't decode counts as "nothing stored", or every exception gives `Unreadable`, so a damaged store shows the expired banner.
 
 ### C04: Token and email survive storing unchanged
 - Source: design.md §2 (one JSON string); specs/session-tokens > The stored session is encrypted
@@ -341,15 +349,15 @@ Notes for the test writer:
 - Expect: `Found` with the same two strings.
 - Must fail when: the JSON is built by string concatenation without escaping.
 
-### C05: `clear` removes session and marker and never throws
-- Source: design.md §1 (`SessionStorage` "Never throws"), §2 (`clear`)
+### C05: `clear` removes session and marker, deletes the file if that fails, and never throws
+- Source: design.md §1 (`SessionStorage` "Never throws"), §2 (`clear`); specs/session-tokens > An ended session leaves nothing behind > Stored session can't be cleared
 - Level: unit
 - Unit under test: `MarkedSessionStorage.clear`
 - Technique: state transition; break vector: collaborator failure
-- Arrange: (a) a saved session; (b) only the marker, with no session; (c) a store whose `clear` throws.
-- Act: `clear()`, then `read()` in (a) and (b).
-- Expect: (a) and (b) read `None`. (c) returns normally.
-- Must fail when: only the session is removed and the marker stays, so the next start shows the expired banner.
+- Arrange: (a) a saved session; (b) only the marker, with no session; (c) a saved session in a store whose `clear` throws; (d) a store whose `clear` and `deleteFile` both throw.
+- Act: `clear()`, then `read()` on a new `MarkedSessionStorage` with the same store in (a), (b) and (c).
+- Expect: (a) and (b) read `None`, and `deleteFile` isn't called. (c) calls `deleteFile` once and then reads `None`. (d) returns normally.
+- Must fail when: only the session is removed and the marker stays, so the next start shows the expired banner, or a failed clear is swallowed, so the next start signs the logged-out user in.
 
 ### C06: Cancellation is never swallowed
 - Source: design.md §2 ("`CancellationException` is always rethrown")
@@ -763,3 +771,43 @@ Notes for the test writer:
 - Act: launch `refresh(id, "AT2")`, wait until the second refresh request has arrived, launch `refresh(id, "AT1")`, let pending work run, check, open the gate.
 - Expect: the second call has no outcome before the gate opens. Then both return `Failed(SERVER_ERROR)`. Two refresh requests were sent in total, and the state stays `SignedIn` with `RT2` stored.
 - Must fail when: the tokens are compared after the wait, so the old request gets `Ready` with the rejected `AT2` although the refresh failed.
+
+### C44: A cancelled caller doesn't stop the end of a session
+- Source: specs/session-tokens > An ended session leaves nothing behind > App left during the logout, Screen left while the session ends; design.md §4 (`logout`, `onRetryRejected`)
+- Level: integration
+- Unit under test: `DefaultSessionManager.logout`, `onRetryRejected`
+- Technique: break vector: cancellation, parameterized over both calls
+- Arrange: signed in. The storage's `clear` waits on a gate, and the wait is cancellable.
+- Act: launch (a) `logout()` or (b) `onRetryRejected(sessionId)` in a job, let it reach the clear, cancel the job, open the gate, let background work finish.
+- Expect: the storage is `None` and `sessionId` is null. The state is (a) `SignedOut(LoggedOut)` with one logout request sent, (b) `SignedOut(Expired)` with none.
+- Must fail when: the clear runs in the caller's context and is cancelled with it, so the session stays stored or the state stays `SignedIn` without an active session.
+
+### C45: A failed logout request is never sent again
+- Source: specs/session-tokens > The server is told about a logout once > Logout request fails; decisions.md D12
+- Level: integration
+- Unit under test: `DefaultSessionManager.logout`, `restore`
+- Technique: break vector: collaborator failure, parameterized
+- Arrange: signed in. `/auth/logout` (a) answers 500 `INTERNAL_ERROR`, (b) throws the no-connection exception.
+- Act: `logout()`, advance virtual time by 10 minutes, then call `restore()` on a new `DefaultSessionManager` with the same storage and engine and advance 10 minutes again.
+- Expect: one `/auth/logout` request in total. The first manager's state is `SignedOut(LoggedOut)`, the second's `SignedOut(NoSession)`.
+- Must fail when: the call is retried with a backoff, or the token is kept to be sent at the next start.
+
+### C46: A request whose limit passes during the refresh fails with a timeout
+- Source: design.md §5 (the request's own 30-second limit); main spec api-client > Requests time out the same on both platforms
+- Level: integration, on virtual time
+- Unit under test: `HttpClientFactory.create` with a fake `AccessTokens`
+- Technique: boundary
+- Arrange: the engine answers 401 `UNAUTHENTICATED`. The fake's `refresh` returns `Ready` after 31 s.
+- Act: one `GET`.
+- Expect: `Result.Error` with `REQUEST_TIMEOUT`. The engine saw one request.
+- Must fail when: the retry runs in the cancelled request and a `CancellationException` escapes, or the request is retried after its limit.
+
+### C47: Requests waiting in the real client share one failed refresh
+- Source: specs/session-tokens > Waiting requests share one refresh and its result > Shared failure; design.md §5 and Risks
+- Level: integration, on virtual time
+- Unit under test: `HttpClientFactory.create(engine, accessTokens = DefaultSessionManager(…))`
+- Technique: ordering
+- Arrange: signed in, with the scope and the engines of both clients on the test scheduler. `/users/me` answers 401 `UNAUTHENTICATED`. `/auth/refresh` waits on a gate, then throws the no-connection exception.
+- Act: launch three `GET /users/me`, call `runCurrent()`, check that one refresh request has arrived, open the gate, let everything finish.
+- Expect: one `/auth/refresh` in total. All three results are `NetworkError(NO_INTERNET)`. The state is `SignedIn` and `RT1` is still stored.
+- Must fail when: the shared refresh is called from Ktor's `refreshTokens`, so each waiting request starts its own after the failure. (A21 checks the same through Koin, but depends on a real-time wait.)

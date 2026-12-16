@@ -13,19 +13,19 @@
 - [ ] 3.1 [scaffold] Add the contracts of design §1 to `core.domain.session`, and `SecureStore` and `MarkedSessionStorage` (design §2, `TODO()` bodies) to `core.data.session`. Verify with `./gradlew :core:data:compileKotlinIosSimulatorArm64 :core:data:compileAndroidMain`.
 - [ ] 3.2 [red] Write C01-C06 from tests.md in `:core:data` commonTest as `MarkedSessionStorageTest`, with the fake `SecureStore`.
 - [ ] 3.3 [green] Implement `MarkedSessionStorage` as design §2 describes. Verify with the tests of 3.2 passing.
-- [ ] 3.4 [plain] Add `KSafeSecureStore`, and the `KSafe` instance in both `coreDataPlatformModule` actuals: the no-backup folder on Android, and on iOS the own folder with the backup exclusion set on the folder (design §2). Bind `SecureStore` and `SessionStorage` in `coreDataModule`. Verify that both platforms compile and the existing tests pass; the behavior is checked by hand in group 8.
+- [ ] 3.4 [plain] Add `KSafeSecureStore`, and the `KSafe` instance in both `coreDataPlatformModule` actuals: the no-backup folder on Android, and on iOS the own folder with the backup exclusion set on the folder (design §2). Implement `deleteFile` with the folder given to KSafe. Bind `SecureStore` and `SessionStorage` in `coreDataModule`. Verify that both platforms compile and the existing tests pass; the behavior is checked by hand in group 8.
 
 ## 4. Session manager (`:core:data`)
 
 - [ ] 4.1 [scaffold] Add `AccessTokens`, `RefreshOutcome`, `RefreshedTokens`, `SessionApi` and `DefaultSessionManager` in `core.data.session` (design §3, §4) with `TODO()` bodies. Don't bind them in Koin yet. Verify with the compile command of 3.1.
-- [ ] 4.2 [red] Write C07-C24 and C41-C43 from tests.md in `:core:data` commonTest as `DefaultSessionManagerTest`.
+- [ ] 4.2 [red] Write C07-C24 and C41-C45 from tests.md in `:core:data` commonTest as `DefaultSessionManagerTest`.
 - [ ] 4.3 [green] Implement `SessionApi` (design §3) and `DefaultSessionManager` (design §4): all state changes and storage writes under one `Mutex`, network calls outside it, the refresh and the restore in the app scope, and a running refresh joined before tokens are compared (D15, D16). Update the KDoc of `SessionManager.restore()` for D15. Verify with the tests of 4.2 passing.
 
 ## 5. Signed-in HTTP client (`:core:data`)
 
 - [ ] 5.1 [scaffold] Add the `accessTokens: AccessTokens? = null` parameter to `HttpClientFactory.create` (unused for now) and the `PublicHttpClient` qualifier in `core.data.di`. Verify with the compile command of 3.1 and the existing tests passing.
-- [ ] 5.2 [red] Write C25-C31 and C40 from tests.md in `:core:data` commonTest: C25-C31 as `BearerAuthTest` with a fake `AccessTokens`, C40 in `CoreDataModuleIntegrationTest`. Add the fake `SessionStorage` override to `CoreDataModuleIntegrationTest`.
-- [ ] 5.3 [green] Install the session tag plugin and `Auth` with `bearer` as design §5 describes, with the shared refresh in `reAuthorizeOnResponse`. Add `SessionRefreshException` and map it in `toCommonNetworkError()`. Verify with C25-C31 of 5.2 passing.
+- [ ] 5.2 [red] Write C25-C31, C40, C46 and C47 from tests.md in `:core:data` commonTest: C25-C31 and C46 as `BearerAuthTest` with a fake `AccessTokens`, C47 in the same class with the real `DefaultSessionManager`, C40 in `CoreDataModuleIntegrationTest`. Add the fake `SessionStorage` override to `CoreDataModuleIntegrationTest`.
+- [ ] 5.3 [green] Install the session tag plugin and `Auth` with `bearer` through `installSessionAuth` in `SessionAuth.kt`, as design §5 describes, with the shared refresh in `reAuthorizeOnResponse`. Add `SessionRefreshException` and map it in `toCommonNetworkError()`. Verify with C25-C31, C46 and C47 of 5.2 passing.
 - [ ] 5.4 [green] In `coreDataModule`, bind the app-wide scope, `DefaultSessionManager` as one single for `SessionManager`, `SessionStarter` and `AccessTokens`, the public client, and the signed-in client (design §3, §7). Verify with C40 of 5.2 passing.
 
 ## 6. Login, register and app wiring (`:feature:auth:data`, `:composeApp`)
@@ -33,7 +33,7 @@
 - [ ] 6.1 [scaffold] Add `KtorAuthRepository`, `NetworkError.toAuthError()` (`TODO()` bodies) and an empty `authDataModule` in `:feature:auth:data` (design §6). Verify with `./gradlew :feature:auth:data:compileKotlinIosSimulatorArm64 :feature:auth:data:compileAndroidMain`.
 - [ ] 6.2 [red] Write C32-C37 from tests.md in `:feature:auth:data` commonTest as `KtorAuthRepositoryTest` and `AuthErrorMappingTest`. Write C38 in `AppModulesTest` and C39 as `AuthClientAppModulesTest`, both in `:composeApp` commonTest. Add the fake `SessionStorage` override to `HttpLoggingAppModulesTest`. Delete `FixtureAuthRepositoryTest`.
 - [ ] 6.3 [green] Implement `KtorAuthRepository` and `toAuthError` (design §6), and bind the repository in `authDataModule` with the public client. Verify with C32-C37 of 6.2 passing.
-- [ ] 6.4 [green] Include `authDataModule` in `appModules` for every build. Delete the `fixture` package, `DebugSessionOverlay`, `DebugFixtureOverlay` and `AppBuildInfo` (design §7). Verify with C38 and C39 of 6.2 passing and `grep -rnE "FixtureAuth|InMemorySessionManager|DebugSessionOverlay|DebugFixtureOverlay|fixtureAuthModule" feature composeApp core` finding nothing.
+- [ ] 6.4 [green] Include `authDataModule` in `appModules` for every build. Delete the `fixture` package, `DebugSessionOverlay`, `DebugFixtureOverlay` and `AppBuildInfo` (design §7). Update the KDoc of `initKoin`: `isDebug` only turns on HTTP logging. Verify with C38 and C39 of 6.2 passing and `grep -rnE "FixtureAuth|InMemorySessionManager|DebugSessionOverlay|DebugFixtureOverlay|fixtureAuthModule" feature composeApp core` finding nothing.
 - [ ] 6.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew :core:data:testAndroidHostTest :core:data:iosSimulatorArm64Test :composeApp:testAndroidHostTest :composeApp:iosSimulatorArm64Test` passing.
 
 ## 7. Documentation
@@ -50,14 +50,14 @@
 
 Needs the local backend running with the base URLs from `local.properties`. Record the result in each task.
 
-- [ ] 8.1 [plain] Android emulator: register, log out, log in, close and restart the app (stays signed in with the same email), log out, restart (plain login). Then log in, stop the backend and restart: the splash ends and the board list opens with its load error.
-- [ ] 8.2 [plain] iOS simulator: the same steps as 8.1. Then log in, delete the app, install it again: plain login without a banner.
-- [ ] 8.3 [plain] Check where the session is stored. Android: the store file is under `no_backup/session` and contains neither the refresh token nor the email in plain text. iOS: the same for `Library/Application Support/session`, and the folder has the backup exclusion flag.
+- [ ] 8.1 [plain] Android emulator: register, log out, log in, close and restart the app (stays signed in with the same email), log out, restart (plain login). Then log in, stop the backend and restart: the splash ends and the board list opens with its load error. Then start the backend, log in, run `adb shell bmgr backupnow com.plcoding.cardiganapp` and check that it reports success, uninstall, install again and open: plain login without a banner.
+- [ ] 8.2 [plain] iOS simulator: the same steps as 8.1 up to the load error. Then start the backend, log in, delete the app, install it again: plain login without a banner.
+- [ ] 8.3 [plain] Check where the session is stored. Android: the store file is under `no_backup/session` and contains none of the access token, the refresh token and the email in plain text, checked after a login and one restart (take the values from the debug HTTP log). iOS: the same for `Library/Application Support/session`, and the folder has the backup exclusion flag. On both, compare the files in the app's data folder before and after the login: outside the session folder, no new file holds KSafe data or a key, and no file contains one of the three values in plain text. Expected from the KSafe 3.3.2 source: on Android the Keystore holds the key that wraps the data key, and the wrapped data key is in the store file; on iOS the key is in the Keychain. Only Simulator builds can fall back to a key file, in a `*.simfallback` folder under `Application Support`, when the Keychain entitlement is missing; record it if that happens. Anything else that differs: stop and ask the user.
 - [ ] 8.4 [plain] Check that release builds log no HTTP traffic (postponed from `mob-api-client` task 7.3): run `:androidApp:assembleRelease`, signed with the debug key, and an iOS Release build on the simulator, and try to log in on each. Plain HTTP is blocked on Android in release builds, so the login may fail there; the attempt is enough. Verify that logcat and the Xcode console show no `HTTP`-tagged or Ktor log lines.
 
 ## 9. Adversarial pass
 
-- [ ] 9.1 [adversary] Run mutation testing for `:core:data` and `:feature:auth:data` and look for inputs that break the session code, with the focus on refresh, restore, login and logout running at the same time. Verify that the passing tests are committed, every bug found is fixed, and the remaining survived mutations are listed with a reason.
+- [ ] 9.1 [adversary] Run mutation testing for `:core:data` and `:feature:auth:data` and look for inputs that break the session code, with the focus on refresh, restore, login and logout running at the same time. Check that the report has mutants in `SessionAuth.kt`. Verify that the passing tests are committed, every bug found is fixed, and the remaining survived mutations are listed with a reason.
 
 ## 10. Integration
 
@@ -67,5 +67,5 @@ Needs the local backend running with the base URLs from `local.properties`. Reco
 ## Workflow follow-up
 
 - `mob-boards-connect` does the first real check of the 401 path (D13).
-- `mobile-card-drag-drop` uses the same checkout: once this change is applied, its manual checks need a running local backend to log in.
+- `mob-card-dnd-search-filter` uses the same checkout and also edits `appModules` (`InitKoin.kt`) and `AppModulesTest`. Apply the two changes one after the other. Once this change is applied, its manual checks need a running local backend to log in.
 - Archive the change after review.

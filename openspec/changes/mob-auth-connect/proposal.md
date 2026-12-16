@@ -24,6 +24,7 @@ Not breaking for users: no released version has a session.
 
 ### Modified Capabilities
 - `session-lifecycle`: adds what the app shows when a stored session can't be read, and how long the splash waits on a slow connection.
+- `test-coverage`: "Excluded code" no longer names the deleted `DebugSessionOverlay` as an example. Wording only.
 
 ### Shared-spec requirements
 

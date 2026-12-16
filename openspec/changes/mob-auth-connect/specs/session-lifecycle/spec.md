@@ -13,6 +13,10 @@ When a session is stored but can't be read at app start, the app SHALL delete it
 - **WHEN** the app is started again after that, without a login in between
 - **THEN** the login screen shows without a banner
 
+#### Scenario: Whole store damaged
+- **WHEN** the app starts and neither the stored session nor the record that one exists can be read
+- **THEN** the login screen shows without a banner, and no refresh request is sent
+
 ### Requirement: Splash on a slow connection
 While the restore at app start waits for the backend, the splash SHALL stay until the answer arrives or the request times out (`api-client` "Requests time out the same on both platforms"). A timeout SHALL count as a restore failure that isn't a rejection.
 
