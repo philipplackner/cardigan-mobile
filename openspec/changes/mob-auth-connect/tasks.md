@@ -38,7 +38,7 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 [plain] Update `CLAUDE.md` (`AGENTS.md` and `CLAUDE.md` are one file through a symlink):
+- [x] 7.1 [plain] Update `CLAUDE.md` (`AGENTS.md` and `CLAUDE.md` are one file through a symlink):
   - Tech stack: KSafe as the storage for the refresh token and the email.
   - Authentication: KSafe instead of "platform APIs, ask before adding a library"; no Ktor token cache to clear on logout; the two HTTP clients and which one a data source injects. Remove the bullets "Backend dependency" and "Temporary auth fixture".
   - Open Items: remove the body-based refresh token.

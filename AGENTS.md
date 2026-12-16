@@ -18,7 +18,7 @@ This file is the project's system prompt. The `kmp-*` skills in `.claude/skills/
 | DI | Koin |
 | Networking | Ktor client (OkHttp on Android, Darwin on iOS), kotlinx.serialization |
 | API contract | Kotlin DTOs **generated** from the backend's OpenAPI spec with OpenAPI Generator, models only (see [API Contract](#api-contract)) |
-| Local storage | No database. Encrypted secure storage for the refresh token (see [Authentication](#authentication)). |
+| Local storage | No database. KSafe (pinned in the version catalog) as the encrypted storage for the refresh token and the signed-in email (see [Authentication](#authentication)). |
 | Config | BuildKonfig, values from `local.properties` |
 | Resources | Compose Multiplatform resources (`Res.string`, `Res.drawable`, `Res.font`) |
 | Icons | SVGs exported from Figma, converted to vector drawable XML in `:core:designsystem` |
@@ -30,7 +30,7 @@ This file is the project's system prompt. The `kmp-*` skills in `.claude/skills/
 | Coverage | Kover, Android host tests only. diff-cover (pinned in the version catalog) through `uvx`. |
 | Mutation testing | PIT (pinned in the version catalog), Android host tests only, run through our own convention plugin. |
 
-**Current state:** the module skeleton is in place: `build-logic` convention plugins, `:composeApp`, the four core modules, and `domain`/`data`/`presentation` modules for all five features. Feature modules contain only build files. The core modules have `Result`/`DataError`, `UiText`, `ObserveAsEvents`, the `HttpClientFactory` and safe call helpers, and Koin starts on both platforms. There is no navigation, no theme and no screen yet. `App()` is empty.
+**Current state:** the module skeleton, theme, navigation and the screens are in place. Login, register, token refresh and logout are real and talk to the backend, so debug builds need a running local backend to log in. Boards, cards and labels still bind stand-ins that fail until their connect changes, and no module binds `BoardTransferRepository` yet.
 
 Add each dependency in the change that first needs it, and ask before adding one that isn't in the table above. Exceptions, already wired by the convention plugins: `cmp.feature` brings Koin, navigation-compose, lifecycle and savedstate to every feature presentation module; `kmp.library` brings kotlinx-serialization-json and the test stack; `:core:data` and every feature `data` module have Ktor (core, content negotiation, JSON, auth, logging, OkHttp, Darwin) and Koin core.
 
@@ -170,13 +170,12 @@ The backend generates its OpenAPI spec from code and commits it as a snapshot. T
 Scope is **register, login, refresh, logout only**. No email verification, no password reset, no change password, no account or settings screen (log out lives in a menu, as in Figma). Don't build anything beyond that unless asked.
 
 - **Access token:** short-lived JWT, held **in memory only**, sent as `Authorization: Bearer` through Ktor's `Auth` bearer plugin.
-- **Refresh token:** returned in the response body for mobile clients. Stored **encrypted**: iOS Keychain, Android Keystore-backed encryption. Both behind one interface in `:core:domain`, implemented with `expect`/`actual` on the platform APIs in `:core:data`. This replaces the plain DataStore storage in `kmp-data-layer`. Ask before adding a library for it.
+- **Refresh token:** returned in the response body for mobile clients. Stored **encrypted** together with the signed-in email, with KSafe: the key is in the iOS Keychain or the Android Keystore. The store has its own folder, which is left out of device backups. `SessionStorage` in `:core:domain` is the interface, and `SecureStore` in `:core:data` wraps KSafe, so replacing the library touches one class and the platform modules. This replaces the plain DataStore storage in `kmp-data-layer`.
+- **Two HTTP clients:** `coreDataModule` binds the normal `HttpClient`, which sends the access token, refreshes it after a `401` and retries once, and `PublicHttpClient` (a qualifier), which does neither. Data sources inject the normal `HttpClient` and do nothing else for auth. Only register, login, refresh and logout use `PublicHttpClient`. Features don't inject `SessionStorage` or `AccessTokens`.
 - Refresh tokens rotate on every use. Persist the new refresh token before the refreshed request continues. Concurrent `401`s must lead to a single refresh call.
 - On app start, restore the session by calling the refresh endpoint with the stored refresh token.
 - Logout is triggered from menus in other features, so the logout call and session clearing sit behind an interface in `:core:domain`, implemented in `:core:data`.
-- On logout or a failed refresh: clear both tokens, clear the Ktor bearer token cache, clear in-memory feature data, go to login. The "Session expired" state in Figma is shown when the session ended without an explicit logout.
-- **Backend dependency:** the body-based refresh token for mobile needs a backend change. Until the spec shows it, don't build the refresh flow against a guessed contract. Ask.
-- **Temporary auth fixture:** `InMemorySessionManager`, `FixtureAuthRepository` and `FixtureAuthModule` in `:feature:auth:data` (`fixture/`) and the debug overlay in `:composeApp` are the only `SessionManager` and `AuthRepository` bindings, debug builds only. The change that binds the real ones must delete the fixture, the overlay, their bindings and their tests (task 9.1 of the archived `add-auth-ui`). Done when `grep -rn "Fixture\|DebugOverlay" feature/auth composeApp` finds nothing. Put this into that change's `tasks.md` when you plan it, then remove this bullet.
+- On logout or when the session ends on its own: clear both tokens, clear in-memory feature data, go to login. Ktor caches no tokens (`cacheTokens = false`), so there is no token cache to clear. The "Session expired" state in Figma is shown when the session ended without an explicit logout.
 - Rate limiting follows the shared `api-auth-tokens` and `api-errors` specs. Only login and register are rate limited, counted per email only (normalized and lowercased), separately for each, with no IP limit. Refresh and logout are never rate limited and never answer `429`. A request over the limit gets `429` with code `RATE_LIMITED` and a `Retry-After` header in whole seconds. Use only `Retry-After` to decide when to try again. There is no design for this state yet, so ask before building its UI.
 
 ### Local data
@@ -272,7 +271,6 @@ Tasks that don't exist yet get added in the change that sets up the tool.
 
 Ask before building anything that depends on these:
 
-- The backend change for the body-based refresh token for mobile.
 - Designs for: rate limit (`429`), network error, offline.
 - Production URL and any staging environment.
 - Drag & drop implementation (Compose foundation or a library).
