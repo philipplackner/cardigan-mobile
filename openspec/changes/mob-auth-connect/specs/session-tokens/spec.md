@@ -95,6 +95,17 @@ Every request that is answered with 401 while a refresh runs, or that was sent w
 - **WHEN** a refresh failed with a 5xx and a later request is answered with 401
 - **THEN** a new refresh is sent
 
+### Requirement: A late second 401 keeps a renewed session
+When a retried request is answered with 401 again while a newer refresh runs, or after a newer refresh has replaced the access token the retry carried, only that request SHALL fail. The app SHALL keep the session and SHALL NOT send the request again. Every other second 401 SHALL end the session, as `api-auth-tokens` "Clients end the session on a rejected refresh" describes.
+
+#### Scenario: Retry's token was replaced
+- **WHEN** a retried request is answered with 401 after another request's refresh has replaced the access token it carried
+- **THEN** that request fails with the 401, it is not sent again, the user stays signed in, and the next request uses the newest access token
+
+#### Scenario: Newer refresh still running
+- **WHEN** a retried request is answered with 401 while another request's refresh is running, and that refresh then succeeds
+- **THEN** the retried request fails with the 401, it is not sent again, and the user stays signed in
+
 ### Requirement: Leaving a screen doesn't stop a refresh
 A running refresh SHALL finish and its new refresh token SHALL be saved even when the request that caused it is cancelled.
 

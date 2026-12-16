@@ -10,7 +10,7 @@ Login, register and the session are fake today: a debug-only fixture signs anyon
 - **Stored session** (D2, D8, D9, D10): the refresh token and the email are stored encrypted with KSafe, on this device only and outside backups. The access token stays in memory.
 - **Signed-in HTTP client** (D3, D4, D5): attaches the access token, refreshes once after a 401 and retries the request. All waiting requests and the app start share one refresh, including its failure.
 - **Restore at app start** (D6, D8): refreshes the stored session behind the splash. An unreadable stored session opens login with the expired banner.
-- **Session end** (D5, D7): a rejected refresh, a second 401 after the retry, or a failed save ends the session.
+- **Session end** (D5, D7): a rejected refresh, a second 401 after the retry (exception: D17), or a failed save ends the session.
 - **Logout** (D12): clears the device first, then tells the server in the background.
 - **Removed** (D14): the auth fixture, the debug overlay, and their bindings and tests. Debug builds then need a running local backend.
 - **New dependency** (D2): `eu.anifantakis:ksafe:3.3.2`. CLAUDE.md's storage rule is updated to match.

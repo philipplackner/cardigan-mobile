@@ -26,7 +26,7 @@ Replaces the temporary auth fixture with the real session: login, register, refr
 
 ### D3 — When to refresh [Q3]
 - **Question**: When does the running app refresh the access token?
-- **Decision**: Only after a 401, then the request is retried once. If the retry also gets a 401, the session ends with the expired banner. The app-start restore also refreshes. `accessTokenExpiresAt` isn't used.
+- **Decision**: Only after a 401, then the request is retried once. If the retry also gets a 401, the session ends with the expired banner (exception: D17). The app-start restore also refreshes. `accessTokenExpiresAt` isn't used.
 - **Alternatives**: Also shortly before expiry.
 - **Why**: One code path, independent of the device clock. Web made the same choice.
 - **Depends on**: —
@@ -40,7 +40,7 @@ Replaces the temporary auth fixture with the real session: login, register, refr
 
 ### D5 — Which refresh failures end the session [Q13]
 - **Question**: What ends the session?
-- **Decision**: Only a refresh rejected with 401 `INVALID_REFRESH_TOKEN`, a second 401 after the retry (D3), or a failed save (D7). Any other refresh failure keeps the session and fails the waiting requests with that error.
+- **Decision**: Only a refresh rejected with 401 `INVALID_REFRESH_TOKEN`, a second 401 after the retry (D3) (exception: D17), or a failed save (D7). Any other refresh failure keeps the session and fails the waiting requests with that error.
 - **Alternatives**: —
 - **Why**: `api-auth-tokens` "Other refresh failures are temporary".
 - **Depends on**: D4
@@ -121,6 +121,13 @@ Replaces the temporary auth fixture with the real session: login, register, refr
 - **Alternatives**: Retry at once with the current token.
 - **Why**: The current token was just rejected, so a retry would wrongly end a healthy session. Found by the test plan.
 - **Depends on**: D4
+
+### D17 — Late 401 on a retry after a newer refresh [adversary]
+- **Question**: Does a retry's 401 end the session when a newer refresh runs or has already replaced the token the retry carried?
+- **Decision**: No. Only that request fails, with its 401. The session is kept, and the request isn't sent again. A 401 on a retry that carried the current access token, with no refresh running, still ends the session (D3).
+- **Alternatives**: End the session on every second 401.
+- **Why**: User choice. The 401 is about a replaced token, so it says nothing about the renewed session (same reason as D16). This is a narrow exception to the shared `api-auth-tokens` "Clients end the session on a rejected refresh", which still has to be updated.
+- **Depends on**: D3, D16
 
 ## Facts
 

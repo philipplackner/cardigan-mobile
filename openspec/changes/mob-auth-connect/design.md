@@ -139,8 +139,11 @@ interface AccessTokens {
      */
     suspend fun refresh(sessionId: Long?, rejectedToken: String?): RefreshOutcome
 
-    /** Called when the request retried after a refresh got a 401 again. Ends that session. */
-    suspend fun onRetryRejected(sessionId: Long?)
+    /**
+     * Called when the request retried after a refresh got a 401 again. Ends that session, unless a
+     * newer refresh runs or has replaced [rejectedToken].
+     */
+    suspend fun onRetryRejected(sessionId: Long?, rejectedToken: String?)
 }
 
 sealed interface RefreshOutcome {
@@ -178,7 +181,7 @@ This is the coordinator of D4. It holds at most one active session (id, email, r
 - **`restore`**: runs once per process, in `scope` (D15). A cancelled caller only stops waiting, and a call while it runs waits for the same restore. Calls after it has finished do nothing. `None` → `SignedOut(NoSession)`. `Unreadable` → clear, `SignedOut(Expired)`. `Found` → the session becomes active without an access token, and the same refresh runs. The state stays `Restoring` until it ends. `Ready` and `Failed` → `SignedIn(email)`, if the session is still active.
 - **`start`**: saves, then sets the session active and `SignedIn(email)`. On a failed save: clear, logout call in `scope`, error. It runs in `NonCancellable`, so a closing screen can't leave a saved session without the matching state.
 - **`logout`**: drops the active session, clears the storage, sets `SignedOut(LoggedOut)`, then sends the logout call in `scope`. Without an active session it does nothing. All of it, including the wait for the lock, runs in `NonCancellable`: `AppViewModel` calls it in `viewModelScope`, which ends when the user leaves the app, and a cancelled logout must not leave a stored session.
-- **`onRetryRejected`**: same id as the active session → clear, `SignedOut(Expired)`. It also runs in `NonCancellable`, because Ktor calls it in the request's coroutine, which ends with the screen. No logout call: D7 asks for one only after a failed save.
+- **`onRetryRejected`**: same id as the active session, no running refresh, and `rejectedToken` is the current access token → clear, `SignedOut(Expired)`. Otherwise nothing changes (D17). It also runs in `NonCancellable`, because Ktor calls it in the request's coroutine, which ends with the screen. No logout call: D7 asks for one only after a failed save.
 
 *Alternative:* a separate refresher class next to the session manager. Rejected, because both would need the same lock and the same idea of the current session.
 
@@ -195,14 +198,14 @@ The shared refresh is called from `reAuthorizeOnResponse`, not from `refreshToke
 
 ```
 response status is not 401                  → false
-request has AuthCircuitBreaker (the retry)  → onRetryRejected(sessionId); false
+request has AuthCircuitBreaker (the retry)  → onRetryRejected(sessionId, rejectedToken); false
 Ready                                       → true, the plugin retries
 SessionEnded                                → false, the caller gets the original 401
 Failed(error)                               → throw SessionRefreshException(error)
 ```
 
 - Ktor calls the hook twice for the first 401. The second call finds a newer access token and returns `Ready` at once.
-- `rejectedToken` is read from the failed request's own `Authorization` header, because Ktor's `oldTokens` is the current token and not the one that was sent.
+- `rejectedToken` is read from the failed request's own `Authorization` header, for the retry too, because Ktor's `oldTokens` is the current token and not the one that was sent.
 - The request's own 30-second limit covers the first try, the wait for the refresh and the retry together (`api-client` "Requests time out the same on both platforms"). When it passes during the wait, the request fails with `REQUEST_TIMEOUT`, at the latest when the wait ends, and isn't retried. The refresh keeps running, and the session is kept unless the refresh itself ends it. Ktor cancels the request's execution context at the limit and the retry would reuse that context, so the hook has to check it: the caller must get `REQUEST_TIMEOUT`, never a `CancellationException`.
 - `SessionRefreshException` is internal. `toCommonNetworkError()` maps it to its `DataError.Network`, so data sources see for example `NO_INTERNET`. The refresh's problem details are not passed on, because a feature could mistake them for an answer to its own request.
 

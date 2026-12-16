@@ -62,6 +62,9 @@ Needs the local backend running with the base URLs from `local.properties`. Reco
 ## 9. Adversarial pass
 
 - [x] 9.1 [adversary] Run mutation testing for `:core:data` and `:feature:auth:data` and look for inputs that break the session code, with the focus on refresh, restore, login and logout running at the same time. Check that the report has mutants in `SessionAuth.kt`. Verify that the passing tests are committed, every bug found is fixed, and the remaining survived mutations are listed with a reason.
+- [x] 9.2 [scaffold] Record D17 in the artifacts and add the `rejectedToken` parameter to `AccessTokens.onRetryRejected`, without using it yet. Verify with the compile command of 3.1.
+- [ ] 9.3 [red] Write C48-C50 from tests.md in `:core:data` commonTest, and adapt the tests and fakes that use `onRetryRejected` to the new parameter. Update the C23, C31, C44 and C46 entries' tests where tests.md changed.
+- [ ] 9.4 [green] Implement D17 in `DefaultSessionManager` and `SessionAuth.kt` (design §4, §5). Verify with all tests of `:core:data` passing.
 
 ## 10. Integration
 
