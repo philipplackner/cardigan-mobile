@@ -470,7 +470,7 @@ class DefaultSessionManagerTest {
             manager.start(bobSession)
 
             listOf(annId, null).forEach { id ->
-                manager.onRetryRejected(id)
+                manager.onRetryRejected(id, "BT1")
                 advanceUntilIdle()
 
                 assertThat(state, name = "id $id").isEqualTo(signedInBob)
@@ -585,7 +585,7 @@ class DefaultSessionManagerTest {
             val cases =
                 listOf<Triple<String, Pair<SessionState, Int>, suspend DefaultSessionManager.() -> Unit>>(
                     Triple("logout", loggedOut to 1) { logout() },
-                    Triple("rejected retry", expired to 0) { onRetryRejected(sessionId) },
+                    Triple("rejected retry", expired to 0) { onRetryRejected(sessionId, "AT1") },
                 )
 
             cases.forEach { (name, expected, end) ->
@@ -634,6 +634,110 @@ class DefaultSessionManagerTest {
                     assertThat(backend.requests(LOGOUT), name = name).hasSize(1)
                     assertThat(state, name = name).isEqualTo(loggedOut)
                     assertThat(nextStart.state.value, name = "$name: next start").isEqualTo(noSession)
+                }
+            }
+        }
+
+    // tests.md: mob-auth-connect C48
+    @Test
+    fun a_rejected_retry_does_not_end_a_session_whose_token_was_replaced() =
+        sessionTest {
+            backend.on(REFRESH) { _, number ->
+                if (number == 1) respondTokens("AT2", "RT2") else respondTokens("AT3", "RT3")
+            }
+            signInAnn()
+            val id = manager.sessionId
+            manager.refresh(id, "AT1")
+            assertThat(manager.refresh(id, "AT2")).isEqualTo(RefreshOutcome.Ready)
+
+            manager.onRetryRejected(id, "AT2")
+            advanceUntilIdle()
+
+            assertThat(state).isEqualTo(signedInAnn)
+            assertThat(manager.sessionId).isEqualTo(id)
+            assertThat(manager.accessToken).isEqualTo("AT3")
+            assertThat(storage.state).isEqualTo(annStoredWith("RT3"))
+            assertThat(backend.requests(LOGOUT)).isEmpty()
+        }
+
+    // tests.md: mob-auth-connect C48
+    @Test
+    fun a_rejected_retry_with_the_current_token_ends_the_session_after_a_failed_refresh() =
+        sessionTest {
+            backend.on(REFRESH) { _, number ->
+                if (number == 1) {
+                    respondTokens("AT2", "RT2")
+                } else {
+                    respondProblemCode(HttpStatusCode.ServiceUnavailable, "INTERNAL_ERROR")
+                }
+            }
+            signInAnn()
+            val id = manager.sessionId
+            manager.refresh(id, "AT1")
+            assertThat(manager.refresh(id, "AT2"))
+                .isEqualTo(RefreshOutcome.Failed(DataError.Network.SERVICE_UNAVAILABLE))
+
+            manager.onRetryRejected(id, "AT2")
+            advanceUntilIdle()
+
+            assertThat(state).isEqualTo(expired)
+            assertThat(manager.sessionId).isNull()
+            assertThat(manager.accessToken).isNull()
+            assertThat(storage.state).isEqualTo(StoredSessionState.None)
+            assertThat(backend.requests(LOGOUT)).isEmpty()
+        }
+
+    private class LateRefresh(
+        val name: String,
+        val outcome: RefreshOutcome,
+        val accessToken: String,
+        val refreshToken: String,
+        val answer: MockRequestHandleScope.() -> HttpResponseData,
+    )
+
+    // tests.md: mob-auth-connect C49
+    @Test
+    fun a_rejected_retry_during_a_refresh_leaves_the_session_to_that_refresh() =
+        runTest {
+            listOf(
+                LateRefresh("200", RefreshOutcome.Ready, "AT3", "RT3") { respondTokens("AT3", "RT3") },
+                LateRefresh("503", RefreshOutcome.Failed(DataError.Network.SERVICE_UNAVAILABLE), "AT2", "RT2") {
+                    respondProblemCode(HttpStatusCode.ServiceUnavailable, "INTERNAL_ERROR")
+                },
+            ).forEach { late ->
+                withSession {
+                    val name = late.name
+                    val gate = CompletableDeferred<Unit>()
+                    backend.on(REFRESH) { _, number ->
+                        if (number == 1) {
+                            respondTokens("AT2", "RT2")
+                        } else {
+                            gate.await()
+                            late.answer(this)
+                        }
+                    }
+                    signInAnn()
+                    val id = manager.sessionId
+                    manager.refresh(id, "AT1")
+                    val refresh = async { manager.refresh(id, "AT2") }
+                    runCurrent()
+                    assertThat(backend.requests(REFRESH), name = name).hasSize(2)
+
+                    val rejected = launch { manager.onRetryRejected(id, "AT2") }
+                    runCurrent()
+                    assertThat(rejected.isCompleted, name = "$name: returned before the answer").isTrue()
+                    assertThat(state, name = "$name: before the answer").isEqualTo(signedInAnn)
+                    assertThat(manager.accessToken, name = "$name: before the answer").isEqualTo("AT2")
+                    assertThat(storage.state, name = "$name: before the answer").isEqualTo(annStoredWith("RT2"))
+
+                    gate.complete(Unit)
+                    assertThat(refresh.await(), name = name).isEqualTo(late.outcome)
+                    advanceUntilIdle()
+                    assertThat(state, name = name).isEqualTo(signedInAnn)
+                    assertThat(manager.accessToken, name = name).isEqualTo(late.accessToken)
+                    assertThat(storage.state, name = name).isEqualTo(annStoredWith(late.refreshToken))
+                    assertThat(backend.requests(REFRESH), name = name).hasSize(2)
+                    assertThat(backend.requests(LOGOUT), name = name).isEmpty()
                 }
             }
         }

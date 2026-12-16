@@ -219,7 +219,9 @@ class BearerAuthTest {
                     NetworkError(DataError.Network.UNAUTHORIZED, ApiProblem(ApiErrorCode.UNAUTHENTICATED, emptyList())),
                 ),
             )
-            assertThat(tokens.rejectedRetryCalls).containsExactly(7L)
+            assertThat(tokens.rejectedRetryCalls).containsExactly(
+                FakeAccessTokens.RejectedRetryCall(sessionId = 7, rejectedToken = "AT2"),
+            )
             assertThat(backend.requests(ME)).hasSize(2)
         }
 
@@ -294,5 +296,28 @@ class BearerAuthTest {
             assertThat(backend.requests(REFRESH)).hasSize(1)
             assertThat(state).isEqualTo(SessionState.SignedIn(ANN_EMAIL))
             assertThat(storage.state).isEqualTo(annStored)
+        }
+
+    // tests.md: mob-auth-connect C50
+    @Test
+    fun a_rejected_retry_is_reported_with_the_session_and_the_token_it_was_sent_with() =
+        runTest {
+            val tokens = FakeAccessTokens(refreshToAt2)
+            val backend =
+                backend { _, number ->
+                    if (number == 2) {
+                        tokens.sessionId = 8
+                        tokens.accessToken = "AT3"
+                    }
+                    respondUnauthenticated()
+                }
+
+            val result = backend.client(tokens).get<CurrentUserDto>(ME)
+
+            assertThat(tokens.rejectedRetryCalls).containsExactly(
+                FakeAccessTokens.RejectedRetryCall(sessionId = 7, rejectedToken = "AT2"),
+            )
+            assertThat(errorOf(result).type).isEqualTo(DataError.Network.UNAUTHORIZED)
+            assertThat(backend.requests(ME)).hasSize(2)
         }
 }

@@ -63,7 +63,7 @@ private suspend fun AccessTokens.shouldRetry(response: HttpResponse): Boolean {
     val attributes = response.request.attributes
     val tag = attributes[SessionTagKey]
     if (AuthCircuitBreaker in attributes) {
-        onRetryRejected(tag.sessionId)
+        onRetryRejected(tag.sessionId, response.sentAccessToken())
         return false
     }
     val outcome = refresh(tag.sessionId, response.sentAccessToken())

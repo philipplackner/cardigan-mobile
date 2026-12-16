@@ -19,6 +19,8 @@ import com.plcoding.cardiganapp.core.domain.session.SessionStorage
 import com.plcoding.cardiganapp.core.domain.session.SignOutReason
 import com.plcoding.cardiganapp.core.domain.session.StoredSession
 import com.plcoding.cardiganapp.core.domain.session.StoredSessionState
+import com.plcoding.cardiganapp.core.domain.util.ApiErrorCode
+import com.plcoding.cardiganapp.core.domain.util.ApiProblem
 import com.plcoding.cardiganapp.core.domain.util.DataError
 import com.plcoding.cardiganapp.core.domain.util.NetworkError
 import com.plcoding.cardiganapp.core.domain.util.Result
@@ -53,6 +55,10 @@ class SessionClientIntegrationTest {
     private val labels = "/labels"
     private val ann = NewSession(accessToken = "AT1", refreshToken = "RT1", email = "ann@example.com")
     private val signedInAnn = SessionState.SignedIn("ann@example.com")
+    private val unauthenticated =
+        Result.Error(
+            NetworkError(DataError.Network.UNAUTHORIZED, ApiProblem(ApiErrorCode.UNAUTHENTICATED, emptyList())),
+        )
     private val apps = mutableListOf<KoinApplication>()
     private val events = EventLog()
     private val backend = FakeBackend(events)
@@ -110,6 +116,12 @@ class SessionClientIntegrationTest {
             } else {
                 checkingToken(request, validToken) { respondJson("""{"labels":[]}""") }
             }
+        }
+
+    private fun answerTwoLabelsWith401(secondAnswerGate: CompletableDeferred<Unit>) =
+        backend.on(labels) { _, number ->
+            if (number == 2) secondAnswerGate.await()
+            if (number <= 2) respondUnauthenticated() else respondJson("""{"labels":[]}""")
         }
 
     private fun authorizations(path: String): List<String?> = backend.requests(path).map { it.authorization }
@@ -391,5 +403,70 @@ class SessionClientIntegrationTest {
             assertThat(backend.requests(REFRESH)).hasSize(2)
             assertThat(koin.sessionState).isEqualTo(signedInAnn)
             assertThat(storage.state).isEqualTo(annStoredWith("RT3"))
+        }
+
+    // tests.md: mob-auth-connect A28
+    @Test
+    fun a_second_401_for_a_replaced_token_fails_only_that_request() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            answerTwoLabelsWith401(secondAnswerGate = gate)
+            answerRefreshWith("AT2" to "RT2", "AT3" to "RT3")
+            backend.on(LOGOUT) { _, _ -> respondNoContent() }
+            validToken = "AT3"
+            val koin = signedIn()
+
+            val late = async { koin.getLabels() }
+            awaitUntil("the labels retry arrived") { backend.requests(labels).size == 2 }
+            assertThat(koin.getMe()).isInstanceOf<Result.Success<CurrentUserDto>>()
+            gate.complete(Unit)
+
+            assertThat(late.await()).isEqualTo(unauthenticated)
+            awaitNoMoreEvents()
+            assertThat(koin.sessionState).isEqualTo(signedInAnn)
+            assertThat(storage.state).isEqualTo(annStoredWith("RT3"))
+            assertThat(koin.getMe()).isInstanceOf<Result.Success<CurrentUserDto>>()
+            assertThat(authorizations(ME)).containsExactly("Bearer AT2", "Bearer AT3", "Bearer AT3")
+            assertThat(authorizations(labels)).containsExactly("Bearer AT1", "Bearer AT2")
+            assertThat(backend.requests(REFRESH)).hasSize(2)
+            assertThat(backend.requests(LOGOUT)).isEmpty()
+        }
+
+    // tests.md: mob-auth-connect A29
+    @Test
+    fun a_second_401_during_a_newer_refresh_fails_only_that_request() =
+        runTest {
+            val labelsGate = CompletableDeferred<Unit>()
+            val refreshGate = CompletableDeferred<Unit>()
+            answerTwoLabelsWith401(secondAnswerGate = labelsGate)
+            backend.on(REFRESH) { _, number ->
+                if (number == 1) {
+                    respondTokens("AT2", "RT2")
+                } else {
+                    refreshGate.await()
+                    respondTokens("AT3", "RT3")
+                }
+            }
+            backend.on(LOGOUT) { _, _ -> respondNoContent() }
+            validToken = "AT3"
+            val koin = signedIn()
+
+            val late = async { koin.getLabels() }
+            awaitUntil("the labels retry arrived") { backend.requests(labels).size == 2 }
+            val newer = async { koin.getMe() }
+            awaitUntil("the second refresh request arrived") { backend.requests(REFRESH).size == 2 }
+            labelsGate.complete(Unit)
+            assertThat(late.await()).isEqualTo(unauthenticated)
+            assertThat(koin.sessionState, name = "state before the refresh is answered").isEqualTo(signedInAnn)
+            refreshGate.complete(Unit)
+
+            assertThat(newer.await()).isInstanceOf<Result.Success<CurrentUserDto>>()
+            awaitNoMoreEvents()
+            assertThat(authorizations(ME)).containsExactly("Bearer AT2", "Bearer AT3")
+            assertThat(koin.sessionState).isEqualTo(signedInAnn)
+            assertThat(storage.state).isEqualTo(annStoredWith("RT3"))
+            assertThat(authorizations(labels)).containsExactly("Bearer AT1", "Bearer AT2")
+            assertThat(backend.requests(REFRESH)).hasSize(2)
+            assertThat(backend.requests(LOGOUT)).isEmpty()
         }
 }

@@ -13,10 +13,15 @@ internal class FakeAccessTokens(
         val rejectedToken: String?,
     )
 
+    data class RejectedRetryCall(
+        val sessionId: Long?,
+        val rejectedToken: String?,
+    )
+
     private val refreshes = MutableStateFlow(emptyList<RefreshCall>())
-    private val rejectedRetries = MutableStateFlow(emptyList<Long?>())
+    private val rejectedRetries = MutableStateFlow(emptyList<RejectedRetryCall>())
     val refreshCalls: List<RefreshCall> get() = refreshes.value
-    val rejectedRetryCalls: List<Long?> get() = rejectedRetries.value
+    val rejectedRetryCalls: List<RejectedRetryCall> get() = rejectedRetries.value
 
     @Volatile
     override var sessionId: Long? = 7
@@ -32,8 +37,11 @@ internal class FakeAccessTokens(
         return onRefresh()
     }
 
-    override suspend fun onRetryRejected(sessionId: Long?) {
-        rejectedRetries.update { it + sessionId }
+    override suspend fun onRetryRejected(
+        sessionId: Long?,
+        rejectedToken: String?,
+    ) {
+        rejectedRetries.update { it + RejectedRetryCall(sessionId, rejectedToken) }
     }
 }
 

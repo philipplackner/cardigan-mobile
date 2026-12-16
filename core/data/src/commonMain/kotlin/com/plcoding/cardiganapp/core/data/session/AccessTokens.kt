@@ -17,8 +17,14 @@ interface AccessTokens {
         rejectedToken: String?,
     ): RefreshOutcome
 
-    /** Called when the request retried after a refresh got a 401 again. Ends that session. */
-    suspend fun onRetryRejected(sessionId: Long?)
+    /**
+     * Called when the request retried after a refresh got a 401 again. Ends that session, unless a
+     * newer refresh runs or has replaced [rejectedToken].
+     */
+    suspend fun onRetryRejected(
+        sessionId: Long?,
+        rejectedToken: String?,
+    )
 }
 
 sealed interface RefreshOutcome {

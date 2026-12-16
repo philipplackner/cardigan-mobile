@@ -100,12 +100,17 @@ internal class DefaultSessionManager(
         return running.await()
     }
 
-    override suspend fun onRetryRejected(sessionId: Long?) =
-        withContext(NonCancellable) {
-            lock.withLock {
-                if (active != null && active?.id == sessionId) end(SignOutReason.Expired)
-            }
+    override suspend fun onRetryRejected(
+        sessionId: Long?,
+        rejectedToken: String?,
+    ) = withContext(NonCancellable) {
+        lock.withLock {
+            val session = active?.takeIf { it.id == sessionId } ?: return@withLock
+            // A 401 about a token that is being or was replaced says nothing about the renewed session.
+            val isCurrentToken = session.refresh == null && session.accessToken == rejectedToken
+            if (isCurrentToken) end(SignOutReason.Expired)
         }
+    }
 
     private suspend fun restoreStoredSession() {
         val session =
