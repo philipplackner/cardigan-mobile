@@ -72,4 +72,58 @@ sealed interface BoardAction {
     data object DeleteConfirm : BoardAction
 
     data object DialogDismiss : BoardAction
+
+    /** A drop. [visibleSlot] counts the column's visible cards without the dragged one. */
+    data class MoveCard(
+        val cardId: Uuid,
+        val columnId: Uuid,
+        val visibleSlot: Int,
+    ) : BoardAction
+
+    data class MoveCardUp(
+        val cardId: Uuid,
+    ) : BoardAction
+
+    data class MoveCardDown(
+        val cardId: Uuid,
+    ) : BoardAction
+
+    data class MoveCardToColumn(
+        val cardId: Uuid,
+        val columnId: Uuid,
+    ) : BoardAction
+
+    /** False while another screen covers the board. */
+    data class OnScreenChange(
+        val onScreen: Boolean,
+    ) : BoardAction
+
+    data class LayoutChange(
+        val isPhone: Boolean,
+    ) : BoardAction
+
+    /** The phone's search icon: opens the field, or closes it and clears the text (D11). */
+    data object SearchClick : BoardAction
+
+    data class SearchTextChange(
+        val text: String,
+    ) : BoardAction
+
+    data object SearchTextClear : BoardAction
+
+    data object LabelFilterClick : BoardAction
+
+    data object LabelFilterDismiss : BoardAction
+
+    data class LabelFilterToggle(
+        val labelId: Uuid,
+    ) : BoardAction
+
+    data object LabelFilterClear : BoardAction
+
+    data class LabelQueryChange(
+        val text: String,
+    ) : BoardAction
+
+    data object ClearFilters : BoardAction
 }

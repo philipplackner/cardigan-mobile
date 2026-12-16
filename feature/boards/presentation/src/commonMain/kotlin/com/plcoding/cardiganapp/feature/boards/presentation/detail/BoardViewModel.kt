@@ -47,6 +47,7 @@ class BoardViewModel(
     private val labelSource: LabelSource,
     private val toastController: ToastController,
     private val savedStateHandle: SavedStateHandle,
+    @Suppress("UnusedPrivateProperty") moves: CardMoveQueue? = null,
 ) : ViewModel() {
     private val boardId: Uuid = Uuid.parse(requireNotNull(savedStateHandle.get<String>(ARG_BOARD_ID)))
 
@@ -67,6 +68,7 @@ class BoardViewModel(
         loadFirst()
     }
 
+    @Suppress("LongMethod")
     fun onAction(action: BoardAction) {
         when (action) {
             BoardAction.Retry -> {
@@ -117,6 +119,25 @@ class BoardViewModel(
             BoardAction.RenameBoardClick,
             BoardAction.DeleteBoardClick,
             BoardAction.ExportClick,
+            -> {
+                Unit
+            }
+
+            is BoardAction.MoveCard,
+            is BoardAction.MoveCardUp,
+            is BoardAction.MoveCardDown,
+            is BoardAction.MoveCardToColumn,
+            is BoardAction.OnScreenChange,
+            is BoardAction.LayoutChange,
+            BoardAction.SearchClick,
+            is BoardAction.SearchTextChange,
+            BoardAction.SearchTextClear,
+            BoardAction.LabelFilterClick,
+            BoardAction.LabelFilterDismiss,
+            is BoardAction.LabelFilterToggle,
+            BoardAction.LabelFilterClear,
+            is BoardAction.LabelQueryChange,
+            BoardAction.ClearFilters,
             -> {
                 Unit
             }

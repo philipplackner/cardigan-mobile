@@ -9,7 +9,10 @@ import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardDetailReposito
 import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardLoadError
 import com.plcoding.cardiganapp.feature.boards.domain.detail.CardCreateError
 import com.plcoding.cardiganapp.feature.boards.domain.detail.CardCreateRepository
+import com.plcoding.cardiganapp.feature.boards.domain.detail.CardMoveError
+import com.plcoding.cardiganapp.feature.boards.domain.detail.CardMoveRepository
 import com.plcoding.cardiganapp.feature.boards.domain.detail.ColumnWriteError
+import com.plcoding.cardiganapp.feature.boards.domain.detail.MovedCards
 import kotlin.uuid.Uuid
 
 /**
@@ -50,4 +53,14 @@ object NotConnectedCardCreateRepository : CardCreateRepository {
         columnId: Uuid,
         title: String,
     ): Result<Card, CardCreateError> = Result.Error(CardCreateError.Failed)
+}
+
+/** Stands in for card moves until `mob-cards-connect` binds the Ktor repository. Every call fails. */
+object NotConnectedCardMoveRepository : CardMoveRepository {
+    override suspend fun moveCard(
+        boardId: Uuid,
+        cardId: Uuid,
+        columnId: Uuid,
+        position: Int,
+    ): Result<MovedCards, CardMoveError> = TODO()
 }

@@ -71,6 +71,10 @@ fun BoardRoot(
                     is InlineTarget.QuickAdd -> scrollToItem(columns.indexOfFirst { it.id == target.columnId })
                 }
             }
+
+            is BoardEvent.CardMoved -> {
+                Unit
+            }
         }
     }
 

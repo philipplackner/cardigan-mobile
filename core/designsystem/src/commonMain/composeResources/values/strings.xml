@@ -35,4 +35,12 @@
     <string name="label_picker_empty_title">You don’t have any labels yet</string>
     <string name="label_picker_empty_body">Create labels on the Labels page, then come back to add them to this card.</string>
     <string name="label_picker_go_to_labels">Go to Labels</string>
+    <string name="label_filter_title">Filter by label</string>
+    <string name="label_filter_any">Any selected label</string>
+    <string name="label_filter_hint">Shows cards with any selected label</string>
+    <string name="label_filter_clear">Clear</string>
+    <plurals name="label_filter_show">
+        <item quantity="one">Show %1$d card</item>
+        <item quantity="other">Show %1$d cards</item>
+    </plurals>
 </resources>

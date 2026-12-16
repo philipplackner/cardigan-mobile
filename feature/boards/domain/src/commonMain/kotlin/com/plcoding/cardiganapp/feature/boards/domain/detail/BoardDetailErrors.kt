@@ -41,3 +41,14 @@ sealed interface CardCreateError : Error {
 
     data object Failed : CardCreateError
 }
+
+/** Why a card move failed. */
+sealed interface CardMoveError : Error {
+    data object BoardNotFound : CardMoveError
+
+    /** Out of range, or the card or column no longer exists. */
+    data object Stale : CardMoveError
+
+    /** Network failure, 5xx or unknown code. */
+    data object Failed : CardMoveError
+}

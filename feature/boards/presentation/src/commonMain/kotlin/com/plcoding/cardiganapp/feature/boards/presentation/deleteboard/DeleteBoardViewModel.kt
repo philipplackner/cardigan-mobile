@@ -11,6 +11,7 @@ import com.plcoding.cardiganapp.core.presentation.toast.ToastType
 import com.plcoding.cardiganapp.core.presentation.util.UiText
 import com.plcoding.cardiganapp.feature.boards.domain.BoardRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.components.findBoard
+import com.plcoding.cardiganapp.feature.boards.presentation.detail.CardMoveQueue
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +26,7 @@ class DeleteBoardViewModel(
     private val boardId: String,
     private val repository: BoardRepository,
     private val toastController: ToastController,
+    @Suppress("UnusedPrivateProperty") moves: CardMoveQueue? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(DeleteBoardState())
     val state: StateFlow<DeleteBoardState> = _state.asStateFlow()

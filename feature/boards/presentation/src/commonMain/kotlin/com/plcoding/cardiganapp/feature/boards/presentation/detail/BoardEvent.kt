@@ -18,4 +18,14 @@ sealed interface BoardEvent {
     data class FocusInlineField(
         val target: InlineTarget,
     ) : BoardEvent
+
+    /**
+     * A card was moved by an accessibility action. [position] is 1-based, and [position] and
+     * [count] only count visible cards.
+     */
+    data class CardMoved(
+        val columnName: String,
+        val position: Int,
+        val count: Int,
+    ) : BoardEvent
 }

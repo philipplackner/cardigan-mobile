@@ -6,6 +6,8 @@ import cardiganapp.feature.boards.presentation.generated.resources.board_view_ad
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_board_gone
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_column_gone
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_delete_column_failed
+import cardiganapp.feature.boards.presentation.generated.resources.board_view_move_card_failed
+import cardiganapp.feature.boards.presentation.generated.resources.board_view_move_card_stale
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_move_column_failed
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_move_stale
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_refresh_failed
@@ -32,6 +34,13 @@ internal object BoardViewMessages {
     fun columnGone(name: String) = error(Res.string.board_view_column_gone, name)
 
     fun moveStale(name: String) = error(Res.string.board_view_move_stale, name)
+
+    fun cardMoveFailed(
+        displayId: String,
+        columnName: String,
+    ) = error(Res.string.board_view_move_card_failed, displayId, columnName)
+
+    fun cardMoveStale(displayId: String) = error(Res.string.board_view_move_card_stale, displayId)
 
     fun boardGone() = error(Res.string.board_view_board_gone)
 

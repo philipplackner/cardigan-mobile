@@ -1,6 +1,7 @@
 package com.plcoding.cardiganapp.feature.boards.presentation.detail
 
 import com.plcoding.cardiganapp.core.domain.board.BoardContent
+import com.plcoding.cardiganapp.core.domain.board.Card
 import com.plcoding.cardiganapp.core.domain.board.Column
 import com.plcoding.cardiganapp.core.domain.label.Label
 import com.plcoding.cardiganapp.core.domain.text.NameError
@@ -16,12 +17,20 @@ data class BoardState(
     /** At most one inline field is open (D22). */
     val inlineField: InlineField? = null,
     val dialog: BoardDialog? = null,
+    val filter: BoardFilter = BoardFilter(),
 ) {
     val loaded: BoardLoadState.Loaded? get() = content as? BoardLoadState.Loaded
 
     /** The header title and key: the loaded board, else the hint, else none. */
     val headerName: String? get() = loaded?.let { it.content.board.name } ?: headerHint?.name
     val headerKey: String? get() = loaded?.let { it.content.board.key } ?: headerHint?.key
+
+    /** The number of matching cards, or of all cards when no filter is active. */
+    val matchCount: Int get() = TODO()
+
+    /** The cards of [column] that match the filter, or all of them when no filter is active. */
+    @Suppress("UnusedParameter")
+    fun visibleCards(column: Column): List<Card> = TODO()
 
     fun column(id: Uuid): Column? =
         loaded
@@ -43,6 +52,8 @@ sealed interface BoardLoadState {
     data class Loaded(
         val content: BoardContent,
         val labelsById: Map<Uuid, Label>,
+        /** The cards that match the filter, or null when no filter is active. */
+        val visibleCardIds: Set<Uuid>? = null,
     ) : BoardLoadState
 }
 

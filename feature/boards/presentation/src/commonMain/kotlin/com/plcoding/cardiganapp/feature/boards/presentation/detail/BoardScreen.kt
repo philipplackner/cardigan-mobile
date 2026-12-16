@@ -397,10 +397,25 @@ object BoardTestTags {
     const val BOARD_MENU = "board_menu_button"
     const val ADD_COLUMN = "board_add_column"
     const val INLINE_FIELD = "board_inline_field"
+    const val SEARCH = "board_search"
+    const val SEARCH_TOGGLE = "board_search_toggle"
+    const val LABEL_FILTER = "board_label_filter"
+    const val LABEL_LIST = "board_label_list"
+    const val FILTER_BAR = "board_filter_bar"
+    const val DROP_INDICATOR = "board_drop_indicator"
+    const val DRAGGED_CARD = "board_dragged_card"
+    const val SCROLL_HINT_LEFT = "board_scroll_hint_left"
+    const val SCROLL_HINT_RIGHT = "board_scroll_hint_right"
+    const val MOVE_ANNOUNCEMENT = "board_move_announcement"
+    const val MATCH_ANNOUNCEMENT = "board_match_announcement"
+    const val CARD_GAP = "board_card_gap"
     private const val COLUMN_PREFIX = "board_column_"
     private const val COLUMN_CARDS_PREFIX = "board_column_cards_"
+    private const val CARD_PREFIX = "board_card_"
 
     fun column(name: String) = "$COLUMN_PREFIX$name"
 
     fun columnCards(name: String) = "$COLUMN_CARDS_PREFIX$name"
+
+    fun card(displayId: String) = "$CARD_PREFIX$displayId"
 }

@@ -134,4 +134,27 @@
     <string name="board_view_discard_column_body">The column you started hasn’t been added.</string>
     <string name="board_view_keep_editing">Keep editing</string>
     <string name="board_view_discard">Discard</string>
+    <string name="board_view_move_card_failed">Couldn’t move %1$s. It’s back in %2$s.</string>
+    <string name="board_view_move_card_stale">Couldn't move %1$s. The board changed on another device, so it was reloaded.</string>
+    <string name="board_view_card_move_up">Move up</string>
+    <string name="board_view_card_move_down">Move down</string>
+    <string name="board_view_card_move_to">Move to “%1$s”</string>
+    <string name="board_view_card_move_to_numbered">Move to “%1$s”, column %2$d</string>
+    <string name="board_view_card_moved">Moved to “%1$s”, position %2$d of %3$d</string>
+    <string name="board_filter_search">Search cards</string>
+    <string name="board_filter_search_clear">Clear search</string>
+    <string name="board_filter_labels">Labels</string>
+    <string name="board_filter_labels_action">Filter by label</string>
+    <plurals name="board_filter_labels_action_count">
+        <item quantity="one">Filter by label, %1$d selected</item>
+        <item quantity="other">Filter by label, %1$d selected</item>
+    </plurals>
+    <string name="board_filter_remove_label">Remove “%1$s” from the filter</string>
+    <string name="board_filter_matches">%1$d of %2$d cards match</string>
+    <string name="board_filter_none_search">No cards match your search</string>
+    <string name="board_filter_none">No cards match</string>
+    <string name="board_filter_query">“%1$s”</string>
+    <string name="board_filter_clear">Clear filters</string>
+    <string name="board_filter_column_count">%1$d/%2$d</string>
+    <string name="board_filter_column_empty">No matching cards</string>
 </resources>

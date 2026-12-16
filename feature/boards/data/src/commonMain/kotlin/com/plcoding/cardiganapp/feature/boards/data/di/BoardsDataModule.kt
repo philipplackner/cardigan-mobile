@@ -5,10 +5,12 @@ import com.plcoding.cardiganapp.feature.boards.data.InMemoryBoardRepository
 import com.plcoding.cardiganapp.feature.boards.data.NotConnectedRemoteBoardDataSource
 import com.plcoding.cardiganapp.feature.boards.data.detail.NotConnectedBoardDetailRepository
 import com.plcoding.cardiganapp.feature.boards.data.detail.NotConnectedCardCreateRepository
+import com.plcoding.cardiganapp.feature.boards.data.detail.NotConnectedCardMoveRepository
 import com.plcoding.cardiganapp.feature.boards.domain.BoardRepository
 import com.plcoding.cardiganapp.feature.boards.domain.RemoteBoardDataSource
 import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardDetailRepository
 import com.plcoding.cardiganapp.feature.boards.domain.detail.CardCreateRepository
+import com.plcoding.cardiganapp.feature.boards.domain.detail.CardMoveRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,4 +27,6 @@ val boardsDataModule =
         single<BoardDetailRepository> { NotConnectedBoardDetailRepository }
         // TODO(mob-cards-connect): bind the Ktor card repository.
         single<CardCreateRepository> { NotConnectedCardCreateRepository }
+        // TODO(mob-cards-connect): bind the Ktor card move repository.
+        single<CardMoveRepository> { NotConnectedCardMoveRepository }
     }

@@ -3,6 +3,7 @@ package com.plcoding.cardiganapp.feature.boards.presentation.di
 import com.plcoding.cardiganapp.feature.boards.presentation.boardlist.BoardListViewModel
 import com.plcoding.cardiganapp.feature.boards.presentation.deleteboard.DeleteBoardViewModel
 import com.plcoding.cardiganapp.feature.boards.presentation.detail.BoardViewModel
+import com.plcoding.cardiganapp.feature.boards.presentation.detail.CardMoveQueue
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.BoardListReloader
 import com.plcoding.cardiganapp.feature.boards.presentation.newboard.NewBoardViewModel
 import com.plcoding.cardiganapp.feature.boards.presentation.renameboard.RenameBoardViewModel
@@ -17,6 +18,7 @@ import org.koin.dsl.module
 val boardsPresentationModule =
     module {
         single { BoardListReloader(get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
+        single { CardMoveQueue(get(), get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
 
         viewModelOf(::BoardListViewModel)
         viewModelOf(::NewBoardViewModel)

@@ -23,6 +23,7 @@ data class Card(
     val number: Long,
     val title: String,
     val labelIds: List<Uuid>,
+    val description: String = "",
 )
 
 /** The display ID from cardigan-shared-specs `domain-card`: `{boardKey}-{number}`, without leading zeros. */
