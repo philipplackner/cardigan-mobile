@@ -1,0 +1,71 @@
+# Tasks
+
+## 1. Acceptance tests
+
+- [ ] 1.1 [acceptance-red] Write A01-A96 from tests.md, with the helpers, fakes and fixtures it names. The "Feature UI" tests go into `:feature:boards:presentation` commonTest, package `detail`, as `CardDragUiTest` (Dragging), `CardMoveSavingUiTest` (Saving moves), `CardMoveAccessibilityUiTest` (Accessibility moves), `BoardViewFilterUiTest` (Board view) and `BoardFilterUiTest` (Filter). A65 goes into androidDeviceTest of the same module. The "App UI" tests go into `:composeApp` commonTest as `CardMoveAppUiTest` and `BoardFilterAppUiTest`.
+
+## 2. Domain rules and move repository (`:core:domain`, `:feature:boards:domain`, `:feature:boards:data`)
+
+- [ ] 2.1 [scaffold] Add `Card.description` with its default, `CardMoveRepository`, `MovedCards`, `CardMoveError`, `CardPlacement`, `CardMove` and the placement functions of design §1 and §2 with `TODO()` bodies. Add `NotConnectedCardMoveRepository` (`TODO()`) and bind it in `boardsDataModule`. Verify with `./gradlew :feature:boards:data:compileAndroidMain :feature:boards:data:compileKotlinIosSimulatorArm64`.
+- [ ] 2.2 [red] Write C01-C11 from tests.md: C01-C10 in `:feature:boards:domain` commonTest as `CardPlacementTest` and `BoardContentMovesTest`; C11 in `:feature:boards:data` commonTest as `NotConnectedCardMoveRepositoryTest` and in the existing `AppModulesTest` in `:composeApp`.
+- [ ] 2.3 [green] Implement the placement functions and the placeholder repository. Update the KDoc of `CardCreateRepository`, which still announces the move. Verify with the tests of 2.2 passing.
+
+## 3. Move queue (`:feature:boards:presentation`, `:composeApp`)
+
+- [ ] 3.1 [scaffold] Add `CardMoveQueue`, `BoardAttachment`, `ReloadOutcome` and `CardMoveEvent` (design §3) with `TODO()` bodies, `cardMoveFailed` and `cardMoveStale` in `BoardViewMessages` with their strings, and the queue as last constructor parameter of `BoardViewModel` and `DeleteBoardViewModel`, not used yet. Bind the queue in `boardsPresentationModule` as a `single` and as `SessionScopedStore`. Adjust existing test code only as far as tests.md "Existing tests this change touches" allows; leave the rest to 3.2. Verify with `./gradlew :composeApp:compileAndroidMain :composeApp:compileKotlinIosSimulatorArm64`.
+- [ ] 3.2 [red] Write C12-C22, C49 and C56-C58 from tests.md: the queue tests in `:feature:boards:presentation` commonTest, package `detail`, as `CardMoveQueueTest` (C12-C18, C58), `CardMoveQueueReloadTest` (C19, C20, C56, C57) and `CardMoveQueueEndTest` (C21, C22); C49 in `AppModulesTest`. Update the existing tests that build a `BoardViewModel` or `DeleteBoardViewModel` or start Koin with the boards module.
+- [ ] 3.3 [green] Implement sending in order, positions, events and the messages for `Failed` and repeated moves of one card (design §3: Scope, Order, Sending, Events, Failure). Verify with C12-C18 and C58 of 3.2 passing.
+- [ ] 3.4 [green] Implement reloads, missing boards, delete and sign-out (design §3: Reload, Board gone, Delete, Sign-out), and wrap the delete in `DeleteBoardViewModel` (design §9). Verify with all tests of 3.2 passing.
+
+## 4. Filter state and matching (`:feature:boards:presentation`)
+
+- [ ] 4.1 [scaffold] Add `BoardFilter`, `CardMatcher`, `BoardState.filter`, `matchCount` and `visibleCards`, `Loaded.visibleCardIds` and the filter actions and `LayoutChange` of design §4 and §5. Logic is `TODO()`, but the ViewModel ignores the new actions, so existing tests keep passing. Verify with `./gradlew :feature:boards:presentation:testAndroidHostTest`.
+- [ ] 4.2 [red] Write C23, C24, C27, C31-C36 and C59 from tests.md in `:feature:boards:presentation` commonTest, package `detail`, as `CardMatcherTest` (C31-C34) and `BoardViewModelFilterTest` (the others).
+- [ ] 4.3 [green] Implement matching with the cached folded text, the filter actions, pruning of deleted labels, and saving and restoring the filter. Verify with the tests of 4.2 passing.
+
+## 5. Moves in the board ViewModel (`:feature:boards:presentation`)
+
+- [ ] 5.1 [scaffold] Add the actions `MoveCard`, `MoveCardUp`, `MoveCardDown`, `MoveCardToColumn` and `OnScreenChange` and the event `BoardEvent.CardMoved` (design §4), ignored by the ViewModel and `BoardRoot`. Verify with `./gradlew :feature:boards:presentation:testAndroidHostTest`.
+- [ ] 5.2 [red] Write C25, C26, C28-C30 and C53-C55 from tests.md in `:feature:boards:presentation` commonTest, package `detail`, as `BoardViewModelMoveTest`.
+- [ ] 5.3 [green] Keep the confirmed board apart from the shown one, replace `writeLock` with `inOrder`, attach to the queue, and implement the move actions, the reload after failed moves and the missing board (design §4). Verify with the tests of 5.2 and all existing `BoardViewModel` tests passing.
+
+## 6. Filter UI (`:core:designsystem`, `:feature:boards:presentation`)
+
+- [ ] 6.1 [scaffold] Add `LabelFilterContent` (empty body) and its strings in `:core:designsystem`, and the filter strings and test tags of design §8 in `:feature:boards:presentation`. Verify with `./gradlew :feature:boards:presentation:compileAndroidMain :feature:boards:presentation:compileKotlinIosSimulatorArm64`.
+- [ ] 6.2 [red] Write C46-C48 and C50-C52 from tests.md: C47 and C48 in `:core:designsystem` commonTest, package `components.labelpicker`, as `LabelFilterContentUiTest`; C46, C50 and C52 in `:feature:boards:presentation` commonTest, package `detail`, as `BoardFilterPartsUiTest`; C51 in its androidDeviceTest.
+- [ ] 6.3 [green] Build `LabelFilterContent` from the Figma frames "Label filter sheet · Phone 390" and "Label filter open · Desktop 1440", with previews. Verify with C47 and C48 passing, and compare spacing and tokens with `get_design_context`.
+- [ ] 6.4 [green] Build the header controls, the phone tools row, the filter bar and the filtered columns from the "Search & filter" frames in all three sizes, change `PageHeader` as in design §7, and add the live region for the match count and previews. Verify with all tests of 6.2 except C51 passing, C51 passing on an Android emulator, and the Figma comparison as in 6.3. Confirm the 240 dp field width against Figma; if it differs, stop and report it.
+
+## 7. Drag & drop UI (`:core:designsystem`, `:feature:boards:presentation`)
+
+- [ ] 7.1 [scaffold] Add `ColumnBounds`, `CardBounds`, `DropTarget`, `dropTargetAt` and `autoScrollSpeed` with `TODO()` bodies, `BoardDragState`, `AutoScrollHint` with `ScrollHintDirection` (empty body), and the drag and announcement test tags and the accessibility strings (design §6, §8). Verify with `./gradlew :feature:boards:presentation:compileAndroidMain :feature:boards:presentation:compileKotlinIosSimulatorArm64`.
+- [ ] 7.2 [red] Write C37-C45 and C60 from tests.md in `:feature:boards:presentation` commonTest, package `detail`, as `DropTargetTest` (C37-C39) and `CardDragPartsUiTest` (C40-C45, C60).
+- [ ] 7.3 [green] Implement `dropTargetAt` and `autoScrollSpeed`. Verify with C37-C39 passing.
+- [ ] 7.4 [green] Implement the gesture on the strip, the overlay, the gap, the drop line, auto-scroll, the phone hint, the vibration and the ways a drag ends (design §6), following the two "Dragging a card" frames. Verify with C40-C44 and C60 passing, and the Figma comparison as in 6.3.
+- [ ] 7.5 [green] Add the accessibility move actions, the announcement node and `OnScreenChange` from `BoardRoot`. Verify with all tests of 7.2 passing.
+- [ ] 7.6 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew :feature:boards:presentation:testAndroidHostTest :feature:boards:presentation:iosSimulatorArm64Test :composeApp:testAndroidHostTest :composeApp:iosSimulatorArm64Test` passing, and A65 passing on an Android emulator.
+
+## 8. Manual check with temporary board data
+
+- [ ] 8.1 [plain] Add the temporary in-memory board data for debug builds (design §10) in its own commit, `chore(boards): add temporary board data for manual checks`. Verify that a debug build opens the Figma board with its 12 cards. If `mob-auth-connect` was applied before, this needs a running local backend to log in.
+- [ ] 8.2 [plain] Check by hand on an Android phone and tablet and an iPhone and iPad (emulators and simulators are fine, vibration needs a real device): long press, mouse drag, swipe without a drag, both auto-scroll directions, the phone hint, a failing move, dragging while filtered, rotation during a drag, and the move actions with TalkBack and VoiceOver. Verify by recording the result of each point in this task, and leave points that need a device the agent can't reach to the user.
+- [ ] 8.3 [plain] Remove the temporary board data in its own commit, `chore(boards): remove temporary board data`. Verify that `grep -rni fixture feature/boards/data/src` finds nothing and `./gradlew :composeApp:testAndroidHostTest` passes.
+
+## 9. Documentation
+
+- [ ] 9.1 [plain] Update `AGENTS.md`: replace the "Drag & drop: not set up yet" point and the matching open item with the decision for own code on Compose foundation, and describe `CardMoveQueue` in one or two sentences (app-wide, all writes of an open board go through `inOrder`). Verify with `grep -n "Drag & drop" AGENTS.md` and by reading the changed sections.
+
+## 10. Adversarial pass
+
+- [ ] 10.1 [adversary] Run mutation testing on `:feature:boards:domain` and `:feature:boards:presentation`, and a white-box pass over the finished change. Focus on the queue (failures, delete, sign-out, leaving the board) and placement while filtered.
+
+## 11. Integration
+
+- [ ] 11.1 [plain] Run `openspec validate mob-card-dnd-search-filter --strict` and the full check from `.claude/tdd/project.md` (`./gradlew :androidApp:assembleDebug testAndroidHostTest iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64`). Verify both pass.
+- [ ] 11.2 [plain] Run `./gradlew detekt ktlintCheck konsist duplicationCheck coverageDiff`. Verify all pass.
+
+## Workflow follow-up
+
+- Archive the change after review.
+- `mob-cards-connect` binds the real `CardMoveRepository` and has to tell a missing board from a missing card or column, because the API answers all three with `NOT_FOUND`.
+- `mob-boards-connect` maps the card description from the board response.
