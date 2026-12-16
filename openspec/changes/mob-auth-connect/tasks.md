@@ -68,8 +68,8 @@ Needs the local backend running with the base URLs from `local.properties`. Reco
 
 ## 10. Integration
 
-- [ ] 10.1 [plain] Run `openspec validate mob-auth-connect --strict` and the full check from `.claude/tdd/project.md`, plus an `xcodebuild` build of `iosApp`. Verify all pass.
-- [ ] 10.2 [plain] Run `./gradlew checkOpenApiSpec detekt ktlintCheck konsist duplicationCheck coverageDiff`. Verify all pass. `KSafeSecureStore` may show up as not covered (D13).
+- [x] 10.1 [plain] Run `openspec validate mob-auth-connect --strict` and the full check from `.claude/tdd/project.md`, plus an `xcodebuild` build of `iosApp`. Verify all pass.
+- [x] 10.2 [plain] Run `./gradlew checkOpenApiSpec detekt ktlintCheck konsist duplicationCheck coverageDiff`. Verify all pass. `KSafeSecureStore` may show up as not covered (D13).
 
 ## Workflow follow-up
 
