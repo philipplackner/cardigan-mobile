@@ -248,17 +248,24 @@ class BearerAuthTest {
     @Test
     fun a_request_whose_limit_passes_during_the_refresh_fails_with_a_timeout() =
         runTest {
-            val backend = backend(unauthenticated)
-            val tokens =
-                FakeAccessTokens {
-                    delay(31.seconds)
-                    refreshToAt2()
-                }
+            listOf<Pair<String, suspend FakeAccessTokens.() -> RefreshOutcome>>(
+                "refresh succeeds" to refreshToAt2,
+                "refresh fails" to { RefreshOutcome.Failed(DataError.Network.NO_INTERNET) },
+                "refresh ends the session" to { RefreshOutcome.SessionEnded },
+            ).forEach { (case, finishRefresh) ->
+                val backend = backend(unauthenticated)
+                val tokens =
+                    FakeAccessTokens {
+                        delay(31.seconds)
+                        finishRefresh()
+                    }
 
-            val result = backend.client(tokens).get<CurrentUserDto>(ME)
+                val result = backend.client(tokens).get<CurrentUserDto>(ME)
 
-            assertThat(errorOf(result).type).isEqualTo(DataError.Network.REQUEST_TIMEOUT)
-            assertThat(backend.requests(ME)).hasSize(1)
+                assertThat(result, name = case)
+                    .isEqualTo(Result.Error(NetworkError(DataError.Network.REQUEST_TIMEOUT)))
+                assertThat(backend.requests(ME), name = "$case: requests").hasSize(1)
+            }
         }
 
     // tests.md: mob-auth-connect C47
