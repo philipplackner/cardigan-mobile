@@ -43,6 +43,6 @@ Implemented or relied on from `cardigan-shared-specs`:
 - `:feature:boards:domain`: card move repository interface and errors, pure placement rules.
 - `:feature:boards:data`: placeholder binding until `mob-cards-connect`.
 - `:feature:boards:presentation`: app-wide move queue, board ViewModel, board screen, delete board ViewModel.
-- `:composeApp`: the queue joins the stores that are cleared at sign-out.
+- `:composeApp`: the queue and the toast controller join the stores that are cleared at sign-out. The stores are also cleared when the app opens already signed out.
 - No new dependency and no API call.
 - Other repos: the backend's card endpoints must deliver the description in the board response and the planned move endpoint. `mob-cards-connect` connects them.

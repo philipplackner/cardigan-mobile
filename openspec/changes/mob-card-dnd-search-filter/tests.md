@@ -6,12 +6,16 @@
 
 Workflow line (decisions.md): test-first. Pure visuals (colors, the look of the lifted card, the dashed gap and the hint) are plain tasks and have no test here. The temporary board data (design 10) is removed before archive and has no test either. Gesture feel and the real vibration are checked by hand (design > Risks).
 
+Where `decisions.md` is narrower than a spec or the design, the spec and the design win (numbered "Move to" actions, at most 29 of them, filter restore on Android only).
+
+Two accepted limits have no test: a screen reader may stay silent when two move announcements in a row have the same text, and the first search letter may freeze the UI briefly on a board near the import limit. That iOS restores no filter after the system ended the app has no test either: a common test can't end the process.
+
 Spec names are short for `specs/<name>/spec.md` in this change. "design N" is section N of `design.md`. "shared" is the `cardigan-shared-specs` store.
 
 ### Levels
 
 - **Feature UI**: `BoardRoot` + real `BoardViewModel` + real `CardMoveQueue`, fakes for the repositories, `LabelSource` and toasts. `runComposeUiTest` in `:feature:boards:presentation` `commonTest`, package `detail`, `*UiTest`. This is the acceptance level from project.md.
-- **App UI**: the real `App` with `appModules()` and fakes at the boundaries, in `:composeApp` `commonTest`, built like `SessionGateUiTest` and `LabelsAppTestHost` (window size through `LocalWindowInfo`). Used where a flow leaves the board screen.
+- **App UI**: the real `App` with `appModules()` and fakes at the boundaries, in `:composeApp` `commonTest`, built like `SessionGateUiTest` and `LabelsAppTestHost` (window size through `LocalWindowInfo`, held in a state so a test can change it). Used where a flow leaves the board screen.
 - **Unit**: `commonTest` of the named module, no Compose.
 - **Component UI**: one composable or screen through `runComposeUiTest`.
 - **Device UI**: `androidDeviceTest`, Android only, not a gate. Only for the system back press, as in `BoardsGraphBackUiTest`.
@@ -20,10 +24,12 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 
 ### Helpers to add or extend (test code)
 
-- `FakeCardMoveRepository(boards: FakeBoardDetailRepository)` in `fakes/`: records `boardId`, `cardId`, `columnId`, `position`; also adds `"moveCard"` to `boards.calls`, so the order against other writes can be read. Has `results` and `gates` queues like `FakeCardCreateRepository`. Without a scripted result it moves the card on `boards.server` and answers all cards of the source and target column; it answers `Stale` for an unknown card or column and for a position outside 0..n (shared `api-conventions` "Move target is the final position", "Move responses contain all affected items"). A scripted failure leaves the server unchanged unless the test asks for a lost response.
+- `FakeCardMoveRepository(boards: FakeBoardDetailRepository)` in `fakes/`: records `boardId`, `cardId`, `columnId`, `position`; also adds `"moveCard"` to `boards.calls`, so the order against other writes can be read. Has `results` and `gates` queues like `FakeCardCreateRepository`. Without a scripted result it moves the card on `boards.server` and answers all cards of the source and target column; it answers `Stale` for an unknown card or column and for a position outside 0..n (shared `api-conventions` "Move target is the final position", "Move responses contain all affected items"). A scripted failure leaves the server unchanged unless the test asks for a lost response. An optional `beforeAnswer` block runs inside the call, right before the result is returned.
 - `card(...)` gets a `description` parameter. `FakeBoardDetailRepository.loadResults` and `FakeLabelSource.results` script failing reloads. `BoardViewModelTestBase.viewModel()` passes a queue built on an `UnconfinedTestDispatcher` scope and the same fakes.
-- A `BoardRobot` for the feature UI: `lift(displayId)` (press, advance the clock past the long-press timeout), `dragTo(...)`, `drop()`, `pick(displayId, actionLabel)` (runs the entry of `SemanticsActions.CustomActions` with that label), `cardsOf(column)` (display IDs inside `BoardTestTags.columnCards(name)`, top to bottom), `search(text)`, `selectLabel(name)`. Drags are sent to `BoardTestTags.STRIP`.
-- `:composeApp` fakes: `FakeBoardDetailRepository` with a stable board that the test passes in, a `FakeCardMoveRepository` as above, `FakeLabelSource` with labels, and a gate, scripted result and second list response for `FakeRemoteBoardDataSource.deleteBoard`/`getBoards`.
+- A `BoardRobot` for the feature UI: `lift(displayId)` (press, advance the clock past the long-press timeout), `dragTo(...)`, `drop()`, `pick(displayId, actionLabel)` (runs the entry of `SemanticsActions.CustomActions` with that label), `cardsOf(column)` (display IDs inside `BoardTestTags.columnCards(name)`, top to bottom), `search(text)`, `selectLabel(name)`. Drags are sent to `BoardTestTags.STRIP`. Distances to an edge are given in dp and converted with the density the test provides. The robot also has `dragToEdge(edge, distance)` for that.
+- `:composeApp` fakes: `FakeBoardDetailRepository` with a stable board that the test passes in, a `FakeCardMoveRepository` as above, `FakeLabelSource` with labels, and a gate, scripted result and second list response for `FakeRemoteBoardDataSource.deleteBoard`/`getBoards`, plus a scripted failure for a single `getBoards` call.
+- The app test host can end and reopen the app in the same process: it removes `App` from the composition, clears the `ViewModelStore` that holds the `AppViewModel` and the ViewModels of the back stack, and later shows `App` again with a new `AppViewModel` from the same Koin. `FakeSessionManager.restoreTo` becomes a `var`, so the second `restore()` can leave the state as it is (`null`). The host can also provide a `LocalLifecycleOwner` the test controls.
+- A test that needs the app's own toasts on screen doesn't override the `ToastController` binding.
 - Toasts are read from the recording toast controller as resolved English text, unless a test says the text is on screen.
 
 ### Fixtures
@@ -41,7 +47,9 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 
 - Every `BoardViewModel(...)` and `DeleteBoardViewModel(...)` call gets the queue as last argument (`BoardViewModelTestBase`, `BoardRootUiTest`, `DeleteBoardViewModelTest`).
 - `BoardsGraphTestHost`, `AppShellUiTest`, `AppModulesTest` and the app test hosts start Koin with the boards module. They need a `CardMoveRepository` binding where `boardsDataModule` isn't loaded.
-- `AppModulesTest.authAndSessionDefinitionsResolveWithTheSessionFromATestModule` expects exactly one `SessionScopedStore`. C49 replaces that line.
+- `AppModulesTest.authAndSessionDefinitionsResolveWithTheSessionFromATestModule` expects exactly one `SessionScopedStore`. C49 replaces that line. There are three now.
+- `AppViewModelTest.noClearWhileSignedInOrBetweenSignedOutStates` starts signed out and expects no clear. That contradicts design 3 > Sign-out without an activity. C71 replaces it, and the line "or for NoSession after NoSession" in the file's comment goes. Its helper `create` reads `viewModel` before it is assigned when a store is cleared inside the constructor, so `published` returns `Restoring` until then. This also affects `startStatesPassThrough`.
+- `FakeSessionManager.restoreTo` becomes a `var` (see Helpers). `AppToastControllerTest`, `BoardListUiTest` and `LabelsRootStatesUiTest` only get new tests (C69, C72).
 
 ## Coverage
 
@@ -50,13 +58,14 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 | `card-moves` > Lifting a card > Long press | A01 |
 | `card-moves` > Lifting a card > Swipe | A02 |
 | `card-moves` > Lifting a card > Mouse | A03 |
-| `card-moves` > Lifting a card (vibration, short tap and click) | C40, C41 |
+| `card-moves` > Lifting a card (vibration, short tap and click, drag threshold) | A03, C40, C41 |
 | `card-moves` > Feedback while dragging > Over another column | A04 |
 | `card-moves` > Feedback while dragging > Over an empty column | A05 |
 | `card-moves` > Drop target > Within a column | A06, C02 |
 | `card-moves` > Drop target > Between columns | A07, C01 |
 | `card-moves` > Drop target > Below a short column | A08, C37 |
 | `card-moves` > Drop target > Outside every column | A87, C38, C60 |
+| `card-moves` > Drop target (vertical center) | C37 |
 | `card-moves` > Dropping while filtered > After a visible card | A09, C04 |
 | `card-moves` > Dropping while filtered > Above the first visible card | A09, C04 |
 | `card-moves` > Dropping while filtered > No visible card | A09, C04 |
@@ -64,13 +73,17 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 | `card-moves` > Drop without a change > Same place while filtered | A11, C03 |
 | `card-moves` > Auto-scroll > Reach an off-screen column | A12, C39 |
 | `card-moves` > Auto-scroll > Old column out of view | A13 |
+| `card-moves` > Auto-scroll > Above a scrolled column | A102 |
 | `card-moves` > Auto-scroll (columns, every window class) | C42 |
-| `card-moves` > Auto-scroll (beyond the edge) | C39, C60 |
+| `card-moves` > Auto-scroll (beyond the edge) | A102, C39, C42, C60 |
+| `card-moves` > Auto-scroll (less than 56 dp) | C39, C66 |
+| design 6 > right-to-left layout | C67 |
 | `card-moves` > Auto-scroll hint on phones > More columns on the right | A14 |
 | `card-moves` > Auto-scroll hint on phones > End of the board | A14 |
 | `card-moves` > Auto-scroll hint on phones > Tablet | A15 |
 | `card-moves` > Auto-scroll hint on phones (left edge) | C43 |
 | `card-moves` > Interrupted drag > App goes to the background | A16 |
+| `card-moves` > Interrupted drag > Window size changes | A103 |
 | `card-moves` > Interrupted drag > Card deleted elsewhere | A17 |
 | `card-moves` > Interrupted drag (cancelled by the system) | C44 |
 | `card-moves` > Drag and other board controls > Open quick add | A18 |
@@ -96,20 +109,29 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 | `card-moves` > Reload after a failed move (one reload, failed reload is silent, list instead of board) | C26, C56, C57 |
 | `card-moves` > Same card moved again > Only the first fails | A32, C18 |
 | `card-moves` > Same card moved again > Both fail | A33, C18 |
+| `card-moves` > Same card moved again (after a successful move, rejected last) | C18 |
 | `card-moves` > Leaving the board keeps saving > Failure after leaving | A34 |
 | `card-moves` > Leaving the board keeps saving > Success after leaving | A35, C12 |
 | `card-moves` > Board gone after leaving > On the Labels page | A36, C19 |
+| `card-moves` > Board gone after leaving > Board list reload fails | A101, C20, C56 |
 | `card-moves` > Board gone after leaving > Covered board after a network error | A96, C55, C56 |
 | `card-moves` > Board gone after leaving > Back to the covered board | A92, C55 |
 | `card-moves` > Moves of a deleted board > Delete with a waiting move | A37, C21 |
 | `card-moves` > Moves of a deleted board > Running move fails during the delete | A38, C21 |
+| `card-moves` > Moves of a deleted board > Running reload during the delete | A100, C61, C63 |
+| `card-moves` > Moves of a deleted board > Reload finds no board and the delete fails | A100, C61, C63 |
 | `card-moves` > Moves of a deleted board > Delete fails | A39, C21 |
 | `card-moves` > Waiting moves at sign-out > Logout | A40, C22 |
 | `card-moves` > Waiting moves at sign-out > Next user | A41, C22 |
+| `card-moves` > Waiting moves at sign-out > Toast still showing | A97, C69, C70 |
+| `card-moves` > Waiting moves at sign-out > Session ends while the app is closed | A98, C71 |
+| `card-moves` > Waiting moves at sign-out > A move finds the session ended | A99, C22 |
 | `card-moves` > Accessibility move actions > Middle card | A42 |
 | `card-moves` > Accessibility move actions > Only card | A42 |
 | `card-moves` > Accessibility move actions > Move to a column | A43 |
 | `card-moves` > Accessibility move actions (first, last, filtered) | C28, C45 |
+| `card-moves` > Move actions on special boards > Columns with the same name | A104, C68 |
+| `card-moves` > Move actions on special boards > Many columns | A105, C68 |
 | `card-moves` > Move announcement > Announcement | A44 |
 | `card-moves` > Move announcement > Announcement while filtered | A93, C29 |
 | `board-view` > Board content area > Board with columns and cards | A45 |
@@ -129,6 +151,7 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 | `board-filter` > Text search > Display ID | A54 |
 | `board-filter` > Text search > Surrounding spaces | A54 |
 | `board-filter` > Text search > Decomposed accent | A54 |
+| `board-filter` > Text search > Case folding beyond lowercase | A54, C31 |
 | `board-filter` > Text search > Spaces only | A55, C33 |
 | `board-filter` > Text search (case folding, literal text, one field at a time) | C31 |
 | `board-filter` > Label filter > Any selected label | A56 |
@@ -151,8 +174,9 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 | `board-filter` > Search field on phones > Window shrinks to phone size | A67, C59 |
 | `board-filter` > Search field on phones > Text cleared before the window shrinks | A95, C59 |
 | `board-filter` > Search field on wide windows > Tablet portrait | A68 |
+| `board-filter` > Search field on wide windows > Narrowest tablet window | A106 |
 | `board-filter` > Search field on wide windows > Long board name | A69 |
-| `board-filter` > Search field on wide windows (designed width, X) | C46 |
+| `board-filter` > Search field on wide windows (137 to 240 dp, X) | A68, C46 |
 | `board-filter` > Active filter summary > Wide window | A70 |
 | `board-filter` > Active filter summary > One match | A70 |
 | `board-filter` > Active filter summary > Remove a chip on a phone | A71 |
@@ -167,19 +191,25 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 | `board-filter` > Adding while filtered > Open quick add | A79 |
 | `board-filter` > Adding while filtered > New card doesn't match | A80 |
 | `board-filter` > Adding while filtered > Field closed | A81 |
+| `board-filter` > Adding while filtered > Open add column field | A107 |
 | `board-filter` > Filter follows the loaded board > Label deleted elsewhere | A82, C23 |
 | `board-filter` > Filter follows the loaded board (new cards) | C24, C32 |
-| `board-filter` > Lifetime of a filter > App restored by the system | A83, C27 |
+| `board-filter` > Lifetime of a filter > Back from a screen on top | A108 |
+| `board-filter` > Lifetime of a filter > App restored by the system (Android) | A83, C27 |
 | `board-filter` > Lifetime of a filter > Board opened again | A84 |
 | `board-filter` > Filter accessibility > Search icon | A85 |
+| `board-filter` > Filter accessibility > First letter | A109 |
 | `board-filter` > Filter accessibility > Results change | A86 |
 | `board-filter` > Filter accessibility (other names, touch targets) | C52 |
 | design 2 > placement rules (bounds, unknown IDs, invariants) | C05, C06, C08, C10 |
 | design 1 > placeholder repository | C11 |
 | design 3 > `CardMoveQueue` (boards apart, no-op, missing column, event order, `inOrder`) | C13, C14, C15, C16 |
 | design 3 > Board gone, failed list reload | C20 |
-| design 3 > queue is a single and a `SessionScopedStore` | C49 |
-| design 4 > `BoardViewModel` (no flicker, unknown column, off-screen board gone) | C53, C54, C55 |
+| design 3 > queue is a single, queue and toast controller are `SessionScopedStore`s | C49 |
+| design 3 > Delete (`awaitDelete`, cancelled delete) | C61, C62, C63 |
+| design 3 > Events (the ViewModel takes an event without suspending) | C65 |
+| design 4 > `BoardViewModel` (no flicker, unknown column, off-screen board gone, second open copy) | C53, C54, C55, C64 |
+| design 7 > `PageHeader` on other screens | C72 |
 
 ## Acceptance tests
 
@@ -202,12 +232,12 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Must fail when: the strip's gesture consumes the pointer on press, so neither direction scrolls.
 
 ### A03: A mouse lifts the card without waiting
-- Source: `card-moves` > Lifting a card > Mouse
+- Source: `card-moves` > Lifting a card > Mouse, and the requirement text; design 6 > Gesture (touch slop)
 - Level: Feature UI
 - Arrange: fixture M, clock not advancing on its own.
-- Act: press `CRD-101` with the mouse and move past the touch slop, with less than the long-press timeout on the clock.
-- Expect: `DRAGGED_CARD` exists.
-- Must fail when: every pointer type goes through the long press.
+- Act: two cases, both with less than the long-press timeout on the clock. Press `CRD-101` with the mouse and move by (a) `viewConfiguration.touchSlop` + 2 px, (b) `touchSlop` - 2 px, then release in place.
+- Expect: (a) `DRAGGED_CARD` exists before the release and `onCardClick` is never called. (b) `DRAGGED_CARD` never exists, `onCardClick` gets `CRD-101` once, no move is sent.
+- Must fail when: every pointer type goes through the long press, or the mouse uses Compose's much smaller mouse slop, so a shaky click lifts the card.
 
 ### A04: The line marks the landing place and nothing else moves
 - Source: `card-moves` > Feedback while dragging > Over another column; design 6 "drawn between tiles without moving them", design 8 (`CARD_GAP`)
@@ -297,6 +327,14 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Expect: `DRAGGED_CARD` still exists and shifts by 30 px. The card is in the last column and one move is sent.
 - Must fail when: the gesture sits on the tile and is cancelled once the lazy strip drops the column.
 
+### A102: Holding a card above the board scrolls the column up
+- Source: `card-moves` > Auto-scroll > Above a scrolled column; design 6 > Auto-scroll
+- Level: Feature UI (phone and desktop)
+- Arrange: "To do" with 30 cards, scrolled down by half its length, "Review" also with 30 cards and scrolled down.
+- Act: lift a visible card of "To do", move it straight to 30 dp above the strip's top edge, x in the middle of "To do". Run the clock until "To do" stops. Release there.
+- Expect: the first card of "To do" comes into view and the column stands still from then on. "Review" keeps its scroll offset. No `DROP_INDICATOR` while the pointer is above the board. After the release the card is in its old place and no move is sent.
+- Must fail when: the column to scroll comes from the drop target, which is null above the board, or the release takes the top slot.
+
 ### A14: The hint shows only while the board can scroll that way
 - Source: `card-moves` > Auto-scroll hint on phones > More columns on the right, End of the board
 - Level: Feature UI (phone)
@@ -320,6 +358,14 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Act: move the lifecycle to CREATED and back to RESUMED, then release the pointer.
 - Expect: `DRAGGED_CARD` and `DROP_INDICATOR` are gone, "To do" shows 101, 102, no move is sent.
 - Must fail when: the stop is treated as a drop, or the late release still drops.
+
+### A103: A change of the window size ends the drag
+- Source: `card-moves` > Interrupted drag > Window size changes; design 6 (`LocalWindowInfo`)
+- Level: Feature UI, the window size is a state in the test
+- Arrange: fixture M, `CRD-101` lifted and held over another column.
+- Act: two cases: (a) phone 390x844 to 844x390, (b) desktop 1440x900 to 1300x900. Then release the pointer.
+- Expect: `DRAGGED_CARD` and `DROP_INDICATOR` are gone before the release. "To do" shows 101, 102, no move is sent, no toast. A new long press lifts the card again.
+- Must fail when: only a change of the window class ends the drag (the class stays the same in both cases), or the late release still drops.
 
 ### A17: A reload that removes the dragged card ends the drag
 - Source: `card-moves` > Interrupted drag > Card deleted elsewhere
@@ -360,8 +406,8 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Level: App UI (tablet)
 - Arrange: fixture M, the move is held back.
 - Act: move `CRD-101` to "Done" with its accessibility action, tap "All boards", open the board again, let the move finish.
-- Expect: "Done" shows `CRD-101` and "To do" doesn't. Exactly one move was sent.
-- Must fail when: waiting moves end with the board's ViewModel, so `CRD-101` is back in "To do".
+- Expect: while the move is held back, the opened board shows `SKELETON`, no column, and no second "load" was sent. Afterwards "Done" shows `CRD-101` and "To do" doesn't. Exactly one move was sent.
+- Must fail when: the board loads beside the running move, or waiting moves end with the board's ViewModel, so `CRD-101` is back in "To do".
 
 ### A22: The second move waits for the answer to the first
 - Source: `card-moves` > Moves are saved in drop order > Two quick moves
@@ -515,6 +561,14 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Expect: the Labels page stays. Exactly one toast: "Couldn't move CRD-101. The board changed on another device, so it was reloaded." One move was sent. The board is neither in the sidebar nor in the list.
 - Must fail when: the app jumps to the board list, "This board no longer exists." shows, or the list isn't reloaded.
 
+### A101: The board is gone and the board list can't reload
+- Source: `card-moves` > Board gone after leaving > Board list reload fails
+- Level: App UI (tablet)
+- Arrange: a move is held back and will answer `BoardNotFound`. The next `getBoards` call fails with no network, the one after it answers a list without the board.
+- Act: move `CRD-101` to "Done", tap "All boards", let the move answer; then pull the board list to refresh.
+- Expect: exactly one toast: "Couldn't refresh the board. Check your connection and try again." The board is still in the list and the sidebar. After the pull to refresh it is in neither, and there is no further toast.
+- Must fail when: the board is removed from the list without a reload, the text claims a reload, or the board list's own failure toast shows too.
+
 ### A96: A covered board turns out to be gone after a network error
 - Source: `card-moves` > Board gone after leaving > Covered board after a network error; decisions.md > Settled without a question
 - Level: App UI (tablet)
@@ -547,13 +601,21 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Expect: the board list shows. No toast at any time.
 - Must fail when: the move's result is handled at once, so a toast shows before the delete is answered.
 
+### A100: A running reload finds no board during the delete
+- Source: `card-moves` > Moves of a deleted board > Running reload during the delete, Reload finds no board and the delete fails; design 3 > Delete
+- Level: App UI (tablet), two cases
+- Arrange: the move answers `Failed`. The reload that follows and the delete are both held back. The load will answer `BoardNotFound`.
+- Act: move `CRD-115` to "Review", confirm "Delete board", let the load answer, then let the delete (a) succeed, (b) fail with a network error.
+- Expect: before the delete is answered, the only toast is the move's failure text and the board list doesn't show yet. (a) The board list shows and no further toast came. (b) The board list shows, and the delete's failure text and then "This board no longer exists." came once each, in this order.
+- Must fail when: the missing board is reported as soon as the load answers, it is forgotten after a failed delete, or the delete's failure text comes last.
+
 ### A39: Both failures are reported and moves go on when the delete fails
 - Source: `card-moves` > Moves of a deleted board > Delete fails; D28 (a), (b)
 - Level: App UI (tablet)
 - Arrange: two moves (`CRD-115` to "Review", `CRD-101` to "Done") and the delete; the first move and the delete are held back.
 - Act: move both cards, confirm the delete, answer the first move with `Failed`, then fail the delete with a network error.
-- Expect: before the delete is answered: one move was sent and no toast. Afterwards: the toast controller got the move's failure text and the existing delete failure text, once each; the second move is sent; `CRD-115` is in "In progress" and `CRD-101` in "Done". (That a later toast replaces an earlier one is `ToastHostStateTest`.)
-- Must fail when: results held back during the delete are thrown away, or the line stays blocked after the failed delete.
+- Expect: before the delete is answered: one move was sent and no toast. Afterwards: the toast controller got the move's failure text and the existing delete failure text, once each and in this order; the second move is sent; `CRD-115` is in "In progress" and `CRD-101` in "Done". (That a later toast replaces an earlier one is `ToastHostStateTest`.)
+- Must fail when: the delete's toast comes first and is replaced by the move's, results held back during the delete are thrown away, or the line stays blocked after the failed delete.
 
 ### A40: Logout drops waiting moves
 - Source: `card-moves` > Waiting moves at sign-out > Logout
@@ -570,6 +632,30 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Act: Ann logs out, Bob logs in and opens the board (same fixture), moves `CRD-102` to "Done". Then Ann's move fails.
 - Expect: Bob's move is recorded while Ann's is still held back. After Ann's failure: no toast, `CRD-102` stays in "Done", no extra load.
 - Must fail when: the old lock is kept (Bob's load or move hangs), or the late result is applied.
+
+### A97: A toast doesn't survive the sign-out
+- Source: `card-moves` > Waiting moves at sign-out > Toast still showing, and the requirement text ("whatever it is about")
+- Level: App UI (tablet), with the app's own toast controller
+- Arrange: an error toast is on screen: (a) "Couldn’t move CRD-115. It’s back in In progress.", (b) "Couldn't refresh the board. Check your connection and try again." after a failed pull to refresh.
+- Act: (a) log out, (b) end the session on its own. Then log in again and let a move fail.
+- Expect: the login screen shows without any toast, in (b) with the session expired banner. After the new login no old toast comes back, and the new failure's toast shows.
+- Must fail when: error toasts stay until they are closed, only move toasts are removed, or the toast host no longer shows anything after a clear.
+
+### A98: The session ends while the app is closed
+- Source: `card-moves` > Waiting moves at sign-out > Session ends while the app is closed; design 3 > Sign-out without an activity
+- Level: App UI (tablet), with the app's own toast controller. The app is closed and reopened in the same Koin (see Helpers).
+- Arrange: Ann moves three cards; the first two moves are held back one after the other.
+- Act: close the app. Answer the first move with `Failed`, so its toast waits and the second move is sent. End the session. Open the app again, log in as Bob with his board list held back. Answer the second move with `Failed`. Then let Bob's list load (without Ann's board).
+- Expect: the third move is never sent. No toast shows at any time after reopening. Ann's board is neither on the board list nor in the sidebar, also not while Bob's list loads.
+- Must fail when: the stores are only cleared on a change from signed in to signed out, which the new `AppViewModel` never sees.
+
+### A99: A move finds the session ended
+- Source: `card-moves` > Waiting moves at sign-out > A move finds the session ended
+- Level: App UI (tablet), with the app's own toast controller
+- Arrange: two moves; the first is held back. Its `beforeAnswer` ends the session on its own (`session.expire()`), then it answers `Failed`.
+- Act: move two cards, release the first.
+- Expect: one move was sent. The login screen shows "Your session has expired. Log in again to continue." and no toast, also after the clock ran on. The board isn't loaded again.
+- Must fail when: the queue handles the answer before the sign-out reaches it and sends the second move. (`mob-cards-connect` repeats this with the real session manager.)
 
 ### Accessibility moves
 
@@ -588,6 +674,22 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Act: run "Move to “Done”" on `CRD-101`.
 - Expect: `CRD-101` is the fourth card of "Done". One move with position 3.
 - Must fail when: the action puts the card on top or only changes the screen.
+
+### A104: Columns with the same name have their own actions
+- Source: `card-moves` > Move actions on special boards > Columns with the same name
+- Level: Feature UI
+- Arrange: columns "To do" (two cards), "Review" (one card), "Review" (two cards).
+- Act: read the actions of the first card in "To do", then run "Move to “Review”, column 3".
+- Expect: exactly "Move down", "Move to “Review”, column 2", "Move to “Review”, column 3". The card is the third card of the third column, the second column is unchanged, and one move with that column's ID is sent.
+- Must fail when: both actions have the same label (Android then runs the first one), or the number counts from 0 or only among the "Review" columns.
+
+### A105: A board with many columns
+- Source: `card-moves` > Move actions on special boards > Many columns
+- Level: Feature UI, on Android host and iOS
+- Arrange: 40 columns "Column 1" to "Column 40", three cards in the first.
+- Act: read the actions of the second card; run "Move to “Column 30”".
+- Expect: exactly 31 actions: "Move up", "Move down" and "Move to “Column 2”" to "Move to “Column 30”", in this order. The card ends in column 30.
+- Must fail when: all columns are offered. Compose on Android throws at 32 actions.
 
 ### A44: The move is announced
 - Source: `card-moves` > Move announcement > Announcement; design 8 (`MOVE_ANNOUNCEMENT`)
@@ -619,7 +721,7 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Source: `board-view` > Board content area > Filtered board
 - Level: Feature UI
 - Arrange: fixture F.
-- Act: search `token`.
+- Act: search `token` and select `api`, so 2 cards match.
 - Expect: the header still shows "12 cards".
 - Must fail when: the header counts the filtered cards.
 
@@ -682,12 +784,12 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Must fail when: opening the label list loads the labels again.
 
 ### A54: What a search text matches
-- Source: `board-filter` > Text search > Title, Description, Display ID, Surrounding spaces, Decomposed accent
+- Source: `board-filter` > Text search > Title, Description, Display ID, Surrounding spaces, Decomposed accent, Case folding beyond lowercase
 - Level: Feature UI, one table
-- Arrange: a board `CRD` with one column: `CRD-1` "Single-flight token refresh", `CRD-2` "Refresh token transport", `CRD-3` "Sync" with the description "Uses a websocket.", `CRD-4` "Café" (U+00E9), `CRD-11`, `CRD-112`, `CRD-118`, `CRD-101` with plain titles.
+- Arrange: a board `CRD` with one column: `CRD-1` "Single-flight token refresh", `CRD-2` "Refresh token transport", `CRD-3` "Sync" with the description "Uses a websocket.", `CRD-4` "Café" (U+00E9), `CRD-5` "Straße", `CRD-11`, `CRD-112`, `CRD-118`, `CRD-101` with plain titles.
 - Act: type each text.
-- Expect: `TOKEN ref` = 1. `websocket` = 3. `crd-11` = 11, 112, 118. `  token ` = 1, 2. `cafe` + U+0301 = 4.
-- Must fail when: words are matched one by one (`TOKEN ref` also finds 2), the description or the ID isn't searched, or the text isn't trimmed or normalized.
+- Expect: `TOKEN ref` = 1. `websocket` = 3. `crd-11` = 11, 112, 118. `  token ` = 1, 2. `cafe` + U+0301 = 4. `STRASSE` = 5.
+- Must fail when: words are matched one by one (`TOKEN ref` also finds 2), the description or the ID isn't searched, the text isn't trimmed or normalized, or only lowercase letters are compared.
 
 ### A55: Spaces only is no search
 - Source: `board-filter` > Text search > Spaces only
@@ -814,16 +916,24 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Level: App UI (834 dp, with the sidebar)
 - Arrange: fixture F.
 - Act: open the board.
-- Expect: the bounds of `SEARCH`, `LABEL_FILTER` and "Board actions" lie inside the window and don't intersect each other or the board name.
+- Expect: the bounds of `SEARCH`, `LABEL_FILTER` and "Board actions" lie inside the window and don't intersect each other or the board name. `SEARCH` is between 137 and 240 dp wide.
 - Must fail when: the title takes the free space and pushes the controls out.
 
 ### A69: A long board name gives way
-- Source: `board-filter` > Search field on wide windows > Long board name
-- Level: App UI (834 dp, with the sidebar)
+- Source: `board-filter` > Search field on wide windows > Long board name ("in the same window" follows the 600 dp scenario; the requirement text gives the same result at 834 dp)
+- Level: App UI with the sidebar, two windows: 600 dp and 834 dp wide
 - Arrange: the board's name has 100 characters.
 - Act: open the board.
 - Expect: `SEARCH` is 137 dp wide (0.5 dp tolerance). The name in the header is cut off with an ellipsis (text layout result). The checks of A68 hold.
 - Must fail when: the field shrinks below 137 dp or the name wraps.
+
+### A106: The narrowest tablet window
+- Source: `board-filter` > Search field on wide windows > Narrowest tablet window; `openspec/specs/design-system` (phone under 600 dp)
+- Level: App UI, 1000 dp high, two widths
+- Arrange: fixture F, the board name "Cardigan v1".
+- Act: open the board at 600 dp; at 599 dp.
+- Expect: 600 dp: the sidebar shows, `SEARCH` is at least 137 dp wide, and the bounds of `SEARCH`, `LABEL_FILTER` and "Board actions" lie inside the window and don't intersect each other, the sidebar or the board name. 599 dp: no sidebar and no `SEARCH`, but `SEARCH_TOGGLE`, `LABEL_FILTER` and "Board actions" inside the window without an overlap.
+- Must fail when: the header needs more room than the window has next to the sidebar and pushes the menu out.
 
 ### A70: The filter bar on wide windows
 - Source: `board-filter` > Active filter summary > Wide window, One match
@@ -921,6 +1031,14 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Expect: no "Add card to “…”" button after the cancel, and "Review" now shows "No matching cards". After clearing: one button per column and `ADD_COLUMN`.
 - Must fail when: closing the field always brings its button back.
 
+### A107: An open "Add column" field stays while filtering
+- Source: `board-filter` > Adding while filtered > Open add column field
+- Level: Feature UI
+- Arrange: fixture F, the "Add column" field holds "Blocked".
+- Act: search `token`; submit the field; then "Clear filters".
+- Expect: `INLINE_FIELD` still holds "Blocked" after the search. After the submit, one "addColumn:Blocked" was sent and the column "Blocked" shows with "0/0". No `ADD_COLUMN` shows until the filter is cleared, then it shows again.
+- Must fail when: hiding the button also removes the open field, or submitting brings the button back.
+
 ### A82: A deleted label drops out of the selection
 - Source: `board-filter` > Filter follows the loaded board > Label deleted elsewhere
 - Level: Feature UI
@@ -929,8 +1047,16 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Expect: all 12 cards show, no filter bar.
 - Must fail when: the old ID stays selected and the board looks empty.
 
+### A108: The filter survives a screen on top of the board
+- Source: `board-filter` > Lifetime of a filter > Back from a screen on top
+- Level: App UI (phone)
+- Arrange: fixture F, `token` and `api` set through the UI.
+- Act: open the Labels page on top of the board through the nav controller, then go back.
+- Expect: `SEARCH` shows with `token`, the `api` chip shows, "2 of 12 cards match", and exactly 101 and 112 show.
+- Must fail when: the filter lives in the composition, or the `LayoutChange` on return closes the field.
+
 ### A83: The filter survives the app being ended by the system
-- Source: `board-filter` > Lifetime of a filter > App restored by the system
+- Source: `board-filter` > Lifetime of a filter > App restored by the system (Android)
 - Level: Feature UI
 - Arrange: fixture F, `token` and `api` set through the UI. The next load is held back.
 - Act: replace the ViewModel with a new one built from the same `SavedStateHandle`, then let the load finish.
@@ -954,12 +1080,20 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Must fail when: the icon has no name.
 
 ### A86: A change of the match count is announced
-- Source: `board-filter` > Filter accessibility > Results change; design 8 (polite live region)
-- Level: Feature UI
-- Arrange: fixture F with `api` selected and the text `token ` (with the space).
-- Act: type one more letter, so the text is `token r`.
-- Expect: without Enter, the match text in `FILTER_BAR` changes from "2 of 12 cards match" to "1 of 12 cards match". The node with that text is a polite live region both times.
-- Must fail when: results only update on submit, or the bar is plain text a screen reader doesn't read again.
+- Source: `board-filter` > Filter accessibility > Results change; design 8 (`MATCH_ANNOUNCEMENT`)
+- Level: Feature UI (phone and desktop)
+- Arrange: fixture F, text `in` (matches 101, 102, 103).
+- Act: type one more letter, so the text is `ing` (matches 101, 102).
+- Expect: without Enter, the text of `MATCH_ANNOUNCEMENT` changes from "3 of 12 cards match" to "2 of 12 cards match", and so does the text in `FILTER_BAR`. `MATCH_ANNOUNCEMENT` is a polite live region both times. Nothing inside `FILTER_BAR` is a live region, so the change isn't read twice.
+- Must fail when: results only update on submit, the invisible node keeps the first text, or the bar is announced as well.
+
+### A109: The first letter is announced
+- Source: `board-filter` > Filter accessibility > First letter; design 8 ("always exists on a loaded board. It is empty without a filter")
+- Level: Feature UI (phone and desktop)
+- Arrange: fixture F, no filter.
+- Act: look at `MATCH_ANNOUNCEMENT`; type `p` (matches 102, 118, 121); change the text to `pqz`; "Clear filters".
+- Expect: the node exists before the first letter, is a polite live region and has an empty text. Then it reads "3 of 12 cards match", then what the bar shows ("No cards match" on the phone, "No cards match your search" on the desktop), then it is empty again and still exists.
+- Must fail when: the live region is only added together with the bar. A screen reader doesn't read a region that appears with its text.
 
 ## Component tests
 
@@ -1087,7 +1221,7 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
 - Arrange: nobody collects `events`. A board with ten cards in "To do" and one in "Done". Ten moves, one per card, to the end of "Done" with placements from the shown board; each is held back. The first answer holds a new card N on top of "Done".
 - Act: enqueue all, then release them one by one.
 - Expect: `waiting` lists all ten in drop order, including the running one, and shrinks by one per answer. Calls are in drop order, never two at once. From the second call on, positions count N as well.
-- Must fail when: only the ViewModel feeds back confirmed orders, or nobody collecting blocks the queue.
+- Must fail when: the queue doesn't apply the answer to its own confirmed board, only the ViewModel feeds back confirmed orders, or nobody collecting blocks the queue.
 
 ### C13: Boards don't wait for each other
 - Source: design 3 > Order ("one fair `Mutex` per board"), `waiting(boardId)`
@@ -1153,6 +1287,8 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
   - `Stale`, ok: no toast, also not after the reload.
   - `Failed`, `Failed`, `Failed`: one *failed* with "To do".
   - `Failed`, ok, `Failed`: one *failed* with "Done".
+  - ok, `Stale`: only *stale*, and the `Undone` move has "Review" as its `fromColumnId`.
+  - `Failed`, ok, `Stale`: only *stale*, and the `Undone` move has "Done" as its `fromColumnId`.
   - `Failed`, with only a move of *another* card waiting: *failed* with "To do".
 - Must fail when: the first column is handed on past a move that worked, a silenced rejection is still noted for after the reload, or any waiting move silences the toast.
 
@@ -1228,20 +1364,45 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
   - The delete starts at once, while the first move is still running.
   - While it runs: no toast, no list refresh, and the waiting move isn't sent, also after the first was answered.
   - Delete worked: no toast, no list refresh and no event for that board in any case, also for a result that comes later. The waiting move is never sent and `waiting` is empty.
-  - Delete failed: the held result is handled once, as in C17, C19 and C56. The waiting move is sent, except after `BoardNotFound`.
+  - Delete failed: the held result is handled once, as in C17, C19 and C56. The *failed* toast of a held `Failed` is already recorded when `deleteBoard` returns. The waiting move is sent, except after `BoardNotFound`.
   - `deleteBoard` returns the delete's own result.
   - A move of another board is sent and its failure shows at once, during the delete.
-- Must fail when: the next move goes out during the delete, the delete waits for the running move, or a late result still shows.
+- Must fail when: the next move goes out during the delete, the delete waits for the running move, a late result still shows, or the held results are released only after the caller got its answer.
 
 ### C22: `clear()` forgets everything
-- Source: design 3 > Sign-out; `card-moves` > Waiting moves at sign-out
+- Source: design 3 > Sign-out ("A running move, delete or board list reload may finish, but its result is ignored"); `card-moves` > Waiting moves at sign-out
 - Level: Unit
 - Unit under test: `clear`
 - Technique: state transition
-- Arrange: board 1: a held-back move and a waiting one. Board 2: a delete in progress with a held result. Board 3: a `Stale` result whose message waits for `reloadFinished`.
-- Act: `clear()`; enqueue a new move for board 1 (same ID); then fail the old move and the delete, and call `reloadFinished(Loaded)` for board 3.
-- Expect: `waiting` is empty after `clear`. The new move is sent while the old one is still running. The old results cause no toast, no event, no list refresh, and the new move stays in `waiting` until its own answer. The old waiting move is never sent.
-- Must fail when: the old result removes or unlocks the new user's move, or a held result or a noted message survives.
+- Arrange: board 1: a held-back move and a waiting one. Board 2: a delete in progress with a held result. Board 3: a `Stale` result whose message waits for `reloadFinished`. Board 4, left: a `Stale` result whose own list reload is running and held back. Board 5, left: the same after `BoardNotFound`.
+- Act: `clear()`; enqueue a new move for board 1 (same ID); then fail the old move and the delete, call `reloadFinished(Loaded)` for board 3, and let the list reload end, once with success and once with a failure.
+- Expect: `waiting` is empty after `clear`. The running list reload causes no toast, whether it works or fails. The caller of the running delete still gets the delete's result. The new move is sent while the old one is still running. The old results cause no toast, no event, no list refresh, and the new move stays in `waiting` until its own answer. The old waiting move is never sent.
+- Must fail when: the old result removes or unlocks the new user's move, a held result or a noted message survives, or the session number is only compared after a move and not after the list reload.
+
+### C61: `awaitDelete` knows running and finished deletes
+- Source: design 3 (KDoc of `awaitDelete`, Delete, Sign-out)
+- Level: Unit
+- Unit under test: `awaitDelete`
+- Technique: state transition
+- Arrange: one queue, board 1 and board 2.
+- Act and expect:
+  - No delete so far: false at once.
+  - A delete runs: the call suspends until the delete is answered, then true after a success and false after a failure. Two callers get the same answer.
+  - A delete worked earlier: true at once, also when asked again.
+  - A delete failed earlier: false at once. Then a second delete runs and works: the call waits for it and returns true.
+  - A delete of board 2 runs: false at once for board 1.
+  - After a successful delete and `clear()`: false at once.
+- Must fail when: a delete that finished before the question counts as "no delete", or the result of the first failed delete is kept.
+
+### C62: A cancelled delete counts as failed
+- Source: design 3 > Delete ("If the caller of `deleteBoard` is cancelled")
+- Level: Unit
+- Unit under test: `deleteBoard`, `awaitDelete`
+- Technique: collaborator failure
+- Arrange: left board, a running move of `CRD-115`, a waiting move of another card, a delete that never answers, one caller of `awaitDelete`.
+- Act: answer the running move with `Failed` (held back), then cancel the coroutine that called `deleteBoard`.
+- Expect: one *failed* toast after the cancel, the waiting move is sent, `awaitDelete` returns false, the list reloads once after the last move. The caller ends as cancelled. A new `deleteBoard` call for the board runs normally.
+- Must fail when: the board stays locked after the cancel, so its moves are never sent and its messages never show.
 
 ### `BoardViewModel` (`:feature:boards:presentation`, on `BoardViewModelTestBase`)
 
@@ -1341,12 +1502,14 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
   - title "Order ΟΔΟΣ", text "οδος": yes
   - title "Ship 🚀 now", text "🚀": yes
   - title "مرحبا بالعالم", text "بالعالم": yes
+  - title "ﬁx" (U+FB01), text "FIX": yes
+  - title "ISPARTA", text "isparta": yes; title "İstanbul" (U+0130), text "istanbul": no. In `androidHostTest` the two rows run again with the default locale `tr`, with the same result.
   - title "a.b", text ".": yes; title "ab", text ".*": no
   - title "a  b" (two spaces), text "a b": no
   - title "Fix token", description "refresh it", text "token refresh": no
   - title "Token" with a Cyrillic "о", text "token": no
   - text "\n\ttoken　": the same as "token"
-- Must fail when: `lowercase()` replaces case folding, only the text is normalized and not the card, the text is used as a pattern, or the fields are joined.
+- Must fail when: `lowercase()` replaces case folding, the device language changes the result, only the text is normalized and not the card, the text is used as a pattern, or the fields are joined.
 
 ### C32: Cached text follows the card
 - Source: design 5 ("Keeps each card's folded text"); `board-filter` > Filter follows the loaded board
@@ -1411,11 +1574,11 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
 ### Dragging in the UI (`:feature:boards:presentation`)
 
 ### C37: The slot under the pointer
-- Source: design 6 (`dropTargetAt`, "above that card's vertical center", "The column's own height doesn't matter")
+- Source: `card-moves` > Drop target ("while the pointer is above that card's vertical center, and as above the pointer otherwise"); design 6 (`dropTargetAt`, "above that card's vertical center", "The column's own height doesn't matter")
 - Level: Unit
 - Unit under test: `dropTargetAt`
 - Technique: boundary
-- Arrange: a board of 800 by 1000. One column, cards at 100..200, 210..310 and 320..420. The dragged card is from another column.
+- Arrange: `BoardBounds(800, 1000, …)`. One column, cards at 100..200, 210..310 and 320..420. The dragged card is from another column.
 - Act: y = 1, 149, 150, 151, 264, 999.
 - Expect: slots 0, 0, 1, 1, 2, 3. (At the exact center the pointer isn't above it.) With the second card as the dragged one: y 999 gives 2 and y 260 gives 1. A column without cards gives 0 for any y on the board. A column scrolled so that its cards lie at -300..-200 and 50..150 gives 1 for y 20.
 - Must fail when: the card's edge decides instead of its center, the dragged card counts as a slot, or the space below the last card gives no target.
@@ -1425,19 +1588,19 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
 - Level: Unit
 - Unit under test: `dropTargetAt`
 - Technique: boundary
-- Arrange: a board of 700 by 800. Columns at -200..76, 88..364 and 376..652.
+- Arrange: `BoardBounds(700, 800, …)`. Columns at -200..76, 88..364 and 376..652.
 - Act: at y 400: x = 10, 75, 77, 82, 87, 89, 363, 370, 377, 651, 660, and x = -10 and 710. At x 100: y = -1, 1, 799, 801. An empty column list.
 - Expect: first, first, null, null, null, second, second, null, third, third, null; null and null. Then null, second, second, null. Null for the empty list.
 - Must fail when: the nearest column is taken, or a column that reaches past the board's edge is a target there (x = -10).
 
 ### C39: Auto-scroll speed
-- Source: design 6 (`autoScrollSpeed`, edge zone, maximum)
+- Source: `card-moves` > Auto-scroll ("less than 56 dp from the edge"); design 6 (`autoScrollSpeed`, edge zone, maximum)
 - Level: Unit
 - Unit under test: `autoScrollSpeed`
 - Technique: boundary
 - Arrange: viewport 400, edge 56, maximum 900.
-- Act: positions 0, 10, 40, 56, 200, 344, 360, 390, 400, and -1, -5000, 401, 5000.
-- Expect: -900 at 0 and 900 at 400. 0 at 56, 200 and 344. Between, the speed grows strictly towards the edge, is negative at the start and positive at the end, and 10/390 and 40/360 mirror each other. Beyond the edge it stays at the maximum: -900 at -1 and -5000, 900 at 401 and 5000.
+- Act: positions 0, 10, 40, 55, 56, 57, 200, 343, 344, 345, 360, 390, 400, and -1, -5000, 401, 5000.
+- Expect: -900 at 0 and 900 at 400. 0 at 56, 57, 200, 343 and 344. Not 0 at 55 and 345. Between, the speed grows strictly towards the edge, is negative at the start and positive at the end, and 10/390 and 40/360 mirror each other. Beyond the edge it stays at the maximum: -900 at -1 and -5000, 900 at 401 and 5000.
 - Must fail when: the sign is the same on both sides, the speed keeps growing beyond the edge, or it drops to 0 there.
 
 ### C40: One vibration per lift
@@ -1461,13 +1624,13 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
 - Must fail when: the mouse lifts on press and swallows the click.
 
 ### C42: Columns scroll up and down during a drag
-- Source: `card-moves` > Auto-scroll ("Near the top or bottom of a column", "every window class")
+- Source: `card-moves` > Auto-scroll ("Near the top or bottom of a column", "every window class", "beyond the edge")
 - Level: Component UI (phone, tablet, desktop)
 - Unit under test: the drag's frame loop
 - Technique: equivalence class
 - Arrange: "To do" with 30 cards, "Done" with one. Lift the first card of "To do".
-- Act: hold it near the bottom of "To do" without moving the pointer until the column stops, then drop; hold another card near the bottom of "Done".
-- Expect: later cards come into view. The card is last in "To do" and position 29 is sent, so the target followed the scrolling. "Done" doesn't move.
+- Act: hold it near the bottom of "To do" without moving the pointer until the column stops, then drop; hold another card near the bottom of "Done". Once more with the first card of "To do", held 30 dp below the board's bottom edge and released there.
+- Expect: later cards come into view. The card is last in "To do" and position 29 is sent, so the target followed the scrolling. "Done" doesn't move. Below the board, "To do" scrolls to its end as well, but the release sends nothing. While the pointer is over "Done", "To do" keeps its scroll offset.
 - Must fail when: the target is only computed on pointer moves (an early slot is sent), or columns scroll on phones only.
 
 ### C43: The left edge
@@ -1490,6 +1653,26 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
 - Expect: the strip scrolls to its end. No `DROP_INDICATOR` while the pointer is outside. After the release nothing has moved and no move is sent.
 - Must fail when: leaving the strip stops the scrolling, or the column that reaches the edge takes the card.
 
+### C66: The edge zone and the speed are in dp
+- Source: `card-moves` > Auto-scroll ("less than 56 dp from the edge"); design 6 (56 dp, 900 dp per second)
+- Level: Component UI (phone), with `LocalDensity` set to 1 and to 3
+- Unit under test: the drag's frame loop, `AutoScrollHint`
+- Technique: boundary
+- Arrange: 8 columns with 30 cards each, the board scrolled by two columns and the column under the pointer scrolled to its middle. A card is lifted.
+- Act: hold the card for 2 seconds at 57 dp and at 55 dp from the right, left, top and bottom edge of the strip, with the other axis in the middle. Then hold it exactly at the right edge for 500 ms.
+- Expect: at 57 dp nothing scrolls and no hint shows. At 55 dp the board or the column scrolls towards that edge (any movement counts), and the matching hint shows on the left and right. At the edge the board moves by 450 dp (40 dp tolerance for the first frames), the same at both densities.
+- Must fail when: 56 or 900 is used as pixels, or is converted twice. At density 3 the zone would be 19 dp or 168 dp wide.
+
+### C67: Dragging in a right-to-left layout
+- Source: design 6 > Auto-scroll (right-to-left); `card-moves` > Auto-scroll, Auto-scroll hint on phones
+- Level: Component UI (phone), `LocalLayoutDirection` is `Rtl`
+- Unit under test: the drag's frame loop, the hint, the reported bounds
+- Technique: equivalence class
+- Arrange: fixture M. The board starts with "To do" on the right.
+- Act: lift `CRD-101`, hold it at the right edge, then at the left edge until the board stops, then at the right edge for 500 ms, then at the left edge again until it stops. Drop it over "Done".
+- Expect: first nothing scrolls and no hint shows. At the left edge `SCROLL_HINT_LEFT` shows, in the left half of the strip, and "Review" and "Done" come into view; at the end of the board no hint shows. Then `SCROLL_HINT_RIGHT` shows and the board scrolls back. The card ends in "Done" and one move is sent.
+- Must fail when: the speed isn't negated, so the board doesn't move at the left edge, or the hints are swapped.
+
 ### C44: A cancelled gesture is not a drop
 - Source: `card-moves` > Interrupted drag; design 6 > End of drag
 - Level: Component UI (Feature UI setup)
@@ -1510,16 +1693,32 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
 - Expect: V1: "Move down", "Move to “Review”", "Move to “Done”". V2: "Move up" and both "Move to". Then a: no "Move up"; b: no "Move down".
 - Must fail when: the first and last card are taken from the full column, so V1 offers a "Move up" that does nothing visible.
 
+### C68: Which "Move to" actions a special board offers
+- Source: `card-moves` > Move actions on special boards; design 4 (at most 31 actions)
+- Level: Component UI
+- Unit under test: the card tile's custom actions
+- Technique: boundary
+- Arrange: n columns "Column 1" to "Column n", three cards in the column under test, read for the middle card.
+- Act and expect (the "Move to" targets, listed in board order from left to right):
+  - n = 29, card in column 1: 2 to 29 (28 actions).
+  - n = 30, card in column 1: 2 to 30 (29 actions, nothing left out).
+  - n = 31, card in column 1: 2 to 30. Card in column 31: 2 to 30. Card in column 16: 1 to 30 without 16, so column 31 is left out and not the equally close column 1.
+  - n = 40, card in column 40: 11 to 39. Card in column 20: 5 to 34 without 20.
+  - Every row also has "Move up" and "Move down", never more than 31 actions.
+  - "To do", "Review", "Review", card in column 2: "Move to “To do”" and "Move to “Review”, column 3".
+  - n = 40 with "Review" as column 2 and column 35, card in column 1: "Move to “Review”, column 2", although the other "Review" isn't offered.
+- Must fail when: the targets are listed by distance, the limit is one too high or too low, the first 29 columns are taken instead of the closest, the tie goes to the right, or names are only compared among the offered columns.
+
 ### Header, label list and bar
 
 ### C46: The wide search field's own limits
-- Source: design 7 (`max = 240.dp`); `board-filter` > Search field on wide windows ("up to its designed width", "with an X while it holds text")
+- Source: `board-filter` > Search field on wide windows ("up to 240 dp", "down to 137 dp", "with an X while it holds text"); design 7
 - Level: Component UI (desktop)
 - Unit under test: the header's search field
 - Technique: boundary
 - Arrange: a short board name, 1440 dp.
 - Act: measure; type `t`; tap "Clear search".
-- Expect: 240 dp wide (0.5 dp tolerance; design 7 checks this number against Figma again, change it here if the design changes). The X exists only while there is text. After the tap the field is empty and still there.
+- Expect: 240 dp wide (0.5 dp tolerance). The X exists only while there is text. After the tap the field is empty and still there.
 - Must fail when: the field fills all the free space.
 
 ### C47: What each layout of the label list holds
@@ -1543,14 +1742,14 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
 - Must fail when: the phone layout also applies the query, which the user can't see or change there.
 
 ### C49: The queue's wiring
-- Source: design 3 ("a Koin `single`", "also bound as `SessionScopedStore`")
+- Source: design 3 ("a Koin `single`", "also bound as `SessionScopedStore`", Toasts at sign-out)
 - Level: Unit in `:composeApp`, `AppModulesTest`
-- Unit under test: `boardsPresentationModule` in `appModules()`
+- Unit under test: `boardsPresentationModule` and the toast binding in `appModules()`
 - Technique: equivalence class
 - Arrange: Koin as in `AppModulesTest`.
-- Act: resolve `CardMoveQueue` twice, `getAll<SessionScopedStore>()`, `BoardViewModel` and `DeleteBoardViewModel`.
-- Expect: the same queue both times. The stores are exactly the board repository and that queue, in any order. Both ViewModels resolve.
-- Must fail when: the queue is a factory, so the delete dialog talks to another queue than the board.
+- Act: resolve `CardMoveQueue` twice, `getAll<SessionScopedStore>()`, `AppToastController`, `ToastController`, `BoardViewModel` and `DeleteBoardViewModel`.
+- Expect: the same queue both times. The stores are exactly the board repository, that queue and the app's toast controller, in any order. `ToastController` is that same toast controller. Both ViewModels resolve.
+- Must fail when: sign-out clears another toast controller than the one that shows toasts, or the queue is a factory, so the delete dialog talks to another queue than the board.
 
 ### C50: Many selected labels
 - Source: `board-filter` > Active filter summary ("sorted by name and scroll sideways")
@@ -1581,6 +1780,55 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
 - Act: read the names with 0, 1 and 2 selected labels on the phone.
 - Expect: "Filter by label", "Filter by label, 1 selected", "Filter by label, 2 selected". "Clear search" on the X, "Remove “api” from the filter" on the chip. Each of these and the search icon has a touch target of at least 48 dp on both sizes where it shows.
 - Must fail when: the phone button reads "0 selected", or the small X and chip have small touch targets.
+
+### C72: Header buttons on the other screens stay at the right edge
+- Source: design 7 > `PageHeader` ("whose content stays aligned to the end", "their buttons must stay at the right edge")
+- Level: Component UI: the board list in `BoardListUiTest`, the Labels page in `LabelsRootStatesUiTest` (`:feature:labels:presentation`), the board in `BoardFilterPartsUiTest`
+- Unit under test: `PageHeader` as used by the three screens
+- Technique: equivalence class
+- Arrange: the loaded screen with a short title.
+- Act: show it at two widths of the same window class: tablet 700 and 834 dp, desktop 1000 and 1440 dp.
+- Expect: within a class, the distance from the last header button's right edge to the page's right edge is the same at both widths (1 dp tolerance). Last button: "Import" or "New board", whichever is further right, "New label", "Board actions".
+- Must fail when: the actions slot takes the free space but starts its content at the left, so the gap grows with the window. (Regression test for the board list and Labels. It passes before the change.)
+
+### Sign-out in the app (`:composeApp`)
+
+### C69: Clearing the toast controller
+- Source: design 3 > Toasts at sign-out
+- Level: Unit, `AppToastControllerTest`
+- Unit under test: `AppToastController.clear`
+- Technique: state transition
+- Arrange: nobody collects `messages`.
+- Act: show "first", `clear()`, collect; then show "second". Separately: `clear()` twice on an empty controller, then show.
+- Expect: "first" never arrives, "second" does. The message after the empty clears arrives too.
+- Must fail when: `clear()` leaves the waiting message, or closes the channel so later toasts are lost.
+
+### C70: The toast host at a clear
+- Source: design 3 > Toasts at sign-out ("drops a message whose text is still being resolved", "also reaches a host that wasn't collecting in the background"); `card-moves` > Waiting moves at sign-out
+- Level: Component UI in `:composeApp`, `AppToastHostUiTest`, with the real `App` and a `LocalLifecycleOwner` the test controls
+- Unit under test: `AppToastHost` with `AppToastController`
+- Technique: state transition
+- Arrange: signed in, the board list shows.
+- Act: three cases.
+  - (a) In one main-thread block: `show(error)`, then `clear()`.
+  - (b) An error toast is on screen. Move the lifecycle to CREATED, `clear()`, back to RESUMED.
+  - (c) Lifecycle in CREATED: `show(error)`, `clear()`, back to RESUMED.
+  - After each: show another message.
+- Expect: in (a) and (c) the first text never shows. In (b) it is gone after the return. The later message shows each time.
+- Must fail when: the clear is a one-time event that a stopped host misses, or a message the host has already taken shows after the clear.
+
+### C71: The app opens already signed out
+- Source: design 3 > Sign-out without an activity; `openspec/specs/session-lifecycle` > Signing out clears user data in memory ("for any reason")
+- Level: Unit, `AppViewModelTest`. Replaces `noClearWhileSignedInOrBetweenSignedOutStates`.
+- Unit under test: `AppViewModel`
+- Technique: state transition
+- Arrange: two recording stores. The session's state when the ViewModel is created and the state `restore()` leads to are set per case.
+- Act: create the ViewModel; then sign in.
+- Expect:
+  - Signed out from the start, with each of `NoSession`, `Expired`, `LoggedOut`: every store is cleared once, before the signed-out state is published. The sign-in afterwards clears nothing.
+  - `Restoring`, then signed out: every store is cleared before that state is published.
+  - `Restoring` or signed in from the start, then signed in as the same user: no clear.
+- Must fail when: the first state is only stored as the starting point for later comparisons, or the stores are also cleared on every start of a signed-in user.
 
 ### `BoardViewModel` and the queue together
 
@@ -1613,6 +1861,36 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
 - Act: release the move; then `OnScreenChange(true)`, `false`, `true`.
 - Expect: while covered: no missing-board event, and only the queue's one toast (*stale*, *failed*, *stale*). After the first return: one missing-board event and one toast "This board no longer exists.", as for a missing board on load. Nothing more after the second return.
 - Must fail when: only the `BoardGone` event is remembered and the reload's result isn't, the covered board is left at once, or the return reports twice.
+
+### C63: A missing board reported during the user's delete
+- Source: design 3 > Delete ("A load that reports the missing board while `deleteBoard` runs is held back too"); `card-moves` > Moves of a deleted board > Running reload during the delete
+- Level: Unit
+- Unit under test: `BoardViewModel` with the real queue, `OnScreenChange(true)`
+- Technique: decision table
+- Arrange: the load answers `BoardNotFound`. It is one of: the reload after a `Failed` move, a pull to refresh. The delete runs on the queue.
+- Act: the load answers while the delete runs, or after the delete worked. The delete works, or fails.
+- Expect: while the delete runs: no missing-board event and no toast about the board. Delete worked, in both orders: never an event, never "This board no longer exists." Delete failed: one missing-board event and that toast once, after the delete's result reached its caller.
+- Must fail when: only the reload after a move asks `awaitDelete`, or a load that answers just after the delete still reports the board.
+
+### C64: Two open copies of the same board
+- Source: design 4 ("recomputes it on `OnScreenChange(true)`"); design 3 (`attach`: "A board can be open more than once")
+- Level: Unit
+- Unit under test: `BoardViewModel`, two instances on one queue
+- Technique: state transition
+- Arrange: copies 1 and 2 have loaded fixture M. Copy 1 is covered (`OnScreenChange(false)`), copy 2 is on screen. The move is held back.
+- Act: `MoveCard` `CRD-101` to "Done" in copy 2. Cover copy 2, `OnScreenChange(true)` in copy 1. Then answer the move: (a) success, (b) `Stale` with working reloads.
+- Expect: copy 1 shows `CRD-101` in "Done" as soon as it is on screen, before the answer. (a) Both copies show it there. (b) Both show it in "To do" and exactly one *stale* toast shows.
+- Must fail when: a copy only applies its own moves, or each copy shows its own message.
+
+### C65: A running reload doesn't hold up the queue
+- Source: design 3 > Events ("it starts reloads in a separate coroutine")
+- Level: Unit
+- Unit under test: `BoardViewModel` as collector of `CardMoveQueue.events`
+- Technique: ordering
+- Arrange: a `BoardViewModel` for board 1 whose move answers `Failed` and whose reload is held back.
+- Act: while that reload runs, enqueue two moves of board 2 on the queue.
+- Expect: both moves of board 2 are sent and leave `waiting`. Then the reload of board 1 finishes and shows the server's board.
+- Must fail when: the ViewModel loads inside the collector, so the next event waits for the reload, or the reload and the board's lock wait for each other.
 
 ## Open questions
 

@@ -29,7 +29,7 @@ Searching and filtering SHALL use only the loaded board and labels and SHALL NOT
 - **THEN** the matching cards show and no request is sent
 
 ### Requirement: Text search
-A card SHALL match the search text when its title, its description or its display ID contains the text after trimming and NFC normalization, compared case-insensitively. Words SHALL NOT be matched separately. Results SHALL update with every change of the text. A blank text SHALL count as no search.
+A card SHALL match the search text when its title, its description or its display ID contains the text after trimming and NFC normalization, compared after full Unicode default case folding, independent of the device language. Words SHALL NOT be matched separately. Results SHALL update with every change of the text. A blank text SHALL count as no search.
 
 #### Scenario: Title
 - **WHEN** the search text is `TOKEN ref`
@@ -49,6 +49,10 @@ A card SHALL match the search text when its title, its description or its displa
 
 #### Scenario: Decomposed accent
 - **WHEN** a card is titled "Café" and the search text is `cafe` followed by U+0301
+- **THEN** the card matches
+
+#### Scenario: Case folding beyond lowercase
+- **WHEN** a card is titled "Straße" and the search text is `STRASSE`
 - **THEN** the card matches
 
 #### Scenario: Spaces only
@@ -136,14 +140,18 @@ On the phone window class, the search icon SHALL open the search field below the
 - **THEN** the search field is closed
 
 ### Requirement: Search field on wide windows
-On the tablet and desktop window classes, the header SHALL always show the search field, with an X while it holds text. The field SHALL take the space that is left, up to its designed width and down to 137 dp. If that isn't enough, the board name SHALL be cut off with an ellipsis. No header controls SHALL overlap.
+On the tablet and desktop window classes, the header SHALL always show the search field, with an X while it holds text. The field SHALL take the space that is left, up to 240 dp and down to 137 dp. If that isn't enough, the board name SHALL be cut off with an ellipsis. No header controls SHALL overlap.
 
 #### Scenario: Tablet portrait
 - **WHEN** the board shows in an 834 dp wide window with the sidebar
 - **THEN** the search field, the label filter and the board menu are fully visible and don't overlap
 
+#### Scenario: Narrowest tablet window
+- **WHEN** the board shows in a 600 dp wide window with the sidebar
+- **THEN** the search field is at least 137 dp wide, and the search field, the label filter and the board menu are fully visible and don't overlap
+
 #### Scenario: Long board name
-- **WHEN** the board has a name of 100 characters in the same window
+- **WHEN** the board has a name of 100 characters in an 834 dp wide window with the sidebar
 - **THEN** the search field is 137 dp wide and the name ends with an ellipsis
 
 ### Requirement: Active filter summary
@@ -213,6 +221,10 @@ While a filter is active, the "Add card" and "Add column" buttons SHALL be hidde
 - **WHEN** the user cancels the field while the filter is active
 - **THEN** no column shows the button that opens quick add until the filter is cleared
 
+#### Scenario: Open add column field
+- **WHEN** the "Add column" field holds "Blocked" and the user searches for `token`
+- **THEN** the field stays open with "Blocked", submitting it adds the column, and afterwards no "Add column" button shows while the filter is active
+
 ### Requirement: Filter follows the loaded board
 After a reload or a change on the board, the filter SHALL apply to the new cards. A selected label that no longer exists SHALL drop out of the selection.
 
@@ -221,9 +233,13 @@ After a reload or a change on the board, the filter SHALL apply to the new cards
 - **THEN** no label is selected and all cards show
 
 ### Requirement: Lifetime of a filter
-The search text and the selected labels SHALL stay while the board is open: after a refresh, when the user returns from a screen opened on top, after a rotation and after the system ended and restored the app. Opening the board again after leaving it SHALL start without a filter.
+The search text and the selected labels SHALL stay while the board is open: after a refresh, when the user returns from a screen opened on top, after a rotation and, on Android, after the system ended and restored the app. Opening the board again after leaving it SHALL start without a filter. On iOS the app starts on the board list after the system ended it, so no filter is restored.
 
-#### Scenario: App restored by the system
+#### Scenario: Back from a screen on top
+- **WHEN** `token` and `api` are set on a phone, and the user opens a screen on top of the board and goes back
+- **THEN** the search field is open with `token`, `api` is selected and the same cards show
+
+#### Scenario: App restored by the system (Android)
 - **WHEN** `token` and `api` are set and the system ends and restores the app
 - **THEN** the board shows filtered by both once it has loaded
 
@@ -238,6 +254,10 @@ Filter controls without visible text SHALL have the accessible names "Search car
 - **WHEN** a screen reader focuses the search icon on a phone
 - **THEN** it reads "Search cards"
 
+#### Scenario: First letter
+- **WHEN** no filter is active and the user types a letter that 3 of 12 cards match
+- **THEN** "3 of 12 cards match" is announced
+
 #### Scenario: Results change
-- **WHEN** the user types a letter and the bar changes to "2 of 12 cards match"
-- **THEN** the new text is announced
+- **WHEN** a filter is active and the next letter changes the bar from "3 of 12 cards match" to "2 of 12 cards match"
+- **THEN** "2 of 12 cards match" is announced

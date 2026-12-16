@@ -14,8 +14,8 @@ The board view SHALL show the board's name, key and card count, and the board's 
 - **THEN** the header shows "1 card"
 
 #### Scenario: Filtered board
-- **WHEN** a filter is active on the board
-- **THEN** the header still shows "12 cards" and the columns show their counts, cards and buttons as `board-filter` defines
+- **WHEN** a board has 12 cards and a filter matches 2 of them
+- **THEN** the header still shows "12 cards"
 
 ### Requirement: Empty board and empty column
 A board without columns SHALL show "This board has no columns" / "Add a column to start adding cards." with an "Add column" button. A column without cards SHALL show "No cards yet" above its "Add card" button. While a filter is active, a column SHALL show "No matching cards" instead, and a board without columns SHALL keep its empty state with the "Add column" button.
