@@ -47,6 +47,9 @@ Notes for the test writer:
 | `session-tokens` > Waiting requests share one refresh and its result > Late 401 | A22, C09, C26 |
 | `session-tokens` > Waiting requests share one refresh and its result > Old 401 during a newer refresh | A27, C43 |
 | `session-tokens` > Waiting requests share one refresh and its result > Later request after a failure | A23 |
+| `session-tokens` > A late second 401 keeps a renewed session > Retry's token was replaced | A28, C48, C50 |
+| `session-tokens` > A late second 401 keeps a renewed session > Newer refresh still running | A29, C49 |
+| `session-tokens` > A late second 401 keeps a renewed session (requirement: every other second 401 ends the session) | A12, C48 |
 | `session-tokens` > Leaving a screen doesn't stop a refresh > Request cancelled during the refresh | A24 |
 | `session-tokens` > An ended session leaves nothing behind > Logout during a refresh | A14, C12, C21, C22 |
 | `session-tokens` > An ended session leaves nothing behind > Next user logs in | A25, C08, C22, C23 |
@@ -68,6 +71,7 @@ Notes for the test writer:
 | decisions.md D12: logout clears first, doesn't wait, one request | A15, C19 |
 | decisions.md D15 / design §4: restore runs once per process, in the app scope, and later callers join it | A26, C11, C41, C42 |
 | decisions.md D16 / design §4: a running refresh is joined before tokens are compared | A27, C43 |
+| decisions.md D17 / design §4, §5: a second 401 ends the session only for the current token with no refresh running | A28, A29, C48, C49, C50 |
 | design §4: `start` runs in `NonCancellable` | C17 |
 | design §6: login and register requests and error mapping | A01, A02, A03, C32, C33, C34, C35, C36, C37 |
 | design §5: the request's own 30-second limit covers the refresh | C46 |
@@ -290,6 +294,22 @@ Notes for the test writer:
 - Act: start X and wait until it has arrived. With `AT2` as the valid token, run `GET /users/me` to its end. Make `AT3` the only valid token, start `GET /users/me` again and wait until the second refresh request has arrived. Open gate X, wait 500 ms in real time, check the requests, open gate R.
 - Expect: X isn't sent again before gate R opens. In total X carried `AT1`, then `AT3`, and succeeds, as does the second `/users/me`. Two refresh requests were sent. The state is `SignedIn` and the storage holds `RT3`.
 - Must fail when: the tokens are compared before the running refresh is joined. X is then retried with the rejected `AT2`, gets a second 401 and signs the user out.
+
+### A28: A second 401 for a replaced token fails only that request
+- Source: specs/session-tokens > A late second 401 keeps a renewed session > Retry's token was replaced; decisions.md D17
+- Level: client integration
+- Arrange: signed in. `/auth/refresh` answers 200 with `AT2`, `RT2`, then with `AT3`, `RT3`. Request X is `GET /labels`: its first answer is 401, its second waits on gate X and is then 401, any further one is 200. `AT3` is the valid token for `/users/me`.
+- Act: start X and wait until its retry has arrived. Run `GET /users/me` to its end, which refreshes to `AT3`. Open gate X, wait for X, then wait until the requests settle. Send `GET /users/me` again.
+- Expect: X fails with `UNAUTHORIZED` and the code `UNAUTHENTICATED`. `/labels` was requested exactly twice, with `AT1`, then `AT2`. The state is `SignedIn("ann@example.com")` and the storage holds `RT3`. The last `/users/me` carries `AT3` on its first try and succeeds. Two refresh requests and no logout request were sent in total.
+- Must fail when: every second 401 ends the session, or X is sent a third time with `AT3`.
+
+### A29: A second 401 during a newer refresh fails only that request
+- Source: specs/session-tokens > A late second 401 keeps a renewed session > Newer refresh still running; decisions.md D17; design.md §5 (the hook returns false after `onRetryRejected`)
+- Level: client integration
+- Arrange: as A28, but the second `/auth/refresh` waits on gate R before it answers 200 with `AT3`, `RT3`.
+- Act: start X and wait until its retry has arrived. Start `GET /users/me` and wait until the second refresh request has arrived. Open gate X and wait for X while gate R is still closed. Check the state. Open gate R, wait for `/users/me`, then wait until the requests settle.
+- Expect: X fails with `UNAUTHORIZED` and the code `UNAUTHENTICATED`, and the state is still `SignedIn("ann@example.com")` before gate R opens. Afterwards `/users/me` succeeds with `AT3`, the state is unchanged and the storage holds `RT3`. `/labels` was requested exactly twice. Two refresh requests and no logout request were sent in total.
+- Must fail when: only the tokens are compared. `AT2` is still the current token while the refresh runs, so the session would end and the new tokens would be thrown away.
 
 ## Component tests
 
@@ -546,9 +566,9 @@ Notes for the test writer:
 - Unit under test: `DefaultSessionManager.onRetryRejected`
 - Technique: equivalence classes, parameterized
 - Arrange: Ann signed in with id `x` and logged out, then Bob signed in.
-- Act: `onRetryRejected(x)`, `onRetryRejected(null)`.
+- Act: `onRetryRejected(x, "BT1")`, `onRetryRejected(null, "BT1")`. The token is Bob's current one, so that only the session id can protect Bob.
 - Expect: Bob stays `SignedIn`, the storage holds `BR1`, and `accessToken` is `BT1`.
-- Must fail when: any rejected retry ends whichever session is active. (A12 covers the matching id.)
+- Must fail when: the session id isn't checked, so a rejected retry ends whichever session is active. (A12 covers the matching id.)
 
 ### C24: The restore gives up with the 30-second request timeout
 - Source: specs/session-lifecycle > Splash on a slow connection > Backend doesn't answer; main spec api-client > Requests time out the same on both platforms
@@ -627,8 +647,8 @@ Notes for the test writer:
 - Technique: decision table, parameterized
 - Arrange: the fake has session 7. The first answer is 401, `refresh` returns `Ready` with `AT2`. The retry is answered with (a) 401 `UNAUTHENTICATED`, (b) 500 `INTERNAL_ERROR`.
 - Act: one `GET`.
-- Expect: two requests in both cases. (a) `onRetryRejected(7)` was called once and the result is `UNAUTHORIZED` with the code `UNAUTHENTICATED`. (b) `onRetryRejected` wasn't called and the result is `SERVER_ERROR`.
-- Must fail when: any failed retry ends the session, or the session id is lost on the retried request (called with null).
+- Expect: two requests in both cases. (a) `onRetryRejected(7, "AT2")` was called once and the result is `UNAUTHORIZED` with the code `UNAUTHENTICATED`. (b) `onRetryRejected` wasn't called and the result is `SERVER_ERROR`.
+- Must fail when: any failed retry ends the session, the session id is lost on the retried request (called with null), or the token of the first try is passed (`AT1`).
 
 ### C32: Login and register send the fields exactly as typed
 - Source: design.md §6; shared `domain-user` > Email is stored lowercased and identifies one user ("send the email as entered"); shared `api-auth-tokens` > Client chooses the refresh token transport
@@ -778,7 +798,7 @@ Notes for the test writer:
 - Unit under test: `DefaultSessionManager.logout`, `onRetryRejected`
 - Technique: break vector: cancellation, parameterized over both calls
 - Arrange: signed in. The storage's `clear` waits on a gate, and the wait is cancellable.
-- Act: launch (a) `logout()` or (b) `onRetryRejected(sessionId)` in a job, let it reach the clear, cancel the job, open the gate, let background work finish.
+- Act: launch (a) `logout()` or (b) `onRetryRejected(sessionId, "AT1")`, with `AT1` as the current token, in a job, let it reach the clear, cancel the job, open the gate, let background work finish.
 - Expect: the storage is `None` and `sessionId` is null. The state is (a) `SignedOut(LoggedOut)` with one logout request sent, (b) `SignedOut(Expired)` with none.
 - Must fail when: the clear runs in the caller's context and is cancelled with it, so the session stays stored or the state stays `SignedIn` without an active session.
 
@@ -793,14 +813,14 @@ Notes for the test writer:
 - Must fail when: the call is retried with a backoff, or the token is kept to be sent at the next start.
 
 ### C46: A request whose limit passes during the refresh fails with a timeout
-- Source: design.md §5 (the request's own 30-second limit); main spec api-client > Requests time out the same on both platforms
+- Source: design.md §5 ("When it passes during the wait, the request fails with `REQUEST_TIMEOUT`, at the latest when the wait ends, and isn't retried"); main spec api-client > Requests time out the same on both platforms
 - Level: integration, on virtual time
 - Unit under test: `HttpClientFactory.create` with a fake `AccessTokens`
-- Technique: boundary
-- Arrange: the engine answers 401 `UNAUTHENTICATED`. The fake's `refresh` returns `Ready` after 31 s.
-- Act: one `GET`.
-- Expect: `Result.Error` with `REQUEST_TIMEOUT`. The engine saw one request.
-- Must fail when: the retry runs in the cancelled request and a `CancellationException` escapes, or the request is retried after its limit.
+- Technique: boundary, parameterized over how the refresh ends
+- Arrange: the engine answers 401 `UNAUTHENTICATED`. The fake's `refresh` takes 31 s and then (a) sets `AT2` and returns `Ready`, (b) returns `Failed(NO_INTERNET)`, (c) returns `SessionEnded`.
+- Act: one `GET` per case.
+- Expect: `Result.Error(NetworkError(REQUEST_TIMEOUT))` in every case. The engine saw exactly one request per case.
+- Must fail when: the retry runs in the cancelled request and a `CancellationException` escapes, the request is retried after its limit, or the limit is checked only for `Ready`, so the caller gets `NO_INTERNET` in (b) or the original 401 in (c).
 
 ### C47: Requests waiting in the real client share one failed refresh
 - Source: specs/session-tokens > Waiting requests share one refresh and its result > Shared failure; design.md §5 and Risks
@@ -811,3 +831,33 @@ Notes for the test writer:
 - Act: launch three `GET /users/me`, call `runCurrent()`, check that one refresh request has arrived, open the gate, let everything finish.
 - Expect: one `/auth/refresh` in total. All three results are `NetworkError(NO_INTERNET)`. The state is `SignedIn` and `RT1` is still stored.
 - Must fail when: the shared refresh is called from Ktor's `refreshTokens`, so each waiting request starts its own after the failure. (A21 checks the same through Koin, but depends on a real-time wait.)
+
+### C48: With no refresh running, only the current token ends the session
+- Source: design.md §4 (`onRetryRejected`); decisions.md D17, D3; specs/session-tokens > A late second 401 keeps a renewed session
+- Level: integration
+- Unit under test: `DefaultSessionManager.onRetryRejected`
+- Technique: decision table, parameterized over the result of the newer refresh
+- Arrange: signed in, then refreshed to `AT2`, `RT2`. The second `/auth/refresh` answers (a) 200 with `AT3`, `RT3`, (b) 503.
+- Act: `refresh(id, "AT2")` to its end, then `onRetryRejected(id, "AT2")`, then let background work finish.
+- Expect: (a) the state is `SignedIn("ann@example.com")`, `sessionId` is unchanged, `accessToken` is `AT3` and the storage holds `RT3`. (b) the state is `SignedOut(Expired)`, `sessionId` and `accessToken` are null and the storage is `None`. No logout request in either case.
+- Must fail when: the rejected token isn't compared with the current one (a), or a refresh that has finished with a failure still counts as running or as a replacement, so the session never ends (b).
+
+### C49: A rejected retry during a refresh leaves the session to that refresh
+- Source: design.md §4 (`onRetryRejected`: "no running refresh", "Otherwise nothing changes"; table of refresh answers); decisions.md D17
+- Level: integration
+- Unit under test: `DefaultSessionManager.onRetryRejected`, `refresh`
+- Technique: state transition: while loading, parameterized over the late answer
+- Arrange: signed in, then refreshed to `AT2`, `RT2`. The second `/auth/refresh` waits on a gate, then answers (a) 200 with `AT3`, `RT3`, (b) 503.
+- Act: launch `refresh(id, "AT2")`, wait until the second refresh request has arrived, call `onRetryRejected(id, "AT2")`, check, open the gate, let everything finish.
+- Expect: `onRetryRejected` returns before the gate opens, with the state still `SignedIn("ann@example.com")`, `accessToken` `AT2` and `RT2` stored. Afterwards the refresh returns (a) `Ready`, with `AT3` current and `RT3` stored, (b) `Failed(SERVICE_UNAVAILABLE)`, with `AT2` current and `RT2` stored. The state is `SignedIn` in both cases. Two refresh requests and no logout request were sent in total.
+- Must fail when: the rejected retry is only postponed and ends the session once the refresh has failed (b), or it cancels the running refresh, so `RT3` is lost (a).
+
+### C50: A rejected retry is reported with the session and the token it was sent with
+- Source: design.md §5 (hook table; "`rejectedToken` is read from the failed request's own `Authorization` header, for the retry too"); decisions.md D17
+- Level: integration
+- Unit under test: `HttpClientFactory.create` with a fake `AccessTokens`
+- Technique: break vector: ordering
+- Arrange: the fake has session 7 and `AT1`. The first answer is 401, and `refresh` sets `AT2` and returns `Ready`. While the engine handles the retry, it changes the fake to session 8 and `AT3`, then answers 401 `UNAUTHENTICATED`.
+- Act: one `GET`.
+- Expect: `onRetryRejected` was called once, with `(7, "AT2")`. The result is `UNAUTHORIZED`, and the engine saw two requests.
+- Must fail when: the hook reads the session id or the token at the time of the second 401, or uses Ktor's `oldTokens`. The replaced token then looks like the current one, and the renewed session ends. (C31 can't see that, because nothing changes during its retry.)
