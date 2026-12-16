@@ -6,7 +6,7 @@
 
 ## 2. KSafe setup
 
-- [ ] 2.1 [plain] Add `eu.anifantakis:ksafe:3.3.2` to `gradle/libs.versions.toml` and to `:core:data` commonMain, and `koin-android` to `:core:data` androidMain. Verify that everything compiles and links with KSafe in place: `./gradlew :androidApp:assembleDebug :core:data:testAndroidHostTest :core:data:iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64 :composeApp:linkDebugFrameworkIosArm64`, plus an `xcodebuild` build of `iosApp` for the simulator. If it doesn't link, stop and ask the user; don't switch libraries or versions on your own.
+- [x] 2.1 [plain] Add `eu.anifantakis:ksafe:3.3.2` to `gradle/libs.versions.toml` and to `:core:data` commonMain, and `koin-android` to `:core:data` androidMain. Verify that everything compiles and links with KSafe in place: `./gradlew :androidApp:assembleDebug :core:data:testAndroidHostTest :core:data:iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64 :composeApp:linkDebugFrameworkIosArm64`, plus an `xcodebuild` build of `iosApp` for the simulator. If it doesn't link, stop and ask the user; don't switch libraries or versions on your own.
 
 ## 3. Session storage (`:core:domain`, `:core:data`)
 

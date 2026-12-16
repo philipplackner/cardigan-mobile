@@ -25,6 +25,7 @@ koin = "4.2.2"
 konsist = "1.0.0-beta.1"
 kover = "0.9.11"
 kotlin = "2.4.20"
+ksafe = "3.3.2"
 kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.13.0"
@@ -97,6 +98,7 @@ ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "kto
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+ksafe = { module = "eu.anifantakis:ksafe", version.ref = "ksafe" }
 
 pitest-commandLine = { module = "org.pitest:pitest-command-line", version.ref = "pitest" }
 pitest-aggregator = { module = "org.pitest:pitest-aggregator", version.ref = "pitest" }
