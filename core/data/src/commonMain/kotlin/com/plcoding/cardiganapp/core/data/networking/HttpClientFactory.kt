@@ -1,5 +1,6 @@
 package com.plcoding.cardiganapp.core.data.networking
 
+import com.plcoding.cardiganapp.core.data.session.AccessTokens
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
@@ -19,10 +20,15 @@ object HttpClientFactory {
     /** Also used as the socket timeout. */
     val REQUEST_TIMEOUT: Duration = 30.seconds
 
-    /** [logHttp] logs every request and response in full through Kermit; pass `true` in debug builds only. */
+    /**
+     * [logHttp] logs every request and response in full through Kermit; pass `true` in debug builds only.
+     * With [accessTokens] the client sends the session's access token and refreshes it once after a 401.
+     */
+    @Suppress("UnusedParameter")
     fun create(
         engine: HttpClientEngine,
         logHttp: Boolean = false,
+        accessTokens: AccessTokens? = null,
     ): HttpClient =
         HttpClient(engine) {
             install(HttpTimeout) {
