@@ -19,7 +19,7 @@
 
 - [x] 4.1 [scaffold] Add `AccessTokens`, `RefreshOutcome`, `RefreshedTokens`, `SessionApi` and `DefaultSessionManager` in `core.data.session` (design §3, §4) with `TODO()` bodies. Don't bind them in Koin yet. Verify with the compile command of 3.1.
 - [x] 4.2 [red] Write C07-C24 and C41-C45 from tests.md in `:core:data` commonTest as `DefaultSessionManagerTest`.
-- [ ] 4.3 [green] Implement `SessionApi` (design §3) and `DefaultSessionManager` (design §4): all state changes and storage writes under one `Mutex`, network calls outside it, the refresh and the restore in the app scope, and a running refresh joined before tokens are compared (D15, D16). Update the KDoc of `SessionManager.restore()` for D15. Verify with the tests of 4.2 passing.
+- [x] 4.3 [green] Implement `SessionApi` (design §3) and `DefaultSessionManager` (design §4): all state changes and storage writes under one `Mutex`, network calls outside it, the refresh and the restore in the app scope, and a running refresh joined before tokens are compared (D15, D16). Update the KDoc of `SessionManager.restore()` for D15. Verify with the tests of 4.2 passing.
 
 ## 5. Signed-in HTTP client (`:core:data`)
 

@@ -6,7 +6,11 @@ import kotlinx.coroutines.flow.StateFlow
 interface SessionManager {
     val state: StateFlow<SessionState>
 
-    /** Restores the stored session once per process. Later calls do nothing. */
+    /**
+     * Restores the stored session once per process. The restore keeps running when the caller is
+     * cancelled, and a call while it runs waits for the same one. Calls after it has finished do
+     * nothing.
+     */
     suspend fun restore()
 
     /**
