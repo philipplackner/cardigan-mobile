@@ -187,6 +187,8 @@ internal fun Exception.toCommonNetworkError(): DataError.Network =
     when (this) {
         is CancellationException -> throw this
 
+        is SessionRefreshException -> error
+
         is HttpRequestTimeoutException,
         is ConnectTimeoutException,
         is SocketTimeoutException,

@@ -24,7 +24,6 @@ object HttpClientFactory {
      * [logHttp] logs every request and response in full through Kermit; pass `true` in debug builds only.
      * With [accessTokens] the client sends the session's access token and refreshes it once after a 401.
      */
-    @Suppress("UnusedParameter")
     fun create(
         engine: HttpClientEngine,
         logHttp: Boolean = false,
@@ -45,6 +44,7 @@ object HttpClientFactory {
                     logger = KermitHttpLogger
                 }
             }
+            if (accessTokens != null) installSessionAuth(accessTokens)
             defaultRequest {
                 contentType(ContentType.Application.Json)
             }

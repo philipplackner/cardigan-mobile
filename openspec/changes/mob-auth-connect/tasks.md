@@ -25,15 +25,15 @@
 
 - [x] 5.1 [scaffold] Add the `accessTokens: AccessTokens? = null` parameter to `HttpClientFactory.create` (unused for now) and the `PublicHttpClient` qualifier in `core.data.di`. Verify with the compile command of 3.1 and the existing tests passing.
 - [x] 5.2 [red] Write C25-C31, C40, C46 and C47 from tests.md in `:core:data` commonTest: C25-C31 and C46 as `BearerAuthTest` with a fake `AccessTokens`, C47 in the same class with the real `DefaultSessionManager`, C40 in `CoreDataModuleIntegrationTest`. Add the fake `SessionStorage` override to `CoreDataModuleIntegrationTest`.
-- [ ] 5.3 [green] Install the session tag plugin and `Auth` with `bearer` through `installSessionAuth` in `SessionAuth.kt`, as design §5 describes, with the shared refresh in `reAuthorizeOnResponse`. Add `SessionRefreshException` and map it in `toCommonNetworkError()`. Verify with C25-C31, C46 and C47 of 5.2 passing.
-- [ ] 5.4 [green] In `coreDataModule`, bind the app-wide scope, `DefaultSessionManager` as one single for `SessionManager`, `SessionStarter` and `AccessTokens`, the public client, and the signed-in client (design §3, §7). Verify with C40 of 5.2 passing.
+- [x] 5.3 [green] Install the session tag plugin and `Auth` with `bearer` through `installSessionAuth` in `SessionAuth.kt`, as design §5 describes, with the shared refresh in `reAuthorizeOnResponse`. Add `SessionRefreshException` and map it in `toCommonNetworkError()`. Verify with C25-C31, C46 and C47 of 5.2 passing.
+- [x] 5.4 [green] In `coreDataModule`, bind the app-wide scope, `DefaultSessionManager` as one single for `SessionManager`, `SessionStarter` and `AccessTokens`, the public client, and the signed-in client (design §3, §7). Verify with C40 of 5.2 passing.
 
 ## 6. Login, register and app wiring (`:feature:auth:data`, `:composeApp`)
 
 - [x] 6.1 [scaffold] Add `KtorAuthRepository`, `NetworkError.toAuthError()` (`TODO()` bodies) and an empty `authDataModule` in `:feature:auth:data` (design §6). Verify with `./gradlew :feature:auth:data:compileKotlinIosSimulatorArm64 :feature:auth:data:compileAndroidMain`.
 - [x] 6.2 [red] Write C32-C37 from tests.md in `:feature:auth:data` commonTest as `KtorAuthRepositoryTest` and `AuthErrorMappingTest`. Write C38 in `AppModulesTest` and C39 as `AuthClientAppModulesTest`, both in `:composeApp` commonTest. Add the fake `SessionStorage` override to `HttpLoggingAppModulesTest`. Delete `FixtureAuthRepositoryTest`.
-- [ ] 6.3 [green] Implement `KtorAuthRepository` and `toAuthError` (design §6), and bind the repository in `authDataModule` with the public client. Verify with C32-C37 of 6.2 passing.
-- [ ] 6.4 [green] Include `authDataModule` in `appModules` for every build. Delete the `fixture` package, `DebugSessionOverlay`, `DebugFixtureOverlay` and `AppBuildInfo` (design §7). Update the KDoc of `initKoin`: `isDebug` only turns on HTTP logging. Verify with C38 and C39 of 6.2 passing and `grep -rnE "FixtureAuth|InMemorySessionManager|DebugSessionOverlay|DebugFixtureOverlay|fixtureAuthModule" feature composeApp core` finding nothing.
+- [x] 6.3 [green] Implement `KtorAuthRepository` and `toAuthError` (design §6), and bind the repository in `authDataModule` with the public client. Verify with C32-C37 of 6.2 passing.
+- [x] 6.4 [green] Include `authDataModule` in `appModules` for every build. Delete the `fixture` package, `DebugSessionOverlay`, `DebugFixtureOverlay` and `AppBuildInfo` (design §7). Update the KDoc of `initKoin`: `isDebug` only turns on HTTP logging. Verify with C38 and C39 of 6.2 passing and `grep -rnE "FixtureAuth|InMemorySessionManager|DebugSessionOverlay|DebugFixtureOverlay|fixtureAuthModule" feature composeApp core` finding nothing.
 - [ ] 6.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew :core:data:testAndroidHostTest :core:data:iosSimulatorArm64Test :composeApp:testAndroidHostTest :composeApp:iosSimulatorArm64Test` passing.
 
 ## 7. Documentation

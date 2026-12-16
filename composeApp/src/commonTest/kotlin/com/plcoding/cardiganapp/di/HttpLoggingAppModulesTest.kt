@@ -11,6 +11,8 @@ import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import com.plcoding.cardiganapp.core.data.networking.constructRoute
 import com.plcoding.cardiganapp.core.data.networking.post
+import com.plcoding.cardiganapp.core.domain.session.SessionStorage
+import com.plcoding.cardiganapp.fakes.FakeSessionStorage
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
@@ -116,7 +118,13 @@ class HttpLoggingAppModulesTest {
 
     private fun httpClient(isDebug: Boolean): HttpClient =
         koinApplication {
-            modules(appModules(isDebug = isDebug) + module { single<HttpClientEngine> { engine } })
+            modules(
+                appModules(isDebug = isDebug) +
+                    module {
+                        single<HttpClientEngine> { engine }
+                        single<SessionStorage> { FakeSessionStorage() }
+                    },
+            )
         }.also { apps += it }
             .koin
             .get()
