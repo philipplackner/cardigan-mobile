@@ -9,9 +9,7 @@ import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
-import com.plcoding.cardiganapp.core.data.networking.HttpClientFactory
 import com.plcoding.cardiganapp.core.data.networking.noConnectionException
-import com.plcoding.cardiganapp.core.domain.session.NewSession
 import com.plcoding.cardiganapp.core.domain.session.SessionState
 import com.plcoding.cardiganapp.core.domain.session.SessionStorageError
 import com.plcoding.cardiganapp.core.domain.session.SignOutReason
@@ -22,16 +20,10 @@ import com.plcoding.cardiganapp.core.domain.util.Result
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
@@ -50,43 +42,7 @@ class DefaultSessionManagerTest {
     @Test
     fun a_refresh_failure_other_than_a_rejected_refresh_token_keeps_the_session() =
         runTest {
-            val cases =
-                listOf(
-                    FailureCase(
-                        "401 UNAUTHENTICATED",
-                        problem(HttpStatusCode.Unauthorized, "UNAUTHENTICATED"),
-                        DataError.Network.UNAUTHORIZED,
-                    ),
-                    FailureCase(
-                        "401 without a body",
-                        emptyAnswer(HttpStatusCode.Unauthorized),
-                        DataError.Network.UNAUTHORIZED,
-                    ),
-                    FailureCase(
-                        "403 INVALID_REFRESH_TOKEN",
-                        problem(HttpStatusCode.Forbidden, "INVALID_REFRESH_TOKEN"),
-                        DataError.Network.FORBIDDEN,
-                    ),
-                    FailureCase(
-                        "400 VALIDATION_FAILED",
-                        problem(HttpStatusCode.BadRequest, "VALIDATION_FAILED"),
-                        DataError.Network.BAD_REQUEST,
-                    ),
-                    FailureCase(
-                        "429 RATE_LIMITED",
-                        problem(HttpStatusCode.TooManyRequests, "RATE_LIMITED"),
-                        DataError.Network.TOO_MANY_REQUESTS,
-                    ),
-                    FailureCase(
-                        "500 INTERNAL_ERROR",
-                        problem(HttpStatusCode.InternalServerError, "INTERNAL_ERROR"),
-                        DataError.Network.SERVER_ERROR,
-                    ),
-                    FailureCase("200 without refreshToken", tokens("AT2", null), DataError.Network.SERIALIZATION),
-                    FailureCase("200 with a cut-off body", cutOffTokens, DataError.Network.SERIALIZATION),
-                )
-
-            cases.forEach { case ->
+            refreshFailures.forEach { case ->
                 withSession {
                     signInAnn()
                     backend.refreshAnswers = listOf(case.answer)
@@ -100,6 +56,22 @@ class DefaultSessionManagerTest {
                     assertThat(storage.state, case.name).isEqualTo(storedAnn("RT1"))
                     assertThat(backend.logouts, case.name).isEmpty()
                 }
+            }
+
+            withSession {
+                signInAnn()
+                backend.refreshAnswers = listOf(rejectedRefresh)
+
+                val outcome = manager.refresh(manager.sessionId, "AT1")
+                advanceUntilIdle()
+
+                val name = "401 INVALID_REFRESH_TOKEN"
+                assertThat(outcome, name).isEqualTo(RefreshOutcome.SessionEnded)
+                assertThat(manager.state.value, name).isEqualTo(EXPIRED)
+                assertThat(manager.sessionId, name).isNull()
+                assertThat(manager.accessToken, name).isNull()
+                assertThat(storage.state, name).isEqualTo(StoredSessionState.None)
+                assertThat(backend.logouts, name).isEmpty()
             }
         }
 
@@ -765,6 +737,23 @@ class DefaultSessionManagerTest {
             }
         }
 
+    private suspend fun SessionSetup.signInAnn() = signIn(ANN)
+
+    private suspend fun SessionSetup.signInBob() = signIn(BOB)
+
+    private suspend fun SessionSetup.signInAnnAndRefreshOnce(secondAnswer: MockRequestHandler) {
+        signInAnn()
+        backend.refreshAnswers = listOf(tokens("AT2", "RT2"), secondAnswer)
+        assertThat(manager.refresh(manager.sessionId, "AT1")).isEqualTo(RefreshOutcome.Ready)
+    }
+
+    private fun SessionSetup.assertBobSignedIn(name: String = "Bob") {
+        assertThat(manager.state.value, name).isEqualTo(SessionState.SignedIn("bob@example.com"))
+        assertThat(manager.accessToken, name).isEqualTo("BT1")
+        assertThat(storage.state, name)
+            .isEqualTo(StoredSessionState.Found(StoredSession("BR1", "bob@example.com")))
+    }
+
     private class FailureCase(
         val name: String,
         val answer: MockRequestHandler,
@@ -786,69 +775,7 @@ class DefaultSessionManagerTest {
         val refreshToken: String,
     )
 
-    private class Setup(
-        private val testScope: TestScope,
-        stored: StoredSessionState,
-    ) {
-        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScope.testScheduler))
-        val storage = FakeSessionStorage(stored)
-        val backend = FakeAuthBackend(testScope.testScheduler)
-        val manager = newManager()
-
-        fun newManager() = DefaultSessionManager(storage, SessionApi(HttpClientFactory.create(backend.engine)), scope)
-
-        suspend fun signInAnn() {
-            assertThat(manager.start(ANN)).isEqualTo(Result.Success(Unit))
-        }
-
-        suspend fun signInBob() {
-            assertThat(manager.start(BOB)).isEqualTo(Result.Success(Unit))
-        }
-
-        /** Ends with `AT2` and `RT2` as the current tokens. */
-        suspend fun signInAnnAndRefreshOnce(secondAnswer: MockRequestHandler) {
-            signInAnn()
-            backend.refreshAnswers = listOf(tokens("AT2", "RT2"), secondAnswer)
-            assertThat(manager.refresh(manager.sessionId, "AT1")).isEqualTo(RefreshOutcome.Ready)
-        }
-
-        /** Every state from now on, the current one first. */
-        fun recordStates(): List<SessionState> {
-            val states = mutableListOf<SessionState>()
-            scope.launch(UnconfinedTestDispatcher(testScope.testScheduler)) {
-                manager.state.collect { states += it }
-            }
-            return states
-        }
-
-        fun assertBobSignedIn(name: String = "Bob") {
-            assertThat(manager.state.value, name).isEqualTo(SessionState.SignedIn("bob@example.com"))
-            assertThat(manager.accessToken, name).isEqualTo("BT1")
-            assertThat(storage.state, name)
-                .isEqualTo(StoredSessionState.Found(StoredSession("BR1", "bob@example.com")))
-        }
-    }
-
-    private suspend fun TestScope.withSession(
-        stored: StoredSessionState = StoredSessionState.None,
-        block: suspend Setup.() -> Unit,
-    ) {
-        val setup = Setup(this, stored)
-        try {
-            setup.block()
-            assertThat(setup.backend.unexpected, "unexpected requests").isEmpty()
-        } finally {
-            setup.scope.cancel()
-        }
-    }
-
     private companion object {
-        val ANN = NewSession("AT1", "RT1", "ann@example.com")
-        val BOB = NewSession("BT1", "BR1", "bob@example.com")
-        val ANN_SIGNED_IN = SessionState.SignedIn("ann@example.com")
-        val LOGGED_OUT = SessionState.SignedOut(SignOutReason.LoggedOut)
-        val EXPIRED = SessionState.SignedOut(SignOutReason.Expired)
-
         val serviceUnavailable = emptyAnswer(HttpStatusCode.ServiceUnavailable)
 
         val cutOffTokens: MockRequestHandler = {
@@ -859,6 +786,40 @@ class DefaultSessionManagerTest {
             )
         }
 
-        fun storedAnn(refreshToken: String) = StoredSessionState.Found(StoredSession(refreshToken, "ann@example.com"))
+        val refreshFailures =
+            listOf(
+                FailureCase(
+                    "401 UNAUTHENTICATED",
+                    problem(HttpStatusCode.Unauthorized, "UNAUTHENTICATED"),
+                    DataError.Network.UNAUTHORIZED,
+                ),
+                FailureCase(
+                    "401 without a body",
+                    emptyAnswer(HttpStatusCode.Unauthorized),
+                    DataError.Network.UNAUTHORIZED,
+                ),
+                FailureCase(
+                    "403 INVALID_REFRESH_TOKEN",
+                    problem(HttpStatusCode.Forbidden, "INVALID_REFRESH_TOKEN"),
+                    DataError.Network.FORBIDDEN,
+                ),
+                FailureCase(
+                    "400 VALIDATION_FAILED",
+                    problem(HttpStatusCode.BadRequest, "VALIDATION_FAILED"),
+                    DataError.Network.BAD_REQUEST,
+                ),
+                FailureCase(
+                    "429 RATE_LIMITED",
+                    problem(HttpStatusCode.TooManyRequests, "RATE_LIMITED"),
+                    DataError.Network.TOO_MANY_REQUESTS,
+                ),
+                FailureCase(
+                    "500 INTERNAL_ERROR",
+                    problem(HttpStatusCode.InternalServerError, "INTERNAL_ERROR"),
+                    DataError.Network.SERVER_ERROR,
+                ),
+                FailureCase("200 without refreshToken", tokens("AT2", null), DataError.Network.SERIALIZATION),
+                FailureCase("200 with a cut-off body", cutOffTokens, DataError.Network.SERIALIZATION),
+            )
     }
 }
