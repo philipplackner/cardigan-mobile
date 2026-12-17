@@ -47,7 +47,7 @@ class BoardViewModel(
     private val labelSource: LabelSource,
     private val toastController: ToastController,
     private val savedStateHandle: SavedStateHandle,
-    @Suppress("UnusedPrivateProperty") moves: CardMoveQueue? = null,
+    @Suppress("UnusedPrivateProperty") moves: CardMoveQueue,
 ) : ViewModel() {
     private val boardId: Uuid = Uuid.parse(requireNotNull(savedStateHandle.get<String>(ARG_BOARD_ID)))
 

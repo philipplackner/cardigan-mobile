@@ -1,5 +1,6 @@
 package com.plcoding.cardiganapp.di
 
+import com.plcoding.cardiganapp.core.domain.session.SessionScopedStore
 import com.plcoding.cardiganapp.core.presentation.toast.ToastController
 import com.plcoding.cardiganapp.feature.boards.domain.BoardRepository
 import com.plcoding.cardiganapp.feature.transfer.domain.BoardKeyOwnerLookup
@@ -14,7 +15,8 @@ import kotlin.time.Clock
 
 val appModule =
     module {
-        singleOf(::AppToastController) binds arrayOf(AppToastController::class, ToastController::class)
+        singleOf(::AppToastController) binds
+            arrayOf(AppToastController::class, ToastController::class, SessionScopedStore::class)
         single<Clock> { Clock.System }
         factory<TimeZone> { TimeZone.currentSystemDefault() }
         viewModel { AppViewModel(get(), getAll()) }

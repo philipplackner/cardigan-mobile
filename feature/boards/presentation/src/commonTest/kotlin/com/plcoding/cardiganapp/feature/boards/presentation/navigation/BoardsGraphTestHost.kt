@@ -15,11 +15,15 @@ import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.designsystem.theme.WindowClass
 import com.plcoding.cardiganapp.core.presentation.toast.ToastController
 import com.plcoding.cardiganapp.feature.boards.domain.BoardRepository
+import com.plcoding.cardiganapp.feature.boards.domain.detail.CardMoveRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.di.boardsPresentationModule
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeBoardDetailRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeBoardRepository
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeCardMoveRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeClock
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeToastController
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.board
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.boardContent
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import org.koin.core.context.startKoin
@@ -53,6 +57,7 @@ class BoardsGraphTestHost {
                 module {
                     single<BoardRepository> { repository }
                     single<ToastController> { toasts }
+                    single<CardMoveRepository> { FakeCardMoveRepository(FakeBoardDetailRepository(boardContent())) }
                     single<Clock> { FakeClock() }
                     single<TimeZone> { TimeZone.of("Europe/Berlin") }
                 },

@@ -14,14 +14,20 @@ import cardiganapp.feature.boards.presentation.generated.resources.delete_board_
 import com.plcoding.cardiganapp.core.domain.util.DataError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import com.plcoding.cardiganapp.feature.boards.domain.BoardSaveError
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeBoardDetailRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeBoardRepository
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeCardMoveRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeToastController
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.board
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.boardContent
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.cardMoveQueue
 import com.plcoding.cardiganapp.feature.boards.presentation.util.assertPlural
 import com.plcoding.cardiganapp.feature.boards.presentation.util.assertResource
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -54,7 +60,11 @@ class DeleteBoardViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(id: String = cardigan.id.toString()) = DeleteBoardViewModel(id, repository, toasts)
+    private fun viewModel(id: String = cardigan.id.toString()): DeleteBoardViewModel {
+        val moves = FakeCardMoveRepository(FakeBoardDetailRepository(boardContent()))
+        val queue = cardMoveQueue(moves, toasts, CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()))
+        return DeleteBoardViewModel(id, repository, toasts, queue)
+    }
 
     @Test
     fun showsTheNameAndCardCount() {

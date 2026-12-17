@@ -11,9 +11,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -39,13 +42,18 @@ import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardLoadError
 import com.plcoding.cardiganapp.feature.boards.domain.detail.ColumnWriteError
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeBoardDetailRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeCardCreateRepository
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeCardMoveRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeLabelSource
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeToastController
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.boardContent
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.card
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.cardMoveQueue
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.column
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.sampleBoardId
 import com.plcoding.cardiganapp.feature.boards.presentation.util.assertResource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlin.test.Test
 
 /** Root + the real [BoardViewModel] with fakes at the repository boundary. */
@@ -57,8 +65,18 @@ class BoardRootUiTest {
     private val repository = FakeBoardDetailRepository(boardContent(todo, review, done))
     private val cards = FakeCardCreateRepository(repository)
     private val toasts = FakeToastController()
+
+    // why: on wide windows the header has a text field of its own.
+    private val dialogField = hasSetTextAction() and hasAnyAncestor(isDialog())
     private var missing = 0
     private var deleted = 0
+
+    private fun newQueue() =
+        cardMoveQueue(
+            FakeCardMoveRepository(repository),
+            toasts,
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        )
 
     private fun ComposeUiTest.show(windowClass: WindowClass = WindowClass.Desktop) {
         setContent {
@@ -72,6 +90,7 @@ class BoardRootUiTest {
                                 FakeLabelSource(),
                                 toasts,
                                 SavedStateHandle(mapOf(BoardViewModel.ARG_BOARD_ID to sampleBoardId.toString())),
+                                newQueue(),
                             )
                         }
                     BoardRoot(
@@ -150,7 +169,7 @@ class BoardRootUiTest {
             show()
             openColumnMenu("Review")
             onNodeWithText("Rename").performClick()
-            onAllNodes(hasSetTextAction())[0].performTextReplacement(" Review ")
+            onNode(dialogField).performTextReplacement(" Review ")
             onNodeWithText("Save").performClick()
             awaitGone("Rename column")
             assertThat(repository.calls).containsExactly("load")
@@ -163,7 +182,7 @@ class BoardRootUiTest {
             show()
             openColumnMenu("Review")
             onNodeWithText("Rename").performClick()
-            onAllNodes(hasSetTextAction())[0].performTextReplacement("QA")
+            onNode(dialogField).performTextReplacement("QA")
             onNodeWithText("Save").performClick()
             waitUntil(timeoutMillis = 5_000) { toasts.messages.isNotEmpty() }
             assertResource(
@@ -237,6 +256,7 @@ class BoardRootUiTest {
                                 FakeLabelSource(),
                                 toasts,
                                 SavedStateHandle(mapOf(BoardViewModel.ARG_BOARD_ID to sampleBoardId.toString())),
+                                newQueue(),
                             )
                         }
                     BoardRoot(
@@ -277,7 +297,9 @@ class BoardRootUiTest {
 
             onNodeWithTag(BoardTestTags.INLINE_FIELD).performTextReplacement("")
             tapOutside()
-            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+            waitUntil(
+                timeoutMillis = 5_000,
+            ) { onAllNodes(hasTestTag(BoardTestTags.INLINE_FIELD)).fetchSemanticsNodes().isEmpty() }
             onNodeWithTag(BoardTestTags.ADD_COLUMN).assertExists()
             assertThat(repository.calls).containsExactly("load")
         }

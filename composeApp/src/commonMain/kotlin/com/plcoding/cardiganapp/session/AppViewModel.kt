@@ -13,7 +13,9 @@ import kotlinx.coroutines.launch
 /**
  * The app-wide session for the UI. Restores the session once. [state] follows the session, but
  * every [SessionScopedStore] is cleared before a signed-out state (or a different signed-in user)
- * is published, so the session gate never shows a screen with the previous user's data.
+ * is published, so the session gate never shows a screen with the previous user's data. They are also
+ * cleared when the app opens signed out: on Android the process, and with it the stores, can outlive
+ * the activity.
  */
 class AppViewModel(
     private val sessionManager: SessionManager,
@@ -24,8 +26,10 @@ class AppViewModel(
 
     init {
         viewModelScope.launch {
+            var previous: SessionState? = null
             sessionManager.state.collect { next ->
-                if (endsUserData(_state.value, next)) stores.forEach { it.clear() }
+                if (endsUserData(previous, next)) stores.forEach { it.clear() }
+                previous = next
                 _state.value = next
             }
         }
@@ -38,7 +42,7 @@ class AppViewModel(
     }
 
     private fun endsUserData(
-        previous: SessionState,
+        previous: SessionState?,
         next: SessionState,
     ): Boolean =
         when (next) {

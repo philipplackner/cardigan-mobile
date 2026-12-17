@@ -34,4 +34,29 @@ class AppToastControllerTest {
                 expectNoEvents()
             }
         }
+
+    // tests.md: mob-card-dnd-search-filter C69
+    @Test
+    fun clearDropsTheWaitingMessageAndKeepsTheChannelOpen() =
+        runTest {
+            val controller = AppToastController()
+            controller.show(first)
+            controller.clear()
+            controller.messages.test {
+                expectNoEvents()
+                controller.show(second)
+                assertThat(awaitItem()).isEqualTo(second)
+                expectNoEvents()
+            }
+        }
+
+    // tests.md: mob-card-dnd-search-filter C69
+    @Test
+    fun clearingAnEmptyControllerLosesNoLaterMessage() =
+        runTest {
+            val controller = AppToastController()
+            repeat(2) { controller.clear() }
+            controller.show(first)
+            controller.messages.test { assertThat(awaitItem()).isEqualTo(first) }
+        }
 }

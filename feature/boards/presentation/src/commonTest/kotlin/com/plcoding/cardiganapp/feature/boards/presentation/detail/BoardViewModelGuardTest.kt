@@ -24,7 +24,7 @@ import kotlin.uuid.Uuid
 class BoardViewModelGuardTest : BoardViewModelTestBase() {
     @Test
     fun missingBoardIdFailsFast() {
-        assertFailure { BoardViewModel(repository, cards, labels, toasts, SavedStateHandle()) }
+        assertFailure { BoardViewModel(repository, cards, labels, toasts, SavedStateHandle(), newQueue()) }
             .isInstanceOf<IllegalArgumentException>()
     }
 

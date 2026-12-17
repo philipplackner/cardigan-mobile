@@ -22,14 +22,15 @@ import kotlin.test.Test
  * - restore() runs exactly once, also with several state changes
  * - each start state passes through unchanged (signed in, no session, expired)
  * - clear() runs for LoggedOut and Expired, for every store, and before the new state is published
- * - no clear while signed in, or for NoSession after NoSession
+ * - the app opening already signed out clears too, since the process can outlive the activity
+ * - no clear while signed in, or at a start that ends signed in
  * - a different user signed in without a visible signed-out state still clears
  * - onLogout() calls logout() once per tap
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppViewModelTest {
     private val log = mutableListOf<String>()
-    private lateinit var viewModel: AppViewModel
+    private var created: AppViewModel? = null
 
     @BeforeTest
     fun setUp() {
@@ -42,13 +43,13 @@ class AppViewModelTest {
     }
 
     private fun create(session: FakeSessionManager): AppViewModel {
-        val published = { viewModel.state.value }
-        viewModel =
-            AppViewModel(
-                session,
-                listOf(RecordingStore("boards", log, published), RecordingStore("labels", log, published)),
-            )
-        return viewModel
+        created = null
+        // A store can be cleared inside the constructor, before there is a ViewModel to read.
+        val published = { created?.state?.value ?: SessionState.Restoring }
+        return AppViewModel(
+            session,
+            listOf(RecordingStore("boards", log, published), RecordingStore("labels", log, published)),
+        ).also { created = it }
     }
 
     @Test
@@ -106,16 +107,51 @@ class AppViewModelTest {
         )
     }
 
+    private val clearedWhileRestoring = listOf("boards cleared while Restoring", "labels cleared while Restoring")
+
+    // tests.md: mob-card-dnd-search-filter C71
     @Test
-    fun noClearWhileSignedInOrBetweenSignedOutStates() {
-        val session =
-            FakeSessionManager(
-                restoreTo = SessionState.SignedOut(SignOutReason.NoSession),
-                initial = SessionState.SignedOut(SignOutReason.NoSession),
-            )
-        create(session)
-        session.signIn("ann@example.com")
-        assertThat(log).isEmpty()
+    fun anAppThatOpensSignedOutClearsEveryStoreOnce() {
+        for (reason in SignOutReason.entries) {
+            log.clear()
+            val signedOut = SessionState.SignedOut(reason)
+            val session = FakeSessionManager(restoreTo = signedOut, initial = signedOut)
+
+            val viewModel = create(session)
+            assertThat(log, "$reason").isEqualTo(clearedWhileRestoring)
+            assertThat(viewModel.state.value).isEqualTo(signedOut)
+
+            session.signIn("ann@example.com")
+            assertThat(log, "$reason, then signed in").isEqualTo(clearedWhileRestoring)
+        }
+    }
+
+    // tests.md: mob-card-dnd-search-filter C71
+    @Test
+    fun aRestoreThatEndsSignedOutClearsBeforeTheStateIsPublished() {
+        for (reason in SignOutReason.entries) {
+            log.clear()
+            val session = FakeSessionManager(restoreTo = null)
+            val viewModel = create(session)
+            assertThat(log, "$reason, while restoring").isEmpty()
+
+            session.state.value = SessionState.SignedOut(reason)
+
+            assertThat(log, "$reason").isEqualTo(clearedWhileRestoring)
+            assertThat(viewModel.state.value).isEqualTo(SessionState.SignedOut(reason))
+        }
+    }
+
+    // tests.md: mob-card-dnd-search-filter C71
+    @Test
+    fun aStartThatEndsSignedInClearsNothing() {
+        val ann = SessionState.SignedIn("ann@example.com")
+        for (initial in listOf(SessionState.Restoring, ann)) {
+            val session = FakeSessionManager(restoreTo = ann, initial = initial)
+            create(session)
+            session.signIn("ann@example.com")
+            assertThat(log, "from $initial").isEmpty()
+        }
     }
 
     @Test

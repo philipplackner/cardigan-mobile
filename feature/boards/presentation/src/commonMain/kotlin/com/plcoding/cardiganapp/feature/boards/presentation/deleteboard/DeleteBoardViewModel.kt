@@ -26,7 +26,7 @@ class DeleteBoardViewModel(
     private val boardId: String,
     private val repository: BoardRepository,
     private val toastController: ToastController,
-    @Suppress("UnusedPrivateProperty") moves: CardMoveQueue? = null,
+    private val moves: CardMoveQueue,
 ) : ViewModel() {
     private val _state = MutableStateFlow(DeleteBoardState())
     val state: StateFlow<DeleteBoardState> = _state.asStateFlow()
@@ -57,7 +57,8 @@ class DeleteBoardViewModel(
     private fun delete(boardName: String) {
         _state.update { it.copy(isDeleting = true) }
         viewModelScope.launch {
-            when (repository.deleteBoard(Uuid.parse(boardId))) {
+            val id = Uuid.parse(boardId)
+            when (moves.deleteBoard(id) { repository.deleteBoard(id) }) {
                 is Result.Success -> {
                     _events.send(DeleteBoardEvent.Deleted)
                 }

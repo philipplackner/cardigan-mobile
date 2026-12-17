@@ -31,11 +31,18 @@ import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.designsystem.theme.WindowClass
 import com.plcoding.cardiganapp.feature.boards.presentation.deleteboard.DeleteBoardRoot
 import com.plcoding.cardiganapp.feature.boards.presentation.deleteboard.DeleteBoardViewModel
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeBoardDetailRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeBoardRepository
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeCardMoveRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.FakeToastController
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.board
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.boardContent
+import com.plcoding.cardiganapp.feature.boards.presentation.fakes.cardMoveQueue
 import com.plcoding.cardiganapp.feature.boards.presentation.renameboard.RenameBoardRoot
 import com.plcoding.cardiganapp.feature.boards.presentation.renameboard.RenameBoardViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 
@@ -50,6 +57,13 @@ class BoardDialogsUiTest {
     private val created = mutableListOf<String>()
     private val renamed = mutableListOf<String>()
     private var closed = 0
+
+    private fun newQueue() =
+        cardMoveQueue(
+            FakeCardMoveRepository(FakeBoardDetailRepository(boardContent())),
+            toasts,
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        )
 
     private fun ComposeUiTest.show(
         windowClass: WindowClass,
@@ -136,7 +150,7 @@ class BoardDialogsUiTest {
             var deleted = 0
             show(WindowClass.Phone) {
                 DeleteBoardRoot(
-                    viewModel = DeleteBoardViewModel(cardigan.id.toString(), repository, toasts),
+                    viewModel = DeleteBoardViewModel(cardigan.id.toString(), repository, toasts, newQueue()),
                     onClose = { closed++ },
                     onDeleted = { deleted++ },
                 )
@@ -152,7 +166,7 @@ class BoardDialogsUiTest {
         runComposeUiTest {
             show(WindowClass.Desktop) {
                 DeleteBoardRoot(
-                    viewModel = DeleteBoardViewModel(empty.id.toString(), repository, toasts),
+                    viewModel = DeleteBoardViewModel(empty.id.toString(), repository, toasts, newQueue()),
                     onClose = { closed++ },
                     onDeleted = {},
                 )

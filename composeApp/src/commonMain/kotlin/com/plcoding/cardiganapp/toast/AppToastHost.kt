@@ -14,6 +14,7 @@ import com.plcoding.cardiganapp.core.designsystem.components.interaction.isTouch
 import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.presentation.toast.ToastType
 import com.plcoding.cardiganapp.core.presentation.util.ObserveAsEvents
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.plcoding.cardiganapp.core.designsystem.components.feedback.ToastType as DesignToastType
 
@@ -26,7 +27,17 @@ fun AppToastHost(
     val state = remember { ToastHostState() }
     val scope = rememberCoroutineScope()
     ObserveAsEvents(controller.messages) { message ->
-        scope.launch { state.show(message.text.asStringAsync(), message.type.toDesignToastType()) }
+        val clears = controller.clears.value
+        scope.launch {
+            val showing = launch { state.show(message.text.asStringAsync(), message.type.toDesignToastType()) }
+            val clearing =
+                launch {
+                    controller.clears.first { it != clears }
+                    showing.cancel()
+                }
+            showing.join()
+            clearing.cancel()
+        }
     }
     ToastHost(
         state = state,

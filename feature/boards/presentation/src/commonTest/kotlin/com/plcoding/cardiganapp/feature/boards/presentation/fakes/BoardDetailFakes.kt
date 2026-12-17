@@ -175,7 +175,8 @@ fun card(
     number: Long,
     title: String = "Card $number",
     labels: List<Label> = emptyList(),
-) = Card(Uuid.random(), number, title, labels.map { it.id })
+    description: String = "",
+) = Card(Uuid.random(), number, title, labels.map { it.id }, description)
 
 fun column(
     name: String,
