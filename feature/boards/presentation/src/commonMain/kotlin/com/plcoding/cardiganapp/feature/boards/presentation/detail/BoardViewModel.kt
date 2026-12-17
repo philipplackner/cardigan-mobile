@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.plcoding.cardiganapp.core.domain.board.BoardContent
+import com.plcoding.cardiganapp.core.domain.board.Column
+import com.plcoding.cardiganapp.core.domain.board.displayId
 import com.plcoding.cardiganapp.core.domain.label.LabelSource
 import com.plcoding.cardiganapp.core.domain.text.NameError
 import com.plcoding.cardiganapp.core.domain.text.normalizeText
@@ -15,18 +17,23 @@ import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardDetailReposito
 import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardLoadError
 import com.plcoding.cardiganapp.feature.boards.domain.detail.CardCreateError
 import com.plcoding.cardiganapp.feature.boards.domain.detail.CardCreateRepository
+import com.plcoding.cardiganapp.feature.boards.domain.detail.CardMove
+import com.plcoding.cardiganapp.feature.boards.domain.detail.CardPlacement
 import com.plcoding.cardiganapp.feature.boards.domain.detail.ColumnWriteError
+import com.plcoding.cardiganapp.feature.boards.domain.detail.placementAtEnd
+import com.plcoding.cardiganapp.feature.boards.domain.detail.placementFor
+import com.plcoding.cardiganapp.feature.boards.domain.detail.withMovedCards
+import com.plcoding.cardiganapp.feature.boards.domain.detail.withMoves
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlin.uuid.Uuid
 
 /** Column name limit from cardigan-shared-specs `domain-column`. */
@@ -36,10 +43,12 @@ const val COLUMN_NAME_MAX_LENGTH = 30
 const val CARD_TITLE_MAX_LENGTH = 200
 
 /**
- * One board. Every write waits for the server (D21). Writes and reloads run one at a time through
- * [writeLock], in the order they arrive, and each response is applied to the board the previous
- * one left. A failed create or move reloads the board in the background, so a lost response can't
- * lead to a duplicate (`api-conventions` "Retries after a lost response").
+ * One board. Column and card writes wait for the server (D21), card moves show at once and are sent
+ * by the [CardMoveQueue]. Writes, moves and reloads run one at a time through the queue, in the order
+ * they arrive, and each response is applied to the [confirmed] board the previous one left. The shown
+ * board is always the confirmed one with the waiting moves on top. A failed create or move reloads the
+ * board in the background, so a lost response can't lead to a duplicate (`api-conventions` "Retries
+ * after a lost response").
  */
 class BoardViewModel(
     private val boardRepository: BoardDetailRepository,
@@ -47,7 +56,7 @@ class BoardViewModel(
     private val labelSource: LabelSource,
     private val toastController: ToastController,
     private val savedStateHandle: SavedStateHandle,
-    @Suppress("UnusedPrivateProperty") moves: CardMoveQueue,
+    private val moves: CardMoveQueue,
 ) : ViewModel() {
     private val boardId: Uuid = Uuid.parse(requireNotNull(savedStateHandle.get<String>(ARG_BOARD_ID)))
 
@@ -60,8 +69,14 @@ class BoardViewModel(
     private val _events = Channel<BoardEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
-    private val writeLock = Mutex()
     private val matcher = CardMatcher()
+    private val attachment = moves.attach(boardId)
+
+    // The board as the server last answered, without the waiting moves.
+    private var confirmed: BoardContent? = null
+    private var isOnScreen = false
+    private var needsReload = false
+    private var goneWhileCovered = false
 
     // Saved before process death. Held until the loaded column lets it reopen.
     private var pendingDialog: SavedDialog? = restoreDialog()
@@ -69,8 +84,15 @@ class BoardViewModel(
 
     init {
         viewModelScope.launch { _state.collect(::persist) }
+        viewModelScope.launch {
+            moves.events
+                .filter { it.boardId == boardId }
+                .collect(::onMoveEvent)
+        }
         loadFirst()
     }
+
+    override fun onCleared() = attachment.close()
 
     @Suppress("LongMethod")
     fun onAction(action: BoardAction) {
@@ -131,9 +153,12 @@ class BoardViewModel(
             is BoardAction.MoveCardUp,
             is BoardAction.MoveCardDown,
             is BoardAction.MoveCardToColumn,
-            is BoardAction.OnScreenChange,
             -> {
-                Unit
+                onMoveAction(action)
+            }
+
+            is BoardAction.OnScreenChange -> {
+                changeOnScreen(action.onScreen)
             }
 
             is BoardAction.LayoutChange,
@@ -235,20 +260,191 @@ class BoardViewModel(
         }
     }
 
-    // region Loading
+    // region Card moves
 
-    private fun loadFirst() {
+    private fun onMoveAction(action: BoardAction) {
+        when (action) {
+            is BoardAction.MoveCard -> {
+                val loaded = _state.value.loaded ?: return
+                move(
+                    action.cardId,
+                    loaded.content.placementFor(
+                        action.cardId,
+                        action.columnId,
+                        action.visibleSlot,
+                        loaded.visibleCardIds,
+                    ),
+                )
+            }
+
+            is BoardAction.MoveCardUp -> {
+                moveBy(action.cardId, -1)
+            }
+
+            is BoardAction.MoveCardDown -> {
+                moveBy(action.cardId, 1)
+            }
+
+            is BoardAction.MoveCardToColumn -> {
+                val content =
+                    _state.value.loaded
+                        ?.content ?: return
+                val hasMoved = move(action.cardId, content.placementAtEnd(action.cardId, action.columnId))
+                if (hasMoved) announce(action.cardId)
+            }
+
+            else -> {
+                Unit
+            }
+        }
+    }
+
+    private fun moveBy(
+        cardId: Uuid,
+        delta: Int,
+    ) {
+        val state = _state.value
+        val loaded = state.loaded ?: return
+        val column = loaded.content.columnOf(cardId) ?: return
+        val visible = state.visibleCards(column)
+        val index = visible.indexOfFirst { it.id == cardId }
+        val slot = index + delta
+        if (index < 0 || slot !in visible.indices) return
+        if (move(cardId, loaded.content.placementFor(cardId, column.id, slot, loaded.visibleCardIds))) announce(cardId)
+    }
+
+    private fun move(
+        cardId: Uuid,
+        placement: CardPlacement?,
+    ): Boolean {
+        val content =
+            _state.value.loaded
+                ?.content
+        val from = content?.columnOf(cardId)
+        if (from == null || placement == null) return false
+        moves.enqueue(
+            CardMove(
+                id = Uuid.random(),
+                boardId = boardId,
+                cardId = cardId,
+                displayId =
+                    from.cards
+                        .first { it.id == cardId }
+                        .displayId(content.board.key),
+                fromColumnId = from.id,
+                fromColumnName = from.name,
+                placement = placement,
+            ),
+        )
+        showBoard()
+        return true
+    }
+
+    private fun announce(cardId: Uuid) {
+        val state = _state.value
+        val column =
+            state.loaded
+                ?.content
+                ?.columnOf(cardId) ?: return
+        val visible = state.visibleCards(column)
+        val position = visible.indexOfFirst { it.id == cardId } + 1
+        _events.trySend(BoardEvent.CardMoved(column.name, position, visible.size))
+    }
+
+    private fun BoardContent.columnOf(cardId: Uuid): Column? =
+        columns.firstOrNull { column -> column.cards.any { it.id == cardId } }
+
+    // Must not suspend: the queue goes on as soon as the event is taken.
+    private fun onMoveEvent(event: CardMoveEvent) {
+        when (event) {
+            is CardMoveEvent.Confirmed -> {
+                event.moved?.let { moved ->
+                    val columnIds =
+                        confirmed
+                            ?.columns
+                            .orEmpty()
+                            .map { it.id }
+                    if (!columnIds.containsAll(moved.cardsByColumn.keys)) needsReload = true
+                    // Not passed to the queue: it already has this answer, and maybe a newer load of another copy.
+                    confirmed = confirmed?.withMovedCards(moved)
+                }
+            }
+
+            is CardMoveEvent.Undone -> {
+                needsReload = true
+            }
+
+            is CardMoveEvent.BoardGone -> {
+                needsReload = false
+                reportGoneAfterMove()
+            }
+        }
+        showBoard()
+        if (needsReload && moves.waiting(boardId).isEmpty()) reloadAfterMoves()
+    }
+
+    private fun reloadAfterMoves() {
+        needsReload = false
+        // The first load is still in line behind these moves, so it does the reload.
+        if (_state.value.content == BoardLoadState.Loading) return
         viewModelScope.launch {
-            writeLock.withLock {
-                when (val result = fetch()) {
-                    is Result.Success -> {
+            moves.inOrder(boardId) {
+                val result = fetch()
+                when {
+                    result is Result.Success -> {
                         applyLoaded(result.data)
+                        attachment.reloadFinished(ReloadOutcome.Loaded)
                     }
 
-                    is Result.Error -> {
-                        when (result.error) {
-                            BoardLoadError.BoardNotFound -> reportBoardMissing()
-                            BoardLoadError.Failed -> _state.update { it.copy(content = BoardLoadState.Error) }
+                    (result as Result.Error).error == BoardLoadError.Failed -> {
+                        attachment.reloadFinished(ReloadOutcome.Failed)
+                    }
+
+                    !moves.awaitDelete(boardId) -> {
+                        attachment.reloadFinished(ReloadOutcome.BoardMissing)
+                        reportGoneAfterMove()
+                    }
+                }
+            }
+        }
+    }
+
+    // While another screen covers the board, the user stays there and learns it on return (D25).
+    private fun reportGoneAfterMove() {
+        if (isOnScreen) showBoardMissing() else goneWhileCovered = true
+    }
+
+    private fun changeOnScreen(onScreen: Boolean) {
+        isOnScreen = onScreen
+        attachment.isOnScreen = onScreen
+        if (!onScreen) return
+        showBoard()
+        if (goneWhileCovered) showBoardMissing()
+    }
+
+    // endregion
+
+    // region Loading
+
+    // Also counts as the reload of moves that failed before this board was opened again.
+    private fun loadFirst() {
+        write {
+            when (val result = fetch()) {
+                is Result.Success -> {
+                    applyLoaded(result.data)
+                    attachment.reloadFinished(ReloadOutcome.Loaded)
+                }
+
+                is Result.Error -> {
+                    when (result.error) {
+                        BoardLoadError.BoardNotFound -> {
+                            attachment.reloadFinished(ReloadOutcome.BoardMissing)
+                            reportBoardMissing()
+                        }
+
+                        BoardLoadError.Failed -> {
+                            _state.update { it.copy(content = BoardLoadState.Error) }
+                            attachment.reloadFinished(ReloadOutcome.Failed)
                         }
                     }
                 }
@@ -262,7 +458,7 @@ class BoardViewModel(
         _state.update { it.copy(isRefreshing = true, refreshingColumnId = columnId) }
         viewModelScope.launch {
             try {
-                writeLock.withLock {
+                moves.inOrder(boardId) {
                     when (val result = fetch()) {
                         is Result.Success -> {
                             applyLoaded(result.data)
@@ -282,7 +478,7 @@ class BoardViewModel(
         }
     }
 
-    // Call inside writeLock. A failure keeps the board as shown and shows nothing.
+    // Call inside a write. A failure keeps the board as shown and shows nothing.
     private suspend fun reloadInBackground() {
         when (val result = fetch()) {
             is Result.Success -> applyLoaded(result.data)
@@ -318,13 +514,17 @@ class BoardViewModel(
         }
 
     private fun applyLoaded(loaded: BoardLoadState.Loaded) {
+        confirmed = loaded.content
+        moves.confirm(loaded.content)
         _state.update { state ->
             val labelIds =
                 state.filter.labelIds
                     .intersect(loaded.labelsById.keys)
             state
-                .copy(content = loaded, filter = state.filter.copy(labelIds = labelIds))
-                .reconciled()
+                .copy(
+                    content = loaded.copy(content = withWaitingMoves(loaded.content)),
+                    filter = state.filter.copy(labelIds = labelIds),
+                ).reconciled()
                 .refiltered()
         }
         pendingDialog?.let { saved ->
@@ -365,29 +565,20 @@ class BoardViewModel(
     }
 
     private suspend fun reportBoardMissing() {
+        // The user's own delete explains a missing board, so only a failed delete lets the message through.
+        if (!moves.awaitDelete(boardId)) showBoardMissing()
+    }
+
+    private fun showBoardMissing() {
         if (missingReported) return
         missingReported = true
         toast(BoardViewMessages.boardGone())
-        _events.send(BoardEvent.BoardMissing)
+        _events.trySend(BoardEvent.BoardMissing)
     }
 
     private fun renameBoardLocally(newName: String) {
-        _state.update { state ->
-            val loaded = state.loaded
-            state.copy(
-                content =
-                    loaded?.copy(
-                        content =
-                            loaded.content.copy(
-                                board =
-                                    loaded.content.board
-                                        .copy(name = newName),
-                            ),
-                    )
-                        ?: state.content,
-                headerHint = state.headerHint?.copy(name = newName),
-            )
-        }
+        updateContent { it.copy(board = it.board.copy(name = newName)) }
+        _state.update { it.copy(headerHint = it.headerHint?.copy(name = newName)) }
     }
 
     // endregion
@@ -618,12 +809,8 @@ class BoardViewModel(
     }
 
     private suspend fun applyColumnOrder(ids: List<Uuid>) {
-        val columns =
-            _state.value.loaded
-                ?.content
-                ?.columns ?: return
-        val byId = columns.associateBy { it.id }
-        if (ids.size != columns.size || ids.toSet() != byId.keys) {
+        val byId = confirmed?.columns?.associateBy { it.id } ?: return
+        if (ids.size != byId.size || ids.toSet() != byId.keys) {
             reloadInBackground()
             return
         }
@@ -759,14 +946,25 @@ class BoardViewModel(
     // region Helpers
 
     private fun write(block: suspend () -> Unit) {
-        viewModelScope.launch { writeLock.withLock { block() } }
+        viewModelScope.launch { moves.inOrder(boardId, block) }
     }
 
-    private fun updateContent(transform: (BoardContent) -> BoardContent) =
+    private fun updateContent(transform: (BoardContent) -> BoardContent) {
+        val content = transform(confirmed ?: return)
+        confirmed = content
+        moves.confirm(content)
+        showBoard()
+    }
+
+    private fun withWaitingMoves(content: BoardContent): BoardContent = content.withMoves(moves.waiting(boardId))
+
+    private fun showBoard() {
+        val content = withWaitingMoves(confirmed ?: return)
         _state.update { state ->
             val loaded = state.loaded ?: return@update state
-            state.copy(content = loaded.copy(content = transform(loaded.content))).refiltered()
+            state.copy(content = loaded.copy(content = content)).refiltered()
         }
+    }
 
     private fun BoardState.refiltered(): BoardState {
         val loaded = loaded ?: return this

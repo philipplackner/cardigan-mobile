@@ -27,7 +27,7 @@
 
 - [x] 5.1 [scaffold] Add the actions `MoveCard`, `MoveCardUp`, `MoveCardDown`, `MoveCardToColumn` and `OnScreenChange` and the event `BoardEvent.CardMoved` (design §4), ignored by the ViewModel and `BoardRoot`. Verify with `./gradlew :feature:boards:presentation:testAndroidHostTest`.
 - [x] 5.2 [red] Write C25, C26, C28-C30, C53-C55 and C63-C65 from tests.md in `:feature:boards:presentation` commonTest, package `detail`, as `BoardViewModelMoveTest`.
-- [ ] 5.3 [green] Keep the confirmed board apart from the shown one, replace `writeLock` with `inOrder`, attach to the queue, and implement the move actions, the reload after failed moves and the missing board (design §4). Verify with the tests of 5.2 and all existing `BoardViewModel` tests passing.
+- [x] 5.3 [green] Keep the confirmed board apart from the shown one, replace `writeLock` with `inOrder`, attach to the queue, and implement the move actions, the reload after failed moves and the missing board (design §4). Verify with the tests of 5.2 and all existing `BoardViewModel` tests passing.
 
 ## 6. Filter UI (`:core:designsystem`, `:feature:boards:presentation`)
 
