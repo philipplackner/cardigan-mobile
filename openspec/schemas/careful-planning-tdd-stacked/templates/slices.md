@@ -10,15 +10,16 @@
 ## S1 — <title, as it will appear in the pull request>
 
 - **Purpose**: <one sentence: what this pull request does>
-- **Why separate**: <foundation others build on | higher blast radius | independently reviewable and too large to combine>
+- **Why separate**: <high risk | separate goal, too large to combine | foundation others build on>
 - **Task groups**: <topics of the tasks.md groups this slice owns, e.g. "Setup", "Preferences storage">
 - **Delivers**: <`capability` > requirement > scenario, one per line, or "none yet: foundation only">
 - **Tests**: <C IDs; A IDs only on the slice with the acceptance-green task>
 - **Paths**: <directories or files this slice owns>
 - **Ships**: <unreachable until S<n> | behind flag `<name>` | user-visible>
 - **Reviewer focus**: <the one question a reviewer should answer, e.g. "Is the migration backward compatible?">
-- **Risk**: <low | medium | high> — <why; for high, what a reviewer must check by hand>
-- **Rollback**: <how to undo this slice once merged>
+- **Risk**: <low | medium | high> — <why, in a few words>
+- **If it goes wrong**: <blast radius: who notices and how bad it is, one short sentence>
+- **Undo**: <revert the pull request | can't be undone: what merging sets off>
 - **Estimated size**: <~N changed lines, excluding generated files>
 
 ## S2 — <title>
@@ -33,7 +34,8 @@
 - **Ships**:
 - **Reviewer focus**:
 - **Risk**:
-- **Rollback**:
+- **If it goes wrong**:
+- **Undo**:
 - **Estimated size**:
 
 ## Shared files

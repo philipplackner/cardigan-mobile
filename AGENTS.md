@@ -253,6 +253,7 @@ Tasks that don't exist yet get added in the change that sets up the tool.
 - One logical change per commit. Auth changes (session and token storage, the HTTP client's auth handling) go into their own commits.
 - A spec change (`api/openapi.json`) goes into its own commit, together with the mapper and code changes it forces.
 - Never amend or rewrite existing commits. One exception: the slice branches (`<change-id>-s<n>`) of a change with the `careful-planning-tdd-stacked` schema may be rebased by its `restack.sh` and then pushed with `--force-with-lease`.
+- A bug fix goes into the open pull request whose change made the code wrong, not into whatever branch is checked out. For slice branches, follow "After the pull requests are open" in `openspec/schemas/careful-planning-tdd-stacked/schema.yaml`. For other branches, follow the `open-pr` skill.
 - Never skip hooks (`--no-verify`), never commit `local.properties` or other secrets.
 
 ---

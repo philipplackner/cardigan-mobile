@@ -338,19 +338,42 @@ artifacts:
       branch that is checked out as the first option. Never assume `main` or
       `master`. Write its exact name on the `Base branch` line.
 
-      **Default to one slice.** One slice means one branch and one pull
-      request, and none of the stack machinery runs. Split only when at
-      least one of these holds, and name it in the slice's `Why separate`
-      line:
-      - A foundation that later work builds on and that deserves its own
-        careful review: a schema or database migration, a new public
-        interface or module boundary, a change to shared infrastructure.
-      - A part with a higher blast radius than the rest (authentication,
-        payments or other money, data integrity, public API, CI or build
-        configuration) that a reviewer should see on its own.
-      - Two parts a reviewer can judge independently that are each too
-        large to review in one sitting (roughly over 600 changed lines,
-        not counting generated files, lockfiles and snapshots).
+      **One slice, one goal.** A slice serves one goal and is reviewed by a
+      person. Several behaviors in one slice are fine when the goal needs
+      them all. Avoid tiny slices as much as huge ones. Default to one slice;
+      one slice means one branch and one pull request, and none of the stack
+      machinery runs. Split only when at least one of these holds, and name
+      it in the slice's `Why separate` line:
+      - Part of the change is high risk (see below) and the rest isn't needed
+        to understand it. High-risk code always gets its own slice, together
+        with the simple code that belongs to it. Never cut a module apart
+        only to isolate the risky lines.
+      - The change serves two goals a reviewer can judge independently, and
+        together they are too large for one sitting (roughly over 400 changed
+        lines, not counting tests, generated files, lockfiles and snapshots).
+      - A foundation that later work builds on deserves its own careful
+        review, such as a new public interface or module boundary.
+
+      **Risk.** Give every slice the highest grade that applies:
+      - **High**: touches security, user data, money or regulations, for
+        example login, tokens, permissions, payments, consent, deleting or
+        migrating user data. "User data" means code that can leak, lose or
+        corrupt it, or changes who can see it; loading and showing it through
+        a simple repository is low. A flag doesn't lower this grade.
+      - **Medium**: complex code in the core functionality where bugs are
+        likely, for example a Bluetooth integration, very complex business
+        logic, or complex state with a lot of parallelism.
+      - **Low**: everything else, for example visual changes, docs, copy,
+        additions behind a flag, build setup, simple repositories, data
+        sources, DAOs, REST calls and DB schemas, and screens that only show
+        loading, data and errors.
+
+      Also write down, in one short sentence each, the blast radius (if it is
+      wrong, who notices and how bad is it) and whether reverting the pull
+      request undoes everything. It doesn't if merging rolls a release out to
+      all users, sends emails, deletes or converts data, or makes something
+      public.
+
       Do not split by architectural layer just because the layers exist,
       and never put tests in a slice of their own. Don't split to unblock
       another OpenSpec change either: changes wait for whole changes, so that
@@ -388,7 +411,7 @@ artifacts:
         first task: in S1, unless the base branch already has it.
 
       If the plan has more than one slice, show the user the slice list
-      (title, why separate, estimated size, reviewer focus) and confirm it
+      (title, why separate, risk, estimated size) and confirm it
       with AskUserQuestion before writing tasks.md. Options: "Use this
       stack" (recommended, first), "One pull request instead", and "Adjust
       the slices", with a one-line description each. For one pull request,
@@ -657,28 +680,32 @@ apply:
        commits that would show up in the pull request: stop and tell the user.
     2. Show the user each branch, the branch it builds on, its commits and its
        diffstat. Ask once, with AskUserQuestion, whether to push and open the
-       pull requests.
+       pull requests, and say in the question that a yes also covers pushing
+       later fixes and restacks to these branches.
     3. For each branch from the bottom up: check it out with `git switch`,
        then run `git push -u origin <branch>` as a command of its own. Push
        gates check the files that are checked out, so never push a slice
        while another one is checked out.
     4. Open the pull requests from the bottom up:
-       `gh pr create --base <branch below, or the base branch for the bottom one> --head <branch> --title "<title>" --body-file <file>`.
-       Title: `[<change-id> <n>/<N>] <slice title>`, for a single slice just
-       the slice title.
+       `gh pr create --base <branch below, or the base branch for the bottom one> --head <branch> --title "<title>" --body-file <file> --label <risk label>`.
     5. Switch back to the top branch and report the links in order.
 
-    **Pull request body.** Write it from slices.md and the artifacts, not
-    from the diff:
-    - Purpose: the slice's purpose line.
-    - Delivers: the spec scenarios the slice makes true, as
-      `<capability> > <requirement> > <scenario>`, and its test IDs.
-    - Why separate (stacks only) and Reviewer focus, copied from slices.md.
-    - Risk and rollback: the risk line, and how to undo this slice.
-    - Ships: unreachable, behind a flag, or user-visible.
-    - Links: the change folder, and for stacks "Part <n> of <N>, builds on
-      #<pull request below>". If decisions.md or the proposal names an
-      issue, add `Refs #<number>` to every pull request of the change.
+    **Title, body and label.** Follow the `open-pr` skill, but only its
+    sections on the description, the risk label and opening the pull request.
+    Its steps for picking a base, rebasing and pushing don't apply here. Take
+    the risk, the blast radius and the undo line from slices.md, and correct
+    them if the diff says otherwise. If the skill isn't available, write:
+    - a Conventional Commits title,
+    - one to three sentences on why this exists and what it changes, then two
+      to six short bullets with what changed,
+    - one line each for risk, "If it goes wrong" and "Undo", or a warning at
+      the top if merging can't be undone,
+    - "Depends on #<pull request below>" in a stack, and `Closes #<number>` on
+      the top one if the change has an issue,
+    - the label `high-risk`, `medium-risk` or `low-risk`.
+
+    Keep it short and readable for someone who doesn't know the spec: no test
+    IDs, task numbers or scenario lists.
 
     ## After the pull requests are open
 
@@ -686,8 +713,27 @@ apply:
     exception to the project's rule against rewriting commits. It covers only
     the branches `<change-id>-s<n>`, and only through the script.
 
-    - **Review feedback on S<n>**: commit the fix on that slice's branch, then
-      run the script without `--base`.
+    - **A bug or review feedback**, whoever finds it and whichever branch is
+      checked out: the fix goes into the slice whose change made the code
+      wrong.
+      1. Find the slice: `git blame <top branch> -L <from>,<to> -- <file>`,
+         then the lowest branch that
+         `git branch --list '<change-id>-s*' --contains <sha>` prints. If
+         behavior is missing rather than wrong, take the slice that delivers
+         it in slices.md. If the commit is already on the base branch and
+         isn't part of this change, the fix doesn't belong to this stack:
+         tell the user. If it belongs to a merged slice, use the lowest open
+         one.
+      2. Check out that branch, fix the bug there with a test, and commit.
+         The test-first loop is over, so this session may do that itself. A
+         bug that needs changes in several slices gets one commit in each.
+      3. Switch back to the top branch and run the script without `--base`.
+         It brings the fix into every slice above and checks them all.
+
+      If the fix is already committed on a higher branch, and only there, let
+      the script move it: the commit needs the trailer `Slice: S<n>`. If the
+      script warns that it stayed, make the fix on the slice's own branch.
+      With a single slice, commit the fix on its branch and push.
     - **A lower slice was merged**: keep its local branch, run `git fetch`,
       then run the script with `--base origin/<base branch> --merged S1`
       (comma-separated for several). A later fix for a merged slice goes into
@@ -699,7 +745,8 @@ apply:
 
     Pass `--check` every time. The script lists the branches that differ from
     origin. Push each one, checked out, with
-    `git push --force-with-lease origin <branch>`; the approval from before
-    covers this only if the user said so. Point the lowest open pull request
+    `git push --force-with-lease origin <branch>`; the yes from "Open the pull
+    requests" covers it. Without that yes, ask first. Correct a description if
+    the fix changed what it says. Point the lowest open pull request
     at the base branch if GitHub hasn't done so. Open no new pull requests
     for slices that already have one.
