@@ -12,6 +12,7 @@ import com.plcoding.cardiganapp.feature.boards.presentation.fakes.failedToast
 import com.plcoding.cardiganapp.feature.boards.presentation.fakes.staleToast
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -176,6 +177,40 @@ class CardMoveQueueReloadTest {
 
         assertThat(setup.shownToasts, name).isEqualTo(ownToasts + toasts)
         assertThat(setup.boardList.refreshCalls, "$name: list refreshes").isEqualTo(refreshes)
+
+        if (reload.outcome == ReloadOutcome.Loaded || reload.outcome == ReloadOutcome.Failed) {
+            attachment!!.close()
+            runCurrent()
+            assertThat(setup.boardList.refreshCalls, "$name: list refreshes after closing").isEqualTo(refreshes)
+            assertThat(setup.shownToasts, "$name: after closing").isEqualTo(ownToasts + toasts)
+        }
+    }
+
+    // A move fails, and the reload that follows finds no board while another card is dropped.
+    private fun TestScope.assertDropDuringTheReloadIsNotSent(onScreen: Boolean) {
+        val name = "dropped during the reload, on screen: $onScreen"
+        val setup = QueueSetup(this)
+        val fixture = setup.fixture
+        val attachment = setup.attached(onScreen)
+        setup.moves.answers += MoveAnswer.Failed
+        setup.queue.enqueue(move(setup.board, fixture.alpha, fixture.todo, fixture.done))
+        runCurrent()
+        val reload = CompletableDeferred<Unit>()
+        launch {
+            setup.queue.inOrder(setup.boardId) {
+                reload.await()
+                attachment.reloadFinished(ReloadOutcome.BoardMissing)
+            }
+        }
+        runCurrent()
+        setup.queue.enqueue(move(setup.board, fixture.beta, fixture.todo, fixture.done))
+
+        reload.release()
+        runCurrent()
+
+        assertThat(setup.moves.calls.size, "$name: moves sent").isEqualTo(1)
+        assertThat(setup.queue.waiting(setup.boardId), "$name: waiting").isEmpty()
+        assertThat(setup.shownToasts, "$name: toasts").containsExactly(failedToast("CRD-101", "To do"))
     }
 
     private val stale = listOf(MoveAnswer.Stale)
@@ -208,6 +243,8 @@ class CardMoveQueueReloadTest {
             assertReload(stale + stale, covered, refreshes = 1, staleToast("CRD-115"))
             assertReload(failed, covered, refreshes = 1)
             assertReload(failed, coveredOffline, refreshes = 1)
+
+            listOf(true, false).forEach { assertDropDuringTheReloadIsNotSent(onScreen = it) }
         }
 
     // tests.md: mob-card-dnd-search-filter C56
@@ -238,6 +275,14 @@ class CardMoveQueueReloadTest {
                 runCurrent()
             }
             assertThat(setup.boardList.refreshCalls).isEqualTo(1)
+
+            val attachment = setup.attached(onScreen = true)
+            setup.queue.enqueue(move(setup.board, fixture.alpha, fixture.todo, fixture.done))
+            runCurrent()
+            attachment.close()
+            runCurrent()
+            assertThat(setup.moves.calls.size, "moves sent").isEqualTo(4)
+            assertThat(setup.boardList.refreshCalls, "after a later success").isEqualTo(1)
         }
 
     // tests.md: mob-card-dnd-search-filter C57

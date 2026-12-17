@@ -106,6 +106,10 @@ class DropTargetTest {
             651f to third,
             660f to null,
         ).forEach { (x, expected) -> assertThat(columnAt(x, 400f), "x $x").isEqualTo(expected) }
+
+        listOf(76f to first, 88f to second, 364f to second, 376f to third, 652f to third).forEach { (x, expected) ->
+            assertThat(dropTargetAt(x, 400f, board, dragged), "edge x $x").isEqualTo(DropTarget(expected, 0))
+        }
     }
 
     // tests.md: mob-card-dnd-search-filter C38
@@ -115,6 +119,11 @@ class DropTargetTest {
         assertThat(columnAt(710f, 400f), "right of the board").isNull()
         listOf(-1f to null, 1f to second, 799f to second, 801f to null).forEach { (y, expected) ->
             assertThat(columnAt(100f, y), "y $y").isEqualTo(expected)
+        }
+
+        val filled = BoardBounds(700f, 800f, listOf(columnOf(left = -20f, right = 720f)))
+        listOf(0f to 400f, 700f to 400f, 100f to 0f, 100f to 800f).forEach { (x, y) ->
+            assertThat(dropTargetAt(x, y, filled, dragged), "edge x $x, y $y").isEqualTo(DropTarget(column, 0))
         }
     }
 

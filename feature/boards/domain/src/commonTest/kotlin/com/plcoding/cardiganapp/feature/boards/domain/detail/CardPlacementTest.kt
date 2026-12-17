@@ -175,6 +175,7 @@ class CardPlacementTest {
         assertThat(placement.among(a, b), "after A").isEqualTo(1)
         assertThat(placement.among(a, z, b), "after wins over before").isEqualTo(1)
         assertThat(placement.among(z, b), "before B").isEqualTo(1)
+        assertThat(placement.among(b, z), "before B as the first card").isEqualTo(0)
         assertThat(placement.among(z, y), "index limited to the size").isEqualTo(2)
         assertThat(placement.among(), "empty list").isEqualTo(0)
         assertThat(placement.copy(index = 1).among(z, y, w), "index").isEqualTo(1)

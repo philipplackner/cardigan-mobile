@@ -285,6 +285,14 @@ class CardMoveQueueTest {
                 runCurrent()
                 assertThat(setup.shownToasts, "after reload ${it + 1}").containsExactly(staleToast("CRD-115"))
             }
+
+            setup.moves.answers += MoveAnswer.Failed
+            setup.queue.enqueue(move(setup.board, setup.fixture.alpha, setup.fixture.todo, setup.fixture.done))
+            runCurrent()
+            attachment.reloadFinished(ReloadOutcome.Loaded)
+            runCurrent()
+            assertThat(setup.shownToasts, "after the reload of a later failure")
+                .containsExactly(staleToast("CRD-115"), failedToast("CRD-101", "To do"))
         }
 
     // Moves one card from "To do" to "Review", "Done" and "In progress", one step per answer, all waiting together.
