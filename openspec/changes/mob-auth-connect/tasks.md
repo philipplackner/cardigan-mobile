@@ -2,7 +2,7 @@
 
 ## 1. Acceptance tests [S3]
 
-- [ ] 1.1 [acceptance-red] Write A01-A29 from tests.md. The tests marked "app UI" go into `:composeApp` commonTest as `AuthSessionFlowsUiTest`. The tests marked "client integration" go into `:core:data` commonTest as `SessionClientIntegrationTest`. Both use the fake `SessionStorage` tests.md describes; reuse the fakes S2 added.
+- [x] 1.1 [acceptance-red] Write A01-A29 from tests.md. The tests marked "app UI" go into `:composeApp` commonTest as `AuthSessionFlowsUiTest`. The tests marked "client integration" go into `:core:data` commonTest as `SessionClientIntegrationTest`. Both use the fake `SessionStorage` tests.md describes; reuse the fakes S2 added.
 
 ## 2. Storage setup [S1]
 
@@ -34,12 +34,12 @@
 ## 6. Login, register and app wiring [S3]
 
 - [x] 6.1 [scaffold] Add `KtorAuthRepository`, `NetworkError.toAuthError()` (`TODO()` bodies) and an empty `authDataModule` in `:feature:auth:data` (design §6). Verify with `./gradlew :feature:auth:data:compileKotlinIosSimulatorArm64 :feature:auth:data:compileAndroidMain`.
-- [ ] 6.2 [red] Write C32-C37 from tests.md in `:feature:auth:data` commonTest as `KtorAuthRepositoryTest` and `AuthErrorMappingTest`. Write C38 in `AppModulesTest`, where it replaces the two fixture tests, and C39 as `AuthClientAppModulesTest`, both in `:composeApp` commonTest. Delete `FixtureAuthRepositoryTest`.
-- [ ] 6.3 [green] Implement `KtorAuthRepository` and `toAuthError` (design §6), and bind the repository in `authDataModule` with the public client. Verify with C32-C37 of 6.2 passing.
-- [ ] 6.4 [green] Bind `DefaultSessionManager` as `SessionManager` too, and include `authDataModule` in `appModules` for every build. Delete the `fixture` package, `DebugSessionOverlay`, `DebugFixtureOverlay` and `AppBuildInfo` (design §7). Update the KDoc of `initKoin`: `isDebug` only turns on HTTP logging. Verify with C38 and C39 of 6.2 passing and `grep -rnE "FixtureAuth|InMemorySessionManager|DebugSessionOverlay|DebugFixtureOverlay|fixtureAuthModule" feature composeApp core` finding nothing.
-- [ ] 6.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew :core:data:testAndroidHostTest :core:data:iosSimulatorArm64Test :composeApp:testAndroidHostTest :composeApp:iosSimulatorArm64Test` passing.
-- [ ] 6.6 [plain] Add `ACCESS_LOCAL_NETWORK` to `androidApp/src/debug/AndroidManifest.xml`, so debug builds reach the local backend on Android 17. Verify that the merged debug manifest has it and the release manifest doesn't.
-- [ ] 6.7 [plain] Update `CLAUDE.md`: in the current state, login, register, refresh and logout are real and debug builds need a running local backend. Remove the bullet "Temporary auth fixture". Verify by reading the changed sections.
+- [x] 6.2 [red] Write C32-C37 from tests.md in `:feature:auth:data` commonTest as `KtorAuthRepositoryTest` and `AuthErrorMappingTest`. Write C38 in `AppModulesTest`, where it replaces the two fixture tests, and C39 as `AuthClientAppModulesTest`, both in `:composeApp` commonTest. Delete `FixtureAuthRepositoryTest`.
+- [x] 6.3 [green] Implement `KtorAuthRepository` and `toAuthError` (design §6), and bind the repository in `authDataModule` with the public client. Verify with C32-C37 of 6.2 passing.
+- [x] 6.4 [green] Bind `DefaultSessionManager` as `SessionManager` too, and include `authDataModule` in `appModules` for every build. Delete the `fixture` package, `DebugSessionOverlay`, `DebugFixtureOverlay` and `AppBuildInfo` (design §7). Update the KDoc of `initKoin`: `isDebug` only turns on HTTP logging. Verify with C38 and C39 of 6.2 passing and `grep -rnE "FixtureAuth|InMemorySessionManager|DebugSessionOverlay|DebugFixtureOverlay|fixtureAuthModule" feature composeApp core` finding nothing.
+- [x] 6.5 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew :core:data:testAndroidHostTest :core:data:iosSimulatorArm64Test :composeApp:testAndroidHostTest :composeApp:iosSimulatorArm64Test` passing.
+- [x] 6.6 [plain] Add `ACCESS_LOCAL_NETWORK` to `androidApp/src/debug/AndroidManifest.xml`, so debug builds reach the local backend on Android 17. Verify that the merged debug manifest has it and the release manifest doesn't.
+- [x] 6.7 [plain] Update `CLAUDE.md`: in the current state, login, register, refresh and logout are real and debug builds need a running local backend. Remove the bullet "Temporary auth fixture". Verify by reading the changed sections.
 
 ## 7. Manual check [S3]
 

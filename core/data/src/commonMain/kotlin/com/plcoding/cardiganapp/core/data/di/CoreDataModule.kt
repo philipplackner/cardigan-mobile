@@ -7,6 +7,7 @@ import com.plcoding.cardiganapp.core.data.session.KSafeSecureStore
 import com.plcoding.cardiganapp.core.data.session.MarkedSessionStorage
 import com.plcoding.cardiganapp.core.data.session.SecureStore
 import com.plcoding.cardiganapp.core.data.session.SessionApi
+import com.plcoding.cardiganapp.core.domain.session.SessionManager
 import com.plcoding.cardiganapp.core.domain.session.SessionStarter
 import com.plcoding.cardiganapp.core.domain.session.SessionStorage
 import kotlinx.coroutines.CoroutineScope
@@ -39,5 +40,5 @@ fun coreDataModule(logHttp: Boolean): Module =
         single<SessionStorage> { MarkedSessionStorage(get()) }
         single { SessionApi(get(PublicHttpClient)) }
         single { DefaultSessionManager(get(), get(), get(AppScope)) } binds
-            arrayOf(SessionStarter::class, AccessTokens::class)
+            arrayOf(SessionManager::class, SessionStarter::class, AccessTokens::class)
     }
