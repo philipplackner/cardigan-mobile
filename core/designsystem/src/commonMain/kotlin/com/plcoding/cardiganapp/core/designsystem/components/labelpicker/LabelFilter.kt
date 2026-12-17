@@ -134,32 +134,11 @@ private fun WideFilter(
             SearchField(query = query, onQueryChange = onQueryChange)
         }
         list(Modifier.weight(1f, fill = false).padding(AppTheme.space.s4))
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .dividerAt(divider, top = true)
-                    .padding(
-                        start = AppTheme.space.s12,
-                        end = AppTheme.space.s12,
-                        top = AppTheme.space.s10,
-                        bottom = AppTheme.space.s9,
-                    ),
-            horizontalArrangement = Arrangement.spacedBy(AppTheme.space.s8),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(Res.string.label_filter_hint),
-                modifier = Modifier.weight(1f),
-                style = AppTheme.textStyles.sans12_5Regular145,
-                color = AppTheme.colors.text.muted,
-            )
-            TextLink(
-                text = stringResource(Res.string.label_filter_clear),
-                onClick = onClear,
-                style = AppTheme.textStyles.sans12_5Medium145,
-            )
-        }
+        WideFooter(
+            hint = stringResource(Res.string.label_filter_hint),
+            linkText = stringResource(Res.string.label_filter_clear),
+            onLinkClick = onClear,
+        )
     }
 }
 

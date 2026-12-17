@@ -229,6 +229,40 @@ internal fun SearchField(
     )
 }
 
+@Composable
+internal fun WideFooter(
+    hint: String,
+    linkText: String,
+    onLinkClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .dividerAt(AppTheme.colors.border.default, top = true)
+                .padding(
+                    start = AppTheme.space.s12,
+                    end = AppTheme.space.s12,
+                    top = AppTheme.space.s10,
+                    bottom = AppTheme.space.s9,
+                ),
+        horizontalArrangement = Arrangement.spacedBy(AppTheme.space.s8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = hint,
+            modifier = Modifier.weight(1f),
+            style = AppTheme.textStyles.sans12_5Regular145,
+            color = AppTheme.colors.text.muted,
+        )
+        TextLink(
+            text = linkText,
+            onClick = onLinkClick,
+            style = AppTheme.textStyles.sans12_5Medium145,
+        )
+    }
+}
+
 /** A text button without padding, for links next to other text. */
 @Composable
 fun TextLink(
