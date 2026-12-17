@@ -53,7 +53,7 @@
 
 ## 9. Documentation
 
-- [ ] 9.1 [plain] Update `AGENTS.md`: replace the "Drag & drop: not set up yet" point and the matching open item with the decision for own code on Compose foundation, and describe `CardMoveQueue` in one or two sentences (app-wide, all writes of an open board go through `inOrder`). Verify with `grep -n "Drag & drop" AGENTS.md` and by reading the changed sections.
+- [x] 9.1 [plain] Update `AGENTS.md`: replace the "Drag & drop: not set up yet" point and the matching open item with the decision for own code on Compose foundation, and describe `CardMoveQueue` in one or two sentences (app-wide, all writes of an open board go through `inOrder`). Verify with `grep -n "Drag & drop" AGENTS.md` and by reading the changed sections.
 
 ## 10. Adversarial pass
 

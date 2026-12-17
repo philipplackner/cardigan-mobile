@@ -193,7 +193,8 @@ English only for now, but all user-facing text comes from compose string resourc
 ### Platform features
 
 - **Files (import/export):** file picking and sharing/saving go through our own interfaces with `expect`/`actual` implementations: Activity Result APIs on Android, `UIDocumentPickerViewController` and the share sheet on iOS. No library.
-- **Drag & drop:** not set up yet. If Compose foundation isn't enough, propose a library and ask before adding it.
+- **Drag & drop:** our own code on Compose foundation, no library. One gesture on the board's column strip (`Modifier.cardDrag` in `:feature:boards:presentation`) handles the whole drag, so it goes on when the card's column scrolls out of view.
+- **Saving card moves:** `CardMoveQueue` is app-wide and sends a board's moves one after another, also after the user has left the board. All writes and loads of an open board go through its `inOrder`.
 - No push notifications, no background work, no deep links.
 
 ### Monitoring
@@ -273,7 +274,6 @@ Ask before building anything that depends on these:
 
 - Designs for: rate limit (`429`), network error, offline.
 - Production URL and any staging environment.
-- Drag & drop implementation (Compose foundation or a library).
 - Final breakpoints.
 
 ---
