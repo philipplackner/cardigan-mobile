@@ -19,13 +19,13 @@
 
 ## 4. Session manager [S2]
 
-- [ ] 4.1 [scaffold] Add `NewSession` and `SessionStarter` (design §1) to `core.domain.session`, and `AccessTokens`, `RefreshOutcome`, `RefreshedTokens`, `SessionApi` and `DefaultSessionManager` (design §3, §4, `TODO()` bodies) to `core.data.session`. Don't bind them in Koin yet. Verify with the compile command of 3.1.
+- [x] 4.1 [scaffold] Add `NewSession` and `SessionStarter` (design §1) to `core.domain.session`, and `AccessTokens`, `RefreshOutcome`, `RefreshedTokens`, `SessionApi` and `DefaultSessionManager` (design §3, §4, `TODO()` bodies) to `core.data.session`. Don't bind them in Koin yet. Verify with the compile command of 3.1.
 - [ ] 4.2 [red] Write C07-C24, C41-C45, C48 and C49 from tests.md in `:core:data` commonTest as `DefaultSessionManagerTest`.
 - [ ] 4.3 [green] Implement `SessionApi` (design §3) and `DefaultSessionManager` (design §4): all state changes and storage writes under one `Mutex`, network calls outside it, the refresh and the restore in the app scope, and a running refresh joined before tokens are compared (D15, D16, D17). Update the KDoc of `SessionManager.restore()` for D15. Verify with the tests of 4.2 passing.
 
 ## 5. Signed-in HTTP client [S2]
 
-- [ ] 5.1 [scaffold] Add the `accessTokens: AccessTokens? = null` parameter to `HttpClientFactory.create` (unused for now) and the `PublicHttpClient` qualifier in `core.data.di`. Verify with the compile command of 3.1 and the existing tests passing.
+- [x] 5.1 [scaffold] Add the `accessTokens: AccessTokens? = null` parameter to `HttpClientFactory.create` (unused for now) and the `PublicHttpClient` qualifier in `core.data.di`. Verify with the compile command of 3.1 and the existing tests passing.
 - [ ] 5.2 [red] Write C25-C31, C40, C46, C47 and C50 from tests.md in `:core:data` commonTest: C40 in `CoreDataModuleIntegrationTest`, the others as `BearerAuthTest` (C47 with the real `DefaultSessionManager`, the rest with a fake `AccessTokens`). Add a fake `SessionStorage` override to `CoreDataModuleIntegrationTest` and to `HttpLoggingAppModulesTest` in `:composeApp`, because the signed-in client needs the storage from this slice on. Leave `AppModulesTest` alone.
 - [ ] 5.3 [green] Install the session tag plugin and `Auth` with `bearer` through `installSessionAuth` in `SessionAuth.kt`, as design §5 describes, with the shared refresh in `reAuthorizeOnResponse`. Add `SessionRefreshException` and map it in `toCommonNetworkError()`. Verify with all tests of 5.2 except C40 passing.
 - [ ] 5.4 [green] In `coreDataModule`, bind the app-wide scope, `SessionApi`, `DefaultSessionManager` as one single for `SessionStarter` and `AccessTokens`, the public client and the signed-in client (design §3, §7). Don't bind it as `SessionManager` yet. Verify with C40 of 5.2 passing and `AppModulesTest` passing unchanged.

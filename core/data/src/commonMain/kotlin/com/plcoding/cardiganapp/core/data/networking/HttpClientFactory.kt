@@ -1,5 +1,6 @@
 package com.plcoding.cardiganapp.core.data.networking
 
+import com.plcoding.cardiganapp.core.data.session.AccessTokens
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
@@ -23,6 +24,7 @@ object HttpClientFactory {
     fun create(
         engine: HttpClientEngine,
         logHttp: Boolean = false,
+        accessTokens: AccessTokens? = null,
     ): HttpClient =
         HttpClient(engine) {
             install(HttpTimeout) {
