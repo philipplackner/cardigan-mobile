@@ -9,6 +9,7 @@ scripts use.
 ## Schemas
 
 - Test-first schema: `careful-planning-tdd`
+- Test-first schema that also plans a stack of pull requests: `careful-planning-tdd-stacked`
 - Plain schema (changes with nothing a test could observe): `careful-planning`
 - The `Workflow` line of a change (test-first or plain, and which parts) is in: `decisions.md` of the change
 
@@ -84,5 +85,6 @@ to `src/`, with `/` replaced by `:`:
 
 - Conventional Commits with a scope where it fits (`feat(boards): ...`, `fix(auth): ...`, `test(cards): ...`, `refactor: ...`, `build: ...`, `docs: ...`, `chore(deps): ...`). Imperative mood, lowercase, no trailing period.
 - Commit only when the full check passes. One logical change per commit. Auth changes (session and token storage, the HTTP client's auth handling) get their own commits. A change to `api/openapi.json` goes in its own commit with the mapper and code changes it forces.
-- Commit locally only. Never push, never amend or rewrite commits, never use `--no-verify`, never commit `local.properties`.
+- In a change with several slices (`slices.md`), only a commit that fixes a lower slice gets the trailer `Slice: S<n>`, naming that slice.
+- Never amend or rewrite commits (exception: the stacked schema's `restack.sh` rebases the change's slice branches), never use `--no-verify`, never commit `local.properties`.
 - End every commit message with the attribution line from the session's system instructions, if one is given.

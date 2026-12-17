@@ -81,7 +81,8 @@ checkout. Name it in the graph header so the user can correct it.
 
 Status of a change comes from the checkboxes in `tasks.md`, counted in two
 places: on the integration branch, and in the change's worktree if it has one
-(see Step 9 for where worktrees live).
+(see Step 9 for where worktrees live). A stacked change (Part 5) is counted
+differently in the second place, see S1 there.
 
 ```bash
 git show <integration-branch>:openspec/changes/<change-id>/tasks.md | grep -c '^- \[ \]'
@@ -111,7 +112,8 @@ what it only **uses**. Sources, most trusted first:
 2. `proposal.md`, section Impact: modules or packages touched, shared files,
    and statements like "No edits to `<file>`". A "no edits" statement rules
    that file out for the change.
-3. `design.md`: file layout, decisions that name files or types.
+3. `design.md`: file layout, decisions that name files or types. `slices.md`,
+   if there is one: its `Paths` lines and its Shared files table.
 4. The repository on the integration branch: does the path exist today?
    Check with `git ls-files <path>` or by reading the directory.
 
@@ -241,7 +243,8 @@ watch their results, and keep the user informed.
   All of that happens in sub-agents inside worktrees. The exception is
   what a coordinated change's apply procedure tells its coordinator to do
   itself, such as running its check scripts.
-- You do not merge, push, rebase or archive.
+- You do not merge, push, rebase or archive. A stacked change is restacked
+  with its own script, see Part 5.
 - You do not answer product or design questions for a sub-agent. Those go to
   the user.
 - Invoking this skill is the go-ahead. After printing the graph, continue
@@ -317,7 +320,8 @@ If the worktree has its own Gradle home (Step 9), stop its daemons first:
 
 Then run `git worktree list` and confirm the path is gone. The branches of
 the change stay, so no commit is lost. If the change's apply procedure keeps
-state for it outside the working tree (Part 3, C1), delete that too. In
+state for it outside the working tree (Part 3, C1), delete that too. For a
+stacked change that means only once every slice is merged. In
 headless mode, also delete `<git common dir>/orchestrate/<change-id>`
 (Part 4).
 
@@ -380,7 +384,8 @@ applies. Otherwise the change gets one branch named `<change-id>`.
 Coordinated changes: several sub-agents work in the worktree one after
 another, so you create the branch yourself before the first one starts:
 `git -C "$wt" switch -c <change-id>`, or `git -C "$wt" switch <change-id>`
-if it already exists.
+if it already exists. Not for stacked changes: their apply procedure creates
+one branch per slice, so leave a new worktree detached.
 
 ## Step 10: Start the sub-agents
 
@@ -497,7 +502,10 @@ the final report, run Step 7 one more time.
 - What to merge to unblock what: "Merge `<a>` (`<branches>`) into
   `<integration-branch>` to free `<b>` and `<c>`."
 - Branches that will need a rebase: "`<b>` and `<c>` both add lines to
-  `<file>`. After one is merged, the other has to be rebased."
+  `<file>`. After one is merged, the other has to be rebased." For a stacked
+  change, say instead that the next run of this skill restacks it.
+- Stacked changes: the slice branches in merge order, what is merged already,
+  and after a restack the branches to push again (Part 5, S4).
 
 ### Assumptions made
 <Per change, the assumptions its sub-agents reported. "None" if none.>
@@ -538,7 +546,8 @@ ready.
   integration branch, even if the user is waiting and the prerequisite is
   already implemented. Say what has to be merged instead.
 - Never merge, push, force-push, rebase a branch of a change, or archive a
-  change. Report these as next steps.
+  change. Report these as next steps. The only exception is the local restack
+  of a stacked change (Part 5, S3).
 - **Always delete the worktree of a merged change (Step 7).** Never end a run
   while the worktree of a merged change still exists, unless it is listed in
   the final report as not deleted with the reason.
@@ -572,7 +581,8 @@ In headless mode, Part 4 replaces this part.
 - **Files the procedure runs** (scripts, configs): from the worktree, so
   every change uses the committed versions.
 - **Gradle**: the worktree's own Gradle home from Step 9. Add its line to
-  every sub-agent prompt.
+  every sub-agent prompt, and use it for every Gradle command you run
+  yourself, including a check command you pass to a script.
 
 ## C2: Running several changes
 
@@ -590,7 +600,8 @@ In headless mode, Part 4 replaces this part.
 ## C3: Results
 
 A coordinated change is `implemented` when every task is checked and the
-procedure's own final check passes. A failed guard or check that the
+procedure's own final check passes, plus S2 of Part 5 for a stacked change.
+A failed guard or check that the
 procedure says stops the run stops only that change; list it under "Needs
 you" in Step 12 with the output. Fill "Change reports" in Step 12 from the
 procedure's final report.
@@ -695,6 +706,11 @@ Headless rules:
   `<integration-branch>`, do not touch branches of other changes, do not
   archive.
 - <One line per overlap note of this change, as in Step 10.>
+- <Stacked changes only: "This change is a stack. Create one branch per slice
+  as the procedure says. Do 'Finish the stack' of the apply instruction, and
+  skip 'Open the pull requests'. If a restack stops at a conflict the
+  procedure leaves to the user, end with `NEEDS-USER` and leave the rebase as
+  it is.">
 
 Your final message starts with exactly one of these lines:
 - `DONE <change-id>`: every task checked, all gates pass, everything
@@ -752,3 +768,66 @@ cd "$wt" && <Gradle prefix> claude -p "<message>" \
 Again in the background. If the resume itself fails (the session can't be
 found), delete `$run/session-id` and start a fresh session with the
 continuation prompt from H1.
+
+---
+
+# Part 5: Stacked changes
+
+A change is stacked when its folder has a `slices.md` that defines more than
+one slice. Its apply procedure builds one branch per slice, `<change-id>-s1`,
+`<change-id>-s2`, ..., each on top of the one below, and each becomes a pull
+request of its own. The graph doesn't change: the unit is still the change,
+and a change that waits for a stacked one waits until **every** slice is
+merged.
+
+## S1: Status and start conditions
+
+- **Status**: count the unchecked tasks on the highest existing slice branch,
+  not in the worktree's files, because a lower slice can be checked out there:
+  `git show <change-id>-s<n>:openspec/changes/<change-id>/tasks.md`. Missing
+  branches of higher slices mean `in progress`.
+- **A slice is merged** when no group with its tag has an unchecked task in
+  tasks.md on the integration branch. Show it in the Status column, for
+  example "implemented, S1 of 3 merged".
+- **Leave the change out** in Step 6, and say why, if
+  - the `Base branch` in slices.md is not the integration branch, or
+  - the change hasn't started and the integration branch has commits that its
+    upstream doesn't, or has no upstream. They would show up in the change's
+    first pull request. Tell the user to push the branch first.
+
+## S2: Finishing
+
+Run "Finish the stack" of the change's apply instruction in the worktree; it
+is local. Skip "Open the pull requests": this skill never pushes. The change
+is `implemented` when the procedure's final check passed and the restack
+script exited with 0 for all slices. List its branches bottom first. The user
+opens the pull requests by asking for that section of the apply instruction in
+the worktree.
+
+## S3: Restacking after a merge
+
+Check every `implemented` stacked change after Step 7, and again whenever you
+learn that something was merged. Restack it if
+
+- one of its slices was merged since its branches were last restacked: the
+  lowest open branch still has the branch of a merged slice as an ancestor, or
+- its lowest open branch no longer merges cleanly: `git merge-tree
+  --write-tree <integration-branch> <lowest open branch>` exits with 1.
+
+Otherwise leave it alone; a restack gives every branch new commits. Wait until
+no sub-agent or session works on the change, then run the script from the
+apply instruction in its worktree, with `--base <integration-branch>`,
+`--merged` for the merged slices and `--check`. Handle its exit code as that
+instruction says: conflicts go to a `tdd-implementer` in `restack` mode, and
+what it can't decide goes to the user. In headless mode, resume the change's
+session and tell it to do this.
+
+A restack counts towards the parallel limit. Never restack the same change
+twice at the same time.
+
+## S4: Reporting
+
+In Step 12, give the slice branches as the change's branches, lowest first,
+and mark the merged ones. After a restack, list the branches the script named
+under "Differs from origin". Each has to be pushed with
+`git push --force-with-lease origin <branch>` while it is checked out.

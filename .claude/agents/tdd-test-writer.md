@@ -61,6 +61,13 @@ brings them back one at a time, in the activation order you were given. So:
 - Keep the tests of one task in their own files, so a file never mixes two
   bundles.
 
+**Slices.** Only when the prompt says the change has slices. Write only the
+IDs you were given; the rest of tests.md belongs to other slices. The lower
+slices are already implemented: treat their code like any other existing code,
+signatures only. Their fakes and fixtures exist too. Reuse them, and if you
+have to extend one, it belongs to your bundles like any changed file. Don't
+refer to anything a higher slice will add.
+
 **Check before you finish.** Compile or type-check all tests with the
 command in project.md, then run them without writing snapshot or golden
 files. Every component test must fail for the right reason: the scaffold

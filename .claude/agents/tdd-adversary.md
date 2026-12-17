@@ -54,6 +54,10 @@ not write the test. Report it as a question.
    Put your tests in their own new files, not into existing test files.
    Never change or delete an existing test, even a weak one; the
    coordinator's check stops the run if you do.
+   If the prompt says the change has slices, keep each test file to one
+   slice: the highest slice whose code the tests in it use, going by
+   slices.md in the change folder. Name that slice next to the file in your
+   final message.
 5. Look for weak tests. A surviving mutant is often not a gap in the plan
    but an existing test that targets the behavior and doesn't assert it
    completely: it runs the code but checks too little (only the size of a

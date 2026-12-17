@@ -252,8 +252,8 @@ Tasks that don't exist yet get added in the change that sets up the tool.
 - Conventional Commits with a scope where it fits: `feat(boards): ...`, `fix(auth): ...`, `refactor: ...`, `test(cards): ...`, `build: ...`, `docs: ...`, `chore(deps): ...`. Imperative mood, lowercase, no trailing period.
 - One logical change per commit. Auth changes (session and token storage, the HTTP client's auth handling) go into their own commits.
 - A spec change (`api/openapi.json`) goes into its own commit, together with the mapper and code changes it forces.
-- Commit locally only. **Never push.** The user pushes.
-- Never amend or rewrite existing commits, never skip hooks (`--no-verify`), never commit `local.properties` or other secrets.
+- Never amend or rewrite existing commits. One exception: the slice branches (`<change-id>-s<n>`) of a change with the `careful-planning-tdd-stacked` schema may be rebased by its `restack.sh` and then pushed with `--force-with-lease`.
+- Never skip hooks (`--no-verify`), never commit `local.properties` or other secrets.
 
 ---
 
