@@ -94,6 +94,33 @@ if ! gates=$(printf '%s' "$command_line" | "$PRISM_PY" "$HOOK_DIR/lib/push_detec
 fi
 [ "$gates" = "no" ] && exit 0
 
+# The tree the command works on. A session in the main checkout commits and
+# pushes in a worktree through `cd` or `git -C`; the gates then check that
+# worktree. Only worktrees of this repository count: a commit in an unrelated
+# repository is handled as before.
+if ! target=$(printf '%s' "$command_line" | "$PRISM_PY" "$HOOK_DIR/lib/push_detect.py" target 2>&1); then
+    printf 'DENIED — could not tell which checkout this command works on.\n\n%s\n' "$target" >&2
+    exit 2
+fi
+case "$target" in
+    here) ;;
+    dir\ *)
+        target_root=$(git -C "${target#dir }" rev-parse --show-toplevel 2>/dev/null) || target_root=""
+        if [ -n "$target_root" ] && \
+                [ "$(git -C "$target_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" = \
+                  "$(git -C "$PRISM_ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ]; then
+            PRISM_ROOT=$(prism_native_path "$target_root")
+            export PRISM_ROOT
+        fi
+        ;;
+    *)
+        printf 'DENIED — %s.\n\n' "${target#unknown }" >&2
+        printf 'PRISM checks the checkout a commit or push runs in. Use an absolute path\n' >&2
+        printf 'without variables, and one checkout per command.\n' >&2
+        exit 2
+        ;;
+esac
+
 # The deadline the dispatcher computed under the harness's hook timeout, when it
 # passed one: every gate below shares it (ADR 0038, add-commit-gate D7).
 deadline=""

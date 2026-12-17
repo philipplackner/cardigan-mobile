@@ -621,8 +621,59 @@ def classify_gates(text):
     return "\n".join(line for _, line in sorted(verdicts, key=lambda v: v[0]))
 
 
+def target_directory(text):
+    """Where the command's gated git calls run: "here", "dir <path>" or "unknown <reason>".
+
+    An agent whose session sits in the main checkout commits in a worktree with
+    `cd <worktree> && git commit` or `git -C <worktree> commit`. The hook itself
+    runs in the session's directory, so without this the wrong tree is checked.
+    """
+    import os
+    tokens = _tokenize(strip_heredocs(_LINE_CONTINUATION_RE.sub(" ", text)))
+    if tokens is None:
+        return "here"
+    start = current = os.getcwd()
+
+    def move(base, path):
+        if base is None or path is None or path == "-" or any(c in path for c in "$`*?"):
+            return None
+        return os.path.normpath(os.path.join(base, os.path.expanduser(path)))
+
+    targets = []
+    for words in _flat_commands(tokens):
+        words = [w for w in words]
+        while words and _ENV_PREFIX_RE.match(words[0]):
+            words.pop(0)
+        if not words:
+            continue
+        program = _program_name(words[0])
+        if program in _MOVES_DIRECTORY:
+            args = [w for w in words[1:] if w not in ("--", "-P", "-L")]
+            current = move(current, (args[0] if args else "~") if program != "popd" else None)
+            continue
+        parts = _git_parts(words)
+        if parts is None or parts[1] not in ("commit", "push"):
+            continue
+        options, place = parts[0], current
+        for index, option in enumerate(options):
+            if option == "-C" and index + 1 < len(options):
+                place = move(place, options[index + 1])
+        if place is None:
+            return "unknown the directory of `%s` can't be read from the command" % " ".join(words[:4])
+        if place not in targets:
+            targets.append(place)
+    if len(targets) > 1:
+        return "unknown the command commits or pushes in more than one directory"
+    if not targets or targets[0] == start:
+        return "here"
+    return "dir " + targets[0]
+
+
 def main():
     text = sys.stdin.read()
+    if len(sys.argv) > 1 and sys.argv[1] == "target":
+        print(target_directory(text))
+        return 0
     if len(sys.argv) > 1 and sys.argv[1] == "classify":
         print(classify(text))
         return 0
