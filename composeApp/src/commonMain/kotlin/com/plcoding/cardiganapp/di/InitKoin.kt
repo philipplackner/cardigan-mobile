@@ -4,6 +4,7 @@ import com.plcoding.cardiganapp.core.data.di.coreDataModule
 import com.plcoding.cardiganapp.feature.auth.data.di.authDataModule
 import com.plcoding.cardiganapp.feature.auth.presentation.di.authPresentationModule
 import com.plcoding.cardiganapp.feature.boards.data.di.boardsDataModule
+import com.plcoding.cardiganapp.feature.boards.data.fixture.boardsFixtureModule
 import com.plcoding.cardiganapp.feature.boards.presentation.di.boardsPresentationModule
 import com.plcoding.cardiganapp.feature.cards.data.di.cardsDataModule
 import com.plcoding.cardiganapp.feature.cards.presentation.di.cardsPresentationModule
@@ -17,7 +18,7 @@ import org.koin.dsl.KoinAppDeclaration
 
 /**
  * Starts Koin. Call exactly once per process, from the Android `Application` and the iOS app init.
- * [isDebug] only turns on HTTP logging.
+ * [isDebug] turns on HTTP logging and the temporary board data.
  */
 fun initKoin(
     isDebug: Boolean = false,
@@ -43,4 +44,4 @@ fun appModules(isDebug: Boolean = false): List<Module> =
         labelsPresentationModule,
         transferDataModule,
         transferPresentationModule,
-    )
+    ) + if (isDebug) listOf(boardsFixtureModule) else emptyList()
