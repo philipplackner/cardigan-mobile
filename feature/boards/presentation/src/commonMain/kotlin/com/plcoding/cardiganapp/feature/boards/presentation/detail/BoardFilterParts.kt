@@ -99,7 +99,6 @@ internal fun RowScope.HeaderFilter(
     val filter = state.filter
     SearchCardsField(
         filter = filter,
-        showClear = filter.query.isNotEmpty(),
         onAction = onAction,
         modifier =
             Modifier
@@ -146,7 +145,7 @@ internal fun PhoneFilterButtons(
         onClick = onSearchClick,
         size = IconButtonSize.Large,
         selected = state.filter.showsPhoneSearch,
-        modifier = Modifier.testTag(BoardTestTags.SEARCH_TOGGLE),
+        buttonModifier = Modifier.testTag(BoardTestTags.SEARCH_TOGGLE),
     )
     if (state.sortedLabels.isEmpty()) return
     val count = state.filter.labelIds.size
@@ -221,7 +220,6 @@ private fun PhoneSearchField(
     }
     SearchCardsField(
         filter = filter,
-        showClear = true,
         onAction = onAction,
         modifier =
             Modifier
@@ -233,7 +231,6 @@ private fun PhoneSearchField(
 @Composable
 private fun SearchCardsField(
     filter: BoardFilter,
-    showClear: Boolean,
     onAction: (BoardAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -250,7 +247,7 @@ private fun SearchCardsField(
             Icon(CardiganIcons.Search, contentDescription = null, modifier = Modifier.size(InputIconSize))
         },
         trailingIcon =
-            if (showClear) {
+            if (filter.query.isNotEmpty()) {
                 { ClearSearchButton(onClick = { onAction(BoardAction.SearchTextClear) }) }
             } else {
                 null
@@ -401,9 +398,8 @@ internal fun LabelFilterSheet(
     if (!state.filter.isLabelListOpen || state.sortedLabels.isEmpty()) return
     BottomSheet(
         onDismissRequest = { onAction(BoardAction.LabelFilterDismiss) },
-        modifier = Modifier.testTag(BoardTestTags.LABEL_LIST),
     ) {
-        LabelFilterList(state, onAction)
+        LabelFilterList(state, onAction, Modifier.testTag(BoardTestTags.LABEL_LIST))
     }
 }
 
@@ -411,6 +407,7 @@ internal fun LabelFilterSheet(
 private fun LabelFilterList(
     state: BoardState,
     onAction: (BoardAction) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     LabelFilterContent(
         options = state.sortedLabels.map { LabelPickerOption(it.id.toString(), it.name, it.color.toPalette()) },
@@ -424,6 +421,7 @@ private fun LabelFilterList(
         matchCount = state.matchCount,
         onClear = { onAction(BoardAction.LabelFilterClear) },
         onClose = { onAction(BoardAction.LabelFilterDismiss) },
+        modifier = modifier,
     )
 }
 

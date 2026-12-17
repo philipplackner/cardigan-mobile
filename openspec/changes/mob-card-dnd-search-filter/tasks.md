@@ -40,10 +40,10 @@
 
 - [x] 7.1 [scaffold] Add `BoardBounds`, `ColumnBounds`, `CardBounds`, `DropTarget`, `dropTargetAt` and `autoScrollSpeed` with `TODO()` bodies, `BoardDragState`, `AutoScrollHint` with `ScrollHintDirection` (empty body), and the drag and announcement test tags and the accessibility strings (design §6, §8). Verify with `./gradlew :feature:boards:presentation:compileAndroidMain :feature:boards:presentation:compileKotlinIosSimulatorArm64`.
 - [x] 7.2 [red] Write C37-C45, C60 and C66-C68 from tests.md in `:feature:boards:presentation` commonTest, package `detail`, as `DropTargetTest` (C37-C39) and `CardDragPartsUiTest` (C40-C45, C60, C66-C68).
-- [ ] 7.3 [green] Implement `dropTargetAt` and `autoScrollSpeed`. Verify with C37-C39 passing.
-- [ ] 7.4 [green] Implement the gesture on the strip, the overlay, the gap, the drop line, auto-scroll, the phone hint, the vibration and the ways a drag ends (design §6), following the two "Dragging a card" frames. Verify with C40-C44, C60, C66 and C67 passing, and the Figma comparison as in 6.3.
-- [ ] 7.5 [green] Add the accessibility move actions, the announcement node and `OnScreenChange` from `BoardRoot`. Verify with all tests of 7.2 passing.
-- [ ] 7.6 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew :feature:boards:presentation:testAndroidHostTest :feature:boards:presentation:iosSimulatorArm64Test :composeApp:testAndroidHostTest :composeApp:iosSimulatorArm64Test` passing, and A65 passing on an Android emulator.
+- [x] 7.3 [green] Implement `dropTargetAt` and `autoScrollSpeed`. Verify with C37-C39 passing.
+- [x] 7.4 [green] Implement the gesture on the strip, the overlay, the gap, the drop line, auto-scroll, the phone hint, the vibration and the ways a drag ends (design §6), following the two "Dragging a card" frames. Verify with C40-C44, C60, C66 and C67 passing, and the Figma comparison as in 6.3.
+- [x] 7.5 [green] Add the accessibility move actions, the announcement node and `OnScreenChange` from `BoardRoot`. Verify with all tests of 7.2 passing.
+- [x] 7.6 [acceptance-green] Make the acceptance tests of 1.1 pass. Verify with `./gradlew :feature:boards:presentation:testAndroidHostTest :feature:boards:presentation:iosSimulatorArm64Test :composeApp:testAndroidHostTest :composeApp:iosSimulatorArm64Test` passing, and A65 passing on an Android emulator.
 
 ## 8. Manual check with temporary board data
 

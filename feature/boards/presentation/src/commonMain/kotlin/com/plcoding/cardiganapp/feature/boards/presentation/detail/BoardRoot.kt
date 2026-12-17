@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.plcoding.cardiganapp.core.presentation.util.ObserveAsEvents
 import kotlinx.coroutines.launch
@@ -35,6 +36,13 @@ fun BoardRoot(
     val stripState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var focusRequest by remember { mutableStateOf<FocusRequest?>(null) }
+    var lastMove by remember { mutableStateOf<BoardEvent.CardMoved?>(null) }
+
+    // A dialog destination on top keeps the board started, so it still counts as on screen.
+    LifecycleStartEffect(viewModel) {
+        viewModel.onAction(BoardAction.OnScreenChange(true))
+        onStopOrDispose { viewModel.onAction(BoardAction.OnScreenChange(false)) }
+    }
 
     fun scrollToItem(index: Int) {
         if (index >= 0) scope.launch { stripState.scrollIntoView(index) }
@@ -73,7 +81,7 @@ fun BoardRoot(
             }
 
             is BoardEvent.CardMoved -> {
-                Unit
+                lastMove = event
             }
         }
     }
@@ -123,6 +131,7 @@ fun BoardRoot(
         modifier = modifier,
         stripState = stripState,
         focusRequest = focusRequest,
+        lastMove = lastMove,
     )
 }
 

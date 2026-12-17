@@ -49,7 +49,8 @@ private val BadgeMinWidth = 14.dp
 
 /**
  * Square icon-only button. [selected] marks an open menu or an active toggle. [badge] shows a
- * small count in the top end corner.
+ * small count in the top end corner. [buttonModifier] goes to the clickable button without the badge,
+ * for example for a test tag.
  */
 @Composable
 fun CardiganIconButton(
@@ -62,6 +63,7 @@ fun CardiganIconButton(
     selected: Boolean = false,
     badge: String? = null,
     enabled: Boolean = true,
+    buttonModifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(AppTheme.radius.r6)
@@ -84,8 +86,8 @@ fun CardiganIconButton(
             containerColor = containerColor,
             contentColor = contentColor,
         )
-    val buttonModifier =
-        Modifier
+    val sizedButton =
+        buttonModifier
             .size(containerSize)
             .semantics {
                 this.contentDescription = contentDescription
@@ -100,7 +102,7 @@ fun CardiganIconButton(
             IconButtonStyle.Ghost -> {
                 IconButton(
                     onClick = onClick,
-                    modifier = buttonModifier,
+                    modifier = sizedButton,
                     enabled = enabled,
                     colors = buttonColors,
                     shape = shape,
@@ -115,7 +117,7 @@ fun CardiganIconButton(
                     modifier =
                         Modifier
                             .dropShadow(shape, AppTheme.shadows.small)
-                            .then(buttonModifier),
+                            .then(sizedButton),
                     shape = shape,
                     colors = buttonColors,
                     border = BorderStroke(AppTheme.space.s1, colors.border.strong),

@@ -134,7 +134,8 @@ class LabelsAppTestHost(
     }
 }
 
-private class FixedWindowInfo(
+/** A window of [size], whatever the size of the test window. */
+internal class FixedWindowInfo(
     size: DpSize,
     density: Density,
 ) : WindowInfo {

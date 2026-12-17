@@ -1,11 +1,11 @@
 package com.plcoding.cardiganapp.feature.boards.presentation.detail
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,10 +33,14 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.input.ImeAction
@@ -62,6 +67,7 @@ import com.plcoding.cardiganapp.core.designsystem.components.actions.CardiganIco
 import com.plcoding.cardiganapp.core.designsystem.components.actions.IconButtonSize
 import com.plcoding.cardiganapp.core.designsystem.components.board.AddCardButton
 import com.plcoding.cardiganapp.core.designsystem.components.board.BoardCard
+import com.plcoding.cardiganapp.core.designsystem.components.board.BoardCardState
 import com.plcoding.cardiganapp.core.designsystem.components.board.BoardColumn
 import com.plcoding.cardiganapp.core.designsystem.components.feedback.RefreshBox
 import com.plcoding.cardiganapp.core.designsystem.components.feedback.Skeleton
@@ -101,10 +107,13 @@ internal fun BoardViewColumn(
     quickAdd: InlineField?,
     focusRequest: FocusRequest?,
     isRefreshing: Boolean,
+    dragState: BoardDragState,
+    moveTargets: List<MoveTarget>,
     onAction: (BoardAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
+    val layout = dragState.rememberColumnLayout(column.id, cards, scrollState)
     LaunchedEffect(focusRequest) {
         if (focusRequest != null) scrollState.animateScrollTo(scrollState.maxValue)
     }
@@ -116,7 +125,10 @@ internal fun BoardViewColumn(
             } else {
                 cards.size.toString()
             },
-        modifier = modifier.testTag(BoardTestTags.column(column.name)),
+        modifier =
+            modifier
+                .onGloballyPositioned { layout.column = it }
+                .testTag(BoardTestTags.column(column.name)),
         menuButton = { ColumnMenuButton(column, canMoveLeft, canMoveRight, onAction) },
         addCard = if (quickAdd == null && !isFiltered) ({ ColumnAddCardButton(column, onAction) }) else null,
     ) {
@@ -125,16 +137,27 @@ internal fun BoardViewColumn(
             onRefresh = { onAction(BoardAction.Refresh(column.id)) },
         ) {
             ColumnCards(
-                column.name,
-                cards,
-                isFiltered,
-                boardKey,
-                labelsById,
-                quickAdd,
-                focusRequest,
-                scrollState,
-                onAction,
-            )
+                columnName = column.name,
+                cards = cards,
+                isFiltered = isFiltered,
+                quickAdd = quickAdd,
+                focusRequest = focusRequest,
+                layout = layout,
+                onAction = onAction,
+            ) { card ->
+                if (card.id == dragState.card?.id) {
+                    CardGap(dragState.tile.height, Modifier.onGloballyPositioned { layout.place(card.id, it) })
+                } else {
+                    CardTile(
+                        card = card,
+                        boardKey = boardKey,
+                        labelsById = labelsById,
+                        moveActions = moveActions(card.id, cards, moveTargets, onAction),
+                        onAction = onAction,
+                        modifier = Modifier.onGloballyPositioned { layout.place(card.id, it) },
+                    )
+                }
+            }
         }
     }
 }
@@ -165,24 +188,22 @@ private fun ColumnCards(
     columnName: String,
     cards: List<Card>,
     isFiltered: Boolean,
-    boardKey: String,
-    labelsById: Map<Uuid, Label>,
     quickAdd: InlineField?,
     focusRequest: FocusRequest?,
-    scrollState: ScrollState,
+    layout: ColumnLayout,
     onAction: (BoardAction) -> Unit,
+    tile: @Composable (Card) -> Unit,
 ) {
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(scrollState)
+                .onGloballyPositioned { layout.list = it }
+                .verticalScroll(layout.scroll)
                 .testTag(BoardTestTags.columnCards(columnName)),
         verticalArrangement = Arrangement.spacedBy(AppTheme.space.s8),
     ) {
-        cards.forEach { card ->
-            CardTile(card, boardKey, labelsById, onAction)
-        }
+        cards.forEach { card -> key(card.id) { tile(card) } }
         if (cards.isEmpty() && quickAdd == null) {
             EmptyColumn(
                 stringResource(
@@ -249,13 +270,12 @@ private fun CardTile(
     card: Card,
     boardKey: String,
     labelsById: Map<Uuid, Label>,
+    moveActions: List<CustomAccessibilityAction>,
     onAction: (BoardAction) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val displayId = card.displayId(boardKey)
-    val labels =
-        card.labelIds
-            .mapNotNull(labelsById::get)
-            .sortedForCard()
+    val labels = card.labelsFrom(labelsById)
     val description =
         if (labels.isEmpty()) {
             stringResource(Res.string.board_view_card_tile_no_labels, displayId, card.title)
@@ -274,22 +294,67 @@ private fun CardTile(
         onClick = onClick,
         // One node for screen readers with the D38 text.
         modifier =
-            Modifier.clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Button
-                onClick {
-                    onClick()
-                    true
-                }
-            },
-        labels =
-            if (labels.isEmpty()) {
-                null
-            } else {
-                { labels.forEach { LabelChip(name = it.name, color = it.color.toPalette()) } }
-            },
+            modifier
+                .testTag(BoardTestTags.card(displayId))
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    role = Role.Button
+                    customActions = moveActions
+                    onClick {
+                        onClick()
+                        true
+                    }
+                },
+        labels = labelChips(labels),
     )
 }
+
+// Without texts, so no reader finds the card twice. The height is the lifted tile's.
+@Composable
+private fun CardGap(
+    heightPx: Float,
+    modifier: Modifier = Modifier,
+) {
+    BoardCard(
+        displayId = "",
+        title = "",
+        onClick = {},
+        modifier =
+            modifier
+                .testTag(BoardTestTags.CARD_GAP)
+                .clearAndSetSemantics { }
+                .height(with(LocalDensity.current) { heightPx.toDp() }),
+        state = BoardCardState.Placeholder,
+    )
+}
+
+/** The card under the pointer while it is dragged. */
+@Composable
+internal fun LiftedCard(
+    card: Card,
+    boardKey: String,
+    labelsById: Map<Uuid, Label>,
+    modifier: Modifier = Modifier,
+) {
+    BoardCard(
+        displayId = card.displayId(boardKey),
+        title = card.title,
+        onClick = {},
+        modifier = modifier.clearAndSetSemantics { },
+        state = BoardCardState.Dragging,
+        labels = labelChips(card.labelsFrom(labelsById)),
+    )
+}
+
+private fun Card.labelsFrom(labelsById: Map<Uuid, Label>): List<Label> =
+    labelIds.mapNotNull(labelsById::get).sortedForCard()
+
+private fun labelChips(labels: List<Label>): (@Composable FlowRowScope.() -> Unit)? =
+    if (labels.isEmpty()) {
+        null
+    } else {
+        { labels.forEach { LabelChip(name = it.name, color = it.color.toPalette()) } }
+    }
 
 internal fun DomainLabelColor.toPalette(): PaletteColor = PaletteColor.valueOf(name)
 

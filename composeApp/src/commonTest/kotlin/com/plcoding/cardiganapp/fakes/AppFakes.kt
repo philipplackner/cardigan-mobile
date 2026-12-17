@@ -27,6 +27,7 @@ import com.plcoding.cardiganapp.feature.transfer.domain.ExportedFile
 import com.plcoding.cardiganapp.feature.transfer.domain.ImportError
 import com.plcoding.cardiganapp.feature.transfer.presentation.platform.FilePicker
 import com.plcoding.cardiganapp.feature.transfer.presentation.platform.PickedFile
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -41,9 +42,19 @@ class FakeRemoteBoardDataSource(
     /** When set, list calls from this 1-based call number on fail with no network. */
     var failFromCall: Int? = null
 
+    /** List calls with these 1-based call numbers fail with no network. */
+    var failedCalls: Set<Int> = emptySet()
+
+    /** When set, list calls and the delete wait until it completes. */
+    var listGate: CompletableDeferred<Unit>? = null
+    var deleteGate: CompletableDeferred<Unit>? = null
+    var deleteResult: EmptyResult<BoardSaveError> = Result.Error(BoardSaveError.Network(DataError.Network.UNKNOWN))
+
     override suspend fun getBoards(): Result<List<BoardSummary>, DataError.Network> {
-        getBoardsCalls++
-        failFromCall?.let { if (getBoardsCalls >= it) return Result.Error(DataError.Network.NO_INTERNET) }
+        val call = ++getBoardsCalls
+        listGate?.await()
+        val fails = call in failedCalls || failFromCall?.let { call >= it } == true
+        if (fails) return Result.Error(DataError.Network.NO_INTERNET)
         val next = if (responses.size > 1) responses.removeAt(0) else responses.first()
         return Result.Success(next)
     }
@@ -58,8 +69,10 @@ class FakeRemoteBoardDataSource(
         name: String,
     ): Result<BoardSummary, BoardSaveError> = Result.Error(BoardSaveError.Network(DataError.Network.UNKNOWN))
 
-    override suspend fun deleteBoard(id: Uuid): EmptyResult<BoardSaveError> =
-        Result.Error(BoardSaveError.Network(DataError.Network.UNKNOWN))
+    override suspend fun deleteBoard(id: Uuid): EmptyResult<BoardSaveError> {
+        deleteGate?.await()
+        return deleteResult
+    }
 }
 
 class FakeBoardTransferRepository(

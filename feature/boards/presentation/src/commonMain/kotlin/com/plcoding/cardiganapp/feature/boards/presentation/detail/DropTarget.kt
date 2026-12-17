@@ -32,22 +32,29 @@ data class DropTarget(
  * Null outside the board's visible area and outside every column's left..right range. The column's own
  * height doesn't matter. The dragged card is ignored when slots are counted.
  */
-@Suppress("UnusedParameter")
 fun dropTargetAt(
     x: Float,
     y: Float,
     board: BoardBounds,
     draggedCardId: Uuid,
-): DropTarget? = TODO()
+): DropTarget? {
+    if (x !in 0f..board.width || y !in 0f..board.height) return null
+    val column = board.columns.firstOrNull { x in it.left..it.right } ?: return null
+    val slot = column.cards.count { it.cardId != draggedCardId && (it.top + it.bottom) / 2 <= y }
+    return DropTarget(column.columnId, slot)
+}
 
 /**
  * Pixels per second: 0 outside the edge zones, rising to [maxSpeed] at the edge, negative towards the start.
  * Beyond the edge it stays at [maxSpeed].
  */
-@Suppress("UnusedParameter")
 fun autoScrollSpeed(
     position: Float,
     viewportSize: Float,
     edgeSize: Float,
     maxSpeed: Float,
-): Float = TODO()
+): Float {
+    val towardsStart = ((edgeSize - position) / edgeSize).coerceIn(0f, 1f)
+    val towardsEnd = ((position - (viewportSize - edgeSize)) / edgeSize).coerceIn(0f, 1f)
+    return maxSpeed * (towardsEnd - towardsStart)
+}

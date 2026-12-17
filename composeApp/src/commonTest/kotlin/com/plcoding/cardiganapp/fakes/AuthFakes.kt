@@ -10,9 +10,9 @@ import com.plcoding.cardiganapp.feature.auth.domain.AuthError
 import com.plcoding.cardiganapp.feature.auth.domain.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** A session that restores to [restoreTo] and records every call. */
+/** A session that restores to [restoreTo], or stays as it is for null, and records every call. */
 class FakeSessionManager(
-    private val restoreTo: SessionState? = null,
+    var restoreTo: SessionState? = null,
     initial: SessionState = SessionState.Restoring,
 ) : SessionManager {
     override val state = MutableStateFlow(initial)

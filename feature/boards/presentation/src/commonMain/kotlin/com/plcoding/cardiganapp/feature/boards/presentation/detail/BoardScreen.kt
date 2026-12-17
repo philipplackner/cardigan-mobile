@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -36,6 +37,7 @@ import cardiganapp.feature.boards.presentation.generated.resources.Res
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_add_column
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_back
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_board_actions
+import cardiganapp.feature.boards.presentation.generated.resources.board_view_card_moved
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_delete_board
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_empty_description
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_empty_title
@@ -83,7 +85,7 @@ data class FocusRequest(
 /**
  * The board view's content area. The sidebar and phone menu come from the app shell.
  * [stripState] is owned by the Root so it can scroll to a new column; [focusRequest] focuses
- * an inline field and scrolls it into view.
+ * an inline field and scrolls it into view. [lastMove] is announced to screen readers.
  */
 @Composable
 fun BoardScreen(
@@ -92,6 +94,7 @@ fun BoardScreen(
     modifier: Modifier = Modifier,
     stripState: LazyListState = rememberLazyListState(),
     focusRequest: FocusRequest? = null,
+    lastMove: BoardEvent.CardMoved? = null,
 ) {
     val phone = LocalWindowClass.current == WindowClass.Phone
     val currentOnAction by rememberUpdatedState(onAction)
@@ -114,7 +117,7 @@ fun BoardScreen(
                 }
             }
         }
-        BoardOverlays(state, phone, onAction)
+        BoardOverlays(state, phone, lastMove, onAction)
     }
 }
 
@@ -147,13 +150,22 @@ private fun BoardHeader(
 private fun BoardOverlays(
     state: BoardState,
     phone: Boolean,
+    lastMove: BoardEvent.CardMoved?,
     onAction: (BoardAction) -> Unit,
 ) {
     if (state.loaded != null) {
         MatchAnnouncement(state, phone)
+        MoveAnnouncement(lastMove)
         if (phone) LabelFilterSheet(state, onAction)
     }
     BoardDialogs(state, onAction)
+}
+
+@Composable
+private fun MoveAnnouncement(move: BoardEvent.CardMoved?) {
+    val text =
+        move?.let { stringResource(Res.string.board_view_card_moved, it.columnName, it.position, it.count) }.orEmpty()
+    Announcement(text = text, tag = BoardTestTags.MOVE_ANNOUNCEMENT)
 }
 
 @Composable
@@ -380,6 +392,8 @@ private fun ColumnStrip(
     val padding = stripPadding(phone) + contentInsets()
     val layoutDirection = LocalLayoutDirection.current
     val currentOnAction by rememberUpdatedState(onAction)
+    val dragState = remember { BoardDragState() }
+    CardDragEffects(dragState, stripState, board)
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val maxColumnHeight = maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()
         LazyRow(
@@ -387,7 +401,10 @@ private fun ColumnStrip(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .pointerInput(Unit) { detectTapGestures { currentOnAction(BoardAction.InlineOutsideTap) } }
+                    .onGloballyPositioned { dragState.strip = it }
+                    .cardDrag(dragState, board) { cardId, target ->
+                        onAction(BoardAction.MoveCard(cardId, target.columnId, target.visibleSlot))
+                    }.pointerInput(Unit) { detectTapGestures { currentOnAction(BoardAction.InlineOutsideTap) } }
                     .testTag(BoardTestTags.STRIP),
             contentPadding =
                 PaddingValues(
@@ -412,6 +429,8 @@ private fun ColumnStrip(
                     quickAdd = field,
                     focusRequest = focusRequest?.takeIf { it.target == field?.target },
                     isRefreshing = state.isRefreshing && state.refreshingColumnId == column.id,
+                    dragState = dragState,
+                    moveTargets = moveTargets(columns, index),
                     onAction = onAction,
                     modifier =
                         Modifier
@@ -441,6 +460,7 @@ private fun ColumnStrip(
                 }
             }
         }
+        CardDragOverlay(dragState, board.board.key, loaded.labelsById, phone)
     }
 }
 

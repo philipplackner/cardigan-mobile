@@ -142,6 +142,8 @@ class CardMoveQueue(
             _events.emit(CardMoveEvent.Confirmed(move.boardId, move, moved = null))
         } else {
             val result = repository.moveCard(move.boardId, move.cardId, move.placement.columnId, position)
+            // The answer may have ended the session. This lets the sign-out clear the queue first.
+            yield()
             line.holdDuringDelete()
             handle(line, line.find(moveId) ?: return, result)
         }
