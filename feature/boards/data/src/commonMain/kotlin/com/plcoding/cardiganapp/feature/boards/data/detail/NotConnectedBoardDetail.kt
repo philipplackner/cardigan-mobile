@@ -62,5 +62,5 @@ object NotConnectedCardMoveRepository : CardMoveRepository {
         cardId: Uuid,
         columnId: Uuid,
         position: Int,
-    ): Result<MovedCards, CardMoveError> = TODO()
+    ): Result<MovedCards, CardMoveError> = Result.Error(CardMoveError.Failed)
 }

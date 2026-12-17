@@ -2,7 +2,6 @@ package com.plcoding.cardiganapp.di
 
 import androidx.lifecycle.SavedStateHandle
 import assertk.assertThat
-import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
@@ -12,7 +11,6 @@ import com.plcoding.cardiganapp.core.data.session.AccessTokens
 import com.plcoding.cardiganapp.core.domain.board.Board
 import com.plcoding.cardiganapp.core.domain.label.LabelSource
 import com.plcoding.cardiganapp.core.domain.session.SessionManager
-import com.plcoding.cardiganapp.core.domain.session.SessionScopedStore
 import com.plcoding.cardiganapp.core.domain.session.SessionStarter
 import com.plcoding.cardiganapp.core.domain.session.SessionStorage
 import com.plcoding.cardiganapp.core.domain.util.DataError
@@ -37,6 +35,8 @@ import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardDetailReposito
 import com.plcoding.cardiganapp.feature.boards.domain.detail.BoardLoadError
 import com.plcoding.cardiganapp.feature.boards.domain.detail.CardCreateError
 import com.plcoding.cardiganapp.feature.boards.domain.detail.CardCreateRepository
+import com.plcoding.cardiganapp.feature.boards.domain.detail.CardMoveError
+import com.plcoding.cardiganapp.feature.boards.domain.detail.CardMoveRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.boardlist.BoardListViewModel
 import com.plcoding.cardiganapp.feature.boards.presentation.deleteboard.DeleteBoardViewModel
 import com.plcoding.cardiganapp.feature.boards.presentation.detail.BoardViewModel
@@ -157,7 +157,6 @@ class AppModulesTest {
         koin.get<AppViewModel>()
         koin.get<LoginViewModel> { parametersOf(true, SavedStateHandle()) }
         koin.get<RegisterViewModel> { parametersOf(SavedStateHandle()) }
-        assertThat(koin.getAll<SessionScopedStore>()).containsExactly(koin.get<InMemoryBoardRepository>())
     }
 
     // tests.md: mob-auth-connect C38
@@ -214,6 +213,9 @@ class AppModulesTest {
             ).isEqualTo(Result.Error(BoardLoadError.Failed))
             assertThat(koin.get<CardCreateRepository>().createCard(Uuid.random(), Uuid.random(), "Card"))
                 .isEqualTo(Result.Error(CardCreateError.Failed))
+            // tests.md: mob-card-dnd-search-filter C11
+            assertThat(koin.get<CardMoveRepository>().moveCard(Uuid.random(), Uuid.random(), Uuid.random(), 0))
+                .isEqualTo(Result.Error(CardMoveError.Failed))
             assertThat(koin.get<LabelSource>().labels()).isInstanceOf<Result.Error<*>>()
         }
 

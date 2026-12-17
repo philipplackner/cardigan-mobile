@@ -37,7 +37,7 @@ interface BoardDetailRepository {
     ): EmptyResult<ColumnWriteError>
 }
 
-/** Creates cards. Owned by boards until card drag & drop adds the move. */
+/** Creates cards. Moves go through [CardMoveRepository]. */
 interface CardCreateRepository {
     /** Adds the card at the bottom of the column. */
     suspend fun createCard(

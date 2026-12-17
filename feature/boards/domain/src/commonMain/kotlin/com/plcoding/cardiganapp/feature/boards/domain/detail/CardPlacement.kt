@@ -1,6 +1,7 @@
 package com.plcoding.cardiganapp.feature.boards.domain.detail
 
 import com.plcoding.cardiganapp.core.domain.board.BoardContent
+import com.plcoding.cardiganapp.core.domain.board.Card
 import kotlin.uuid.Uuid
 
 /** Where a card goes: after [afterCardId], else before [beforeCardId], else at [index]. */
@@ -27,29 +28,97 @@ data class CardMove(
  * [visibleSlot] counts the column's visible cards without the dragged one: 0 is above the first.
  * [visibleCardIds] is null when no filter is active.
  */
-@Suppress("UnusedParameter")
 fun BoardContent.placementFor(
     cardId: Uuid,
     columnId: Uuid,
     visibleSlot: Int,
     visibleCardIds: Set<Uuid>? = null,
-): CardPlacement? = TODO()
+): CardPlacement? {
+    val column = columns.firstOrNull { it.id == columnId }
+    if (column == null || findCard(cardId) == null) return null
+
+    val visible =
+        column.cards
+            .map { it.id }
+            .filter { visibleCardIds == null || it in visibleCardIds }
+    val visibleOthers = visible - cardId
+    val slot = visibleSlot.coerceIn(0, visibleOthers.size)
+    if (visible.indexOf(cardId) == slot) return null
+
+    val others = column.cards.map { it.id } - cardId
+    val index =
+        when {
+            visibleOthers.isEmpty() -> others.size
+            slot == 0 -> others.indexOf(visibleOthers.first())
+            else -> others.indexOf(visibleOthers[slot - 1]) + 1
+        }
+    val afterCardId = if (slot == 0 && visibleOthers.isNotEmpty()) null else others.getOrNull(index - 1)
+    return CardPlacement(columnId, afterCardId, others.getOrNull(index), index)
+}
 
 /** The placement at the real end of the column, or null if the card is already there or unknown. */
-@Suppress("UnusedParameter")
 fun BoardContent.placementAtEnd(
     cardId: Uuid,
     columnId: Uuid,
-): CardPlacement? = TODO()
+): CardPlacement? {
+    val cardIds =
+        columns
+            .firstOrNull { it.id == columnId }
+            ?.cards
+            ?.map { it.id }
+    if (cardIds == null || findCard(cardId) == null || cardIds.lastOrNull() == cardId) return null
+    val others = cardIds - cardId
+    return CardPlacement(columnId, afterCardId = others.lastOrNull(), beforeCardId = null, index = others.size)
+}
 
 /** The final position among [otherCardIds], the target column's cards without the moved one. */
-@Suppress("UnusedParameter")
-fun CardPlacement.positionIn(otherCardIds: List<Uuid>): Int = TODO()
+fun CardPlacement.positionIn(otherCardIds: List<Uuid>): Int {
+    val after = otherCardIds.indexOf(afterCardId)
+    val before = otherCardIds.indexOf(beforeCardId)
+    return when {
+        after >= 0 -> after + 1
+        before >= 0 -> before
+        else -> index.coerceIn(0, otherCardIds.size)
+    }
+}
 
 /** The board with [moves] applied in order. A move whose card or column is missing is skipped. */
-@Suppress("UnusedParameter")
-fun BoardContent.withMoves(moves: List<CardMove>): BoardContent = TODO()
+fun BoardContent.withMoves(moves: List<CardMove>): BoardContent =
+    moves.fold(this) { board, move -> board.withMove(move) }
 
 /** The board with the server's answer. The answered cards are removed from every other column. */
-@Suppress("UnusedParameter")
-fun BoardContent.withMovedCards(moved: MovedCards): BoardContent = TODO()
+fun BoardContent.withMovedCards(moved: MovedCards): BoardContent {
+    val answeredIds =
+        moved.cardsByColumn.values
+            .flatten()
+            .map { it.id }
+            .toSet()
+    return copy(
+        columns =
+            columns.map { column ->
+                column.copy(
+                    cards = moved.cardsByColumn[column.id] ?: column.cards.filterNot { it.id in answeredIds },
+                )
+            },
+    )
+}
+
+private fun BoardContent.withMove(move: CardMove): BoardContent {
+    val card = findCard(move.cardId)
+    if (card == null || columns.none { it.id == move.placement.columnId }) return this
+    return copy(
+        columns =
+            columns.map { column ->
+                val others = column.cards.filterNot { it.id == card.id }
+                if (column.id == move.placement.columnId) {
+                    val position = move.placement.positionIn(others.map { it.id })
+                    column.copy(cards = others.take(position) + card + others.drop(position))
+                } else {
+                    column.copy(cards = others)
+                }
+            },
+    )
+}
+
+private fun BoardContent.findCard(cardId: Uuid): Card? =
+    columns.firstNotNullOfOrNull { column -> column.cards.firstOrNull { it.id == cardId } }
