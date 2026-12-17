@@ -33,7 +33,7 @@
 
 ## 6. Login, register and app wiring [S3]
 
-- [ ] 6.1 [scaffold] Add `KtorAuthRepository`, `NetworkError.toAuthError()` (`TODO()` bodies) and an empty `authDataModule` in `:feature:auth:data` (design §6). Verify with `./gradlew :feature:auth:data:compileKotlinIosSimulatorArm64 :feature:auth:data:compileAndroidMain`.
+- [x] 6.1 [scaffold] Add `KtorAuthRepository`, `NetworkError.toAuthError()` (`TODO()` bodies) and an empty `authDataModule` in `:feature:auth:data` (design §6). Verify with `./gradlew :feature:auth:data:compileKotlinIosSimulatorArm64 :feature:auth:data:compileAndroidMain`.
 - [ ] 6.2 [red] Write C32-C37 from tests.md in `:feature:auth:data` commonTest as `KtorAuthRepositoryTest` and `AuthErrorMappingTest`. Write C38 in `AppModulesTest`, where it replaces the two fixture tests, and C39 as `AuthClientAppModulesTest`, both in `:composeApp` commonTest. Delete `FixtureAuthRepositoryTest`.
 - [ ] 6.3 [green] Implement `KtorAuthRepository` and `toAuthError` (design §6), and bind the repository in `authDataModule` with the public client. Verify with C32-C37 of 6.2 passing.
 - [ ] 6.4 [green] Bind `DefaultSessionManager` as `SessionManager` too, and include `authDataModule` in `appModules` for every build. Delete the `fixture` package, `DebugSessionOverlay`, `DebugFixtureOverlay` and `AppBuildInfo` (design §7). Update the KDoc of `initKoin`: `isDebug` only turns on HTTP logging. Verify with C38 and C39 of 6.2 passing and `grep -rnE "FixtureAuth|InMemorySessionManager|DebugSessionOverlay|DebugFixtureOverlay|fixtureAuthModule" feature composeApp core` finding nothing.
