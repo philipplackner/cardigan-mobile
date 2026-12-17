@@ -57,7 +57,7 @@
 
 ## 10. Adversarial pass
 
-- [ ] 10.1 [adversary] Run mutation testing on `:feature:boards:domain` and `:feature:boards:presentation`, and a white-box pass over the finished change. Focus on the queue (failures, delete, sign-out, leaving the board) and placement while filtered.
+- [x] 10.1 [adversary] Run mutation testing on `:feature:boards:domain` and `:feature:boards:presentation`, and a white-box pass over the finished change. Focus on the queue (failures, delete, sign-out, leaving the board) and placement while filtered.
 
 ## 11. Integration
 
