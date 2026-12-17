@@ -688,7 +688,7 @@ class BoardRobot(
         } else {
             val strip = strip
             val beside = Offset(3f, minOf(strip.height / 2, px(500.dp)))
-            test.onNodeWithTag(BoardTestTags.STRIP).performTouchInput { click(beside) }
+            test.tapBesidePopup(BoardTestTags.STRIP, beside)
         }
         await("the label list is closed") { !labelsOpen }
         test.waitForIdle()

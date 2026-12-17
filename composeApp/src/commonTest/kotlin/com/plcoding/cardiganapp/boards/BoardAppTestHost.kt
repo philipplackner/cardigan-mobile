@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -20,7 +19,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -413,7 +411,7 @@ class BoardAppTestHost(
         if (onPhone) {
             test.onNode(hasText("Show ", substring = true) and hasClickAction()).performClick()
         } else {
-            test.onNodeWithTag(BoardTestTags.STRIP).performTouchInput { click(Offset(3f, 400f)) }
+            test.tapWindowEdge()
         }
         await("the label list is closed") { !exists(BoardTestTags.LABEL_LIST) }
         test.waitForIdle()

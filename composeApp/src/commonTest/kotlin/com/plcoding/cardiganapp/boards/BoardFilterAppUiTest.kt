@@ -87,9 +87,9 @@ class BoardFilterAppUiTest {
         assertThat(widthInDp(app.bounds(BoardTestTags.SEARCH))).isCloseTo(137f, 0.5f)
 
         val layouts = mutableListOf<TextLayoutResult>()
+        val name = app.headerName()
         runOnUiThread {
-            app
-                .headerName()
+            name
                 .config[SemanticsActions.GetTextLayoutResult]
                 .action
                 ?.invoke(layouts)
