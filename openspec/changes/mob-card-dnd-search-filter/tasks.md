@@ -47,9 +47,32 @@
 
 ## 8. Manual check with temporary board data
 
-- [ ] 8.1 [plain] Add the temporary in-memory board data for debug builds (design §10) in its own commit, `chore(boards): add temporary board data for manual checks`. Verify that a debug build opens the Figma board with its 12 cards. If `mob-auth-connect` was applied before, this needs a running local backend to log in.
-- [ ] 8.2 [plain] Check by hand on an Android phone and tablet and an iPhone and iPad (emulators and simulators are fine, vibration needs a real device): long press, mouse drag, swipe without a drag, both auto-scroll directions, the phone hint, a failing move, dragging while filtered, rotation during a drag, and the move actions with TalkBack and VoiceOver. Verify by recording the result of each point in this task, and leave points that need a device the agent can't reach to the user.
-- [ ] 8.3 [plain] Remove the temporary board data in its own commit, `chore(boards): remove temporary board data`. Verify that `grep -rni fixture feature/boards/data/src` finds nothing and `./gradlew :composeApp:testAndroidHostTest` passes.
+- [x] 8.1 [plain] Add the temporary in-memory board data for debug builds (design §10) in its own commit, `chore(boards): add temporary board data for manual checks`. Verify that a debug build opens the Figma board with its 12 cards. If `mob-auth-connect` was applied before, this needs a running local backend to log in.
+- [x] 8.2 [plain] Check by hand on an Android phone and tablet and an iPhone and iPad (emulators and simulators are fine, vibration needs a real device): long press, mouse drag, swipe without a drag, both auto-scroll directions, the phone hint, a failing move, dragging while filtered, rotation during a drag, and the move actions with TalkBack and VoiceOver. Verify by recording the result of each point in this task, and leave points that need a device the agent can't reach to the user.
+  Checked on 2026-12-17 with emulators and simulators: Pixel 9 Pro XL (Android 16), Pixel Tablet (Android 15), iPhone 17 and iPad Pro 11-inch M5 (iOS 26.5). Touches and mouse were injected by tools, not by hand.
+
+  | Point | Android phone | Android tablet | iPhone | iPad |
+  |---|---|---|---|---|
+  | Long press lifts, card lands at the line | ok | ok | ok | ok |
+  | Mouse drag without waiting | not checked | ok | not checked | ok |
+  | Swipe scrolls, no drag | ok | not checked | ok | ok (beside the cards) |
+  | Auto-scroll left and right | ok | ok | ok | ok |
+  | Auto-scroll up and down in a column | ok | not checked | ok | ok |
+  | Edge hint | ok, both sides | none, as specified | ok, both sides | none, as specified |
+  | Failing move goes back with its toast | ok | ok | ok | ok |
+  | Dragging while filtered | ok | ok | ok | ok |
+  | Rotation during a drag ends it without a move | ok | ok | ok | ok |
+  | App in the background during a drag ends it without a move | ok | not checked | ok | ok |
+  | Move actions with the screen reader | ok, announcement read | ok, announcement not checked | open | open |
+  | Vibration on lifting | open | open | open | open |
+  | Look in light and dark compared with Figma | ok | ok, see below | ok | ok |
+
+  A real tap outside the label popover closes it on the Android tablet.
+
+  Fixed while checking: the bottom sheet's shadow and border were drawn at the top of the screen, and the drop line of a partly scrolled column was drawn over the sidebar.
+
+  Left to the user: vibration (needs real devices), VoiceOver (not available in the simulator), and how the drag feels under a finger. Seen but not changed: on Android the popover's soft shadow is cut off at the edge of its window.
+- [x] 8.3 [plain] Remove the temporary board data in its own commit, `chore(boards): remove temporary board data`. Verify that `grep -rni fixture feature/boards/data/src` finds nothing and `./gradlew :composeApp:testAndroidHostTest` passes.
 
 ## 9. Documentation
 
@@ -61,8 +84,8 @@
 
 ## 11. Integration
 
-- [ ] 11.1 [plain] Run `openspec validate mob-card-dnd-search-filter --strict` and the full check from `.claude/tdd/project.md` (`./gradlew :androidApp:assembleDebug testAndroidHostTest iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64`). Verify both pass.
-- [ ] 11.2 [plain] Run `./gradlew detekt ktlintCheck konsist duplicationCheck coverageDiff`. Verify all pass.
+- [x] 11.1 [plain] Run `openspec validate mob-card-dnd-search-filter --strict` and the full check from `.claude/tdd/project.md` (`./gradlew :androidApp:assembleDebug testAndroidHostTest iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64`). Verify both pass.
+- [x] 11.2 [plain] Run `./gradlew detekt ktlintCheck konsist duplicationCheck coverageDiff`. Verify all pass.
 
 ## Workflow follow-up
 
