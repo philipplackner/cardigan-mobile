@@ -2,7 +2,6 @@ package com.plcoding.cardiganapp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,19 +16,15 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.domain.session.SessionState
-import com.plcoding.cardiganapp.di.AppBuildInfo
-import com.plcoding.cardiganapp.feature.auth.data.fixture.InMemorySessionManager
 import com.plcoding.cardiganapp.feature.boards.domain.BoardRepository
 import com.plcoding.cardiganapp.feature.boards.presentation.navigation.navigateToBoard
 import com.plcoding.cardiganapp.feature.labels.presentation.navigation.navigateToLabels
 import com.plcoding.cardiganapp.navigation.AppNavHost
 import com.plcoding.cardiganapp.session.AppViewModel
-import com.plcoding.cardiganapp.session.DebugSessionOverlay
 import com.plcoding.cardiganapp.session.SessionGate
 import com.plcoding.cardiganapp.shell.AppShell
 import com.plcoding.cardiganapp.toast.AppToastController
 import com.plcoding.cardiganapp.toast.AppToastHost
-import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -64,7 +59,6 @@ fun App(
                     navController = navController,
                 )
             }
-            DebugFixtureOverlay(signedInEmail = signedInEmail, onLogOut = appViewModel::onLogout)
             AppToastHost(controller = toastController, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -111,24 +105,5 @@ private fun AppContent(
         } else {
             host(Modifier.fillMaxSize())
         }
-    }
-}
-
-// TEMPORARY (D3): removed with the auth fixture in add-auth-ui task 9.1.
-@Composable
-private fun BoxScope.DebugFixtureOverlay(
-    signedInEmail: String?,
-    onLogOut: () -> Unit,
-) {
-    val fixtureSession =
-        koinInject<AppBuildInfo>()
-            .takeIf { it.isDebug }
-            ?.let { getKoin().getOrNull<InMemorySessionManager>() }
-    if (fixtureSession != null && signedInEmail != null) {
-        DebugSessionOverlay(
-            onExpireSession = fixtureSession::expire,
-            onLogOut = onLogOut,
-            modifier = Modifier.align(Alignment.TopEnd),
-        )
     }
 }

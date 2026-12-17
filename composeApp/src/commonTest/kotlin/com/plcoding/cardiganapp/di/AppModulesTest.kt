@@ -8,10 +8,13 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
+import com.plcoding.cardiganapp.core.data.session.AccessTokens
 import com.plcoding.cardiganapp.core.domain.board.Board
 import com.plcoding.cardiganapp.core.domain.label.LabelSource
 import com.plcoding.cardiganapp.core.domain.session.SessionManager
 import com.plcoding.cardiganapp.core.domain.session.SessionScopedStore
+import com.plcoding.cardiganapp.core.domain.session.SessionStarter
+import com.plcoding.cardiganapp.core.domain.session.SessionStorage
 import com.plcoding.cardiganapp.core.domain.util.DataError
 import com.plcoding.cardiganapp.core.domain.util.Result
 import com.plcoding.cardiganapp.core.presentation.toast.ToastController
@@ -21,9 +24,9 @@ import com.plcoding.cardiganapp.fakes.FakeCardCreateRepository
 import com.plcoding.cardiganapp.fakes.FakeLabelSource
 import com.plcoding.cardiganapp.fakes.FakeRemoteBoardDataSource
 import com.plcoding.cardiganapp.fakes.FakeSessionManager
+import com.plcoding.cardiganapp.fakes.FakeSessionStorage
 import com.plcoding.cardiganapp.fakes.summary
-import com.plcoding.cardiganapp.feature.auth.data.fixture.FixtureAuthRepository
-import com.plcoding.cardiganapp.feature.auth.data.fixture.InMemorySessionManager
+import com.plcoding.cardiganapp.feature.auth.data.KtorAuthRepository
 import com.plcoding.cardiganapp.feature.auth.domain.AuthRepository
 import com.plcoding.cardiganapp.feature.auth.presentation.login.LoginViewModel
 import com.plcoding.cardiganapp.feature.auth.presentation.register.RegisterViewModel
@@ -94,7 +97,7 @@ class AppModulesTest {
 
     private val testRepository =
         module {
-            // No module binds the session or the auth repository until mob-auth-connect adds the real ones.
+            // The real session stores its tokens on the device, which host tests can't do.
             single<SessionManager> { FakeSessionManager() }
             single<AuthRepository> { FakeAuthRepository(get<SessionManager>() as FakeSessionManager) }
             single<BoardDetailRepository> { FakeBoardDetailRepository() }
@@ -158,24 +161,19 @@ class AppModulesTest {
         assertThat(koin.getAll<SessionScopedStore>()).containsExactly(koin.get<InMemoryBoardRepository>())
     }
 
+    // tests.md: mob-auth-connect C38
     @Test
-    fun debugBuildBindsTheTemporaryAuthFixture() {
-        val koin = koinApplication { modules(appModules(isDebug = true)) }.also { apps += it }.koin
-        assertThat(koin.get<AppBuildInfo>().isDebug).isEqualTo(true)
-        assertThat(koin.get<SessionManager>()).isSameInstanceAs(koin.get<InMemorySessionManager>())
-        assertThat(koin.get<AuthRepository>()).isInstanceOf<FixtureAuthRepository>()
-        koin.get<AppViewModel>()
-        koin.get<LoginViewModel> { parametersOf(false, SavedStateHandle()) }
-        koin.get<RegisterViewModel> { parametersOf(SavedStateHandle()) }
-    }
+    fun debugAndReleaseBuildsBindTheRealSession() {
+        listOf(true, false).forEach { isDebug ->
+            val storage = module { single<SessionStorage> { FakeSessionStorage() } }
+            val koin = koinApplication { modules(appModules(isDebug = isDebug) + storage) }.also { apps += it }.koin
 
-    @Test
-    fun releaseBuildHasNoAuthFixture() {
-        val koin = koinApplication { modules(appModules(isDebug = false)) }.also { apps += it }.koin
-        assertThat(koin.get<AppBuildInfo>().isDebug).isEqualTo(false)
-        assertThat(koin.getOrNull<SessionManager>()).isNull()
-        assertThat(koin.getOrNull<AuthRepository>()).isNull()
-        assertThat(koin.getOrNull<InMemorySessionManager>()).isNull()
+            val session: Any = koin.get<SessionManager>()
+            assertThat(koin.get<SessionStarter>(), "starter, isDebug = $isDebug").isSameInstanceAs(session)
+            assertThat(koin.get<AccessTokens>(), "tokens, isDebug = $isDebug").isSameInstanceAs(session)
+            assertThat(koin.get<AuthRepository>(), "repository, isDebug = $isDebug")
+                .isInstanceOf<KtorAuthRepository>()
+        }
     }
 
     @Test
