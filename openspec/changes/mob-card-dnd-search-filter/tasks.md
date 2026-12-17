@@ -21,7 +21,7 @@
 
 - [x] 4.1 [scaffold] Add `BoardFilter`, `CardMatcher`, `BoardState.filter`, `matchCount` and `visibleCards`, `Loaded.visibleCardIds` and the filter actions and `LayoutChange` of design §4 and §5. Logic is `TODO()`, but the ViewModel ignores the new actions, so existing tests keep passing. Verify with `./gradlew :feature:boards:presentation:testAndroidHostTest`.
 - [x] 4.2 [red] Write C23, C24, C27, C31-C36 and C59 from tests.md in `:feature:boards:presentation` commonTest, package `detail`, as `CardMatcherTest` (C31-C34) and `BoardViewModelFilterTest` (the others).
-- [ ] 4.3 [green] Implement matching with the cached folded text, the filter actions, pruning of deleted labels, and saving and restoring the filter. Verify with the tests of 4.2 passing.
+- [x] 4.3 [green] Implement matching with the cached folded text, the filter actions, pruning of deleted labels, and saving and restoring the filter. Verify with the tests of 4.2 passing.
 
 ## 5. Moves in the board ViewModel (`:feature:boards:presentation`)
 

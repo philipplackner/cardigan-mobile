@@ -51,13 +51,17 @@ class BoardViewModel(
 ) : ViewModel() {
     private val boardId: Uuid = Uuid.parse(requireNotNull(savedStateHandle.get<String>(ARG_BOARD_ID)))
 
-    private val _state = MutableStateFlow(BoardState(headerHint = readHint(), inlineField = restoreInlineField()))
+    private val _state =
+        MutableStateFlow(
+            BoardState(headerHint = readHint(), inlineField = restoreInlineField(), filter = restoreFilter()),
+        )
     val state: StateFlow<BoardState> = _state.asStateFlow()
 
     private val _events = Channel<BoardEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
     private val writeLock = Mutex()
+    private val matcher = CardMatcher()
 
     // Saved before process death. Held until the loaded column lets it reopen.
     private var pendingDialog: SavedDialog? = restoreDialog()
@@ -128,6 +132,10 @@ class BoardViewModel(
             is BoardAction.MoveCardDown,
             is BoardAction.MoveCardToColumn,
             is BoardAction.OnScreenChange,
+            -> {
+                Unit
+            }
+
             is BoardAction.LayoutChange,
             BoardAction.SearchClick,
             is BoardAction.SearchTextChange,
@@ -139,7 +147,7 @@ class BoardViewModel(
             is BoardAction.LabelQueryChange,
             BoardAction.ClearFilters,
             -> {
-                Unit
+                _state.update { it.copy(filter = it.filter.after(action)).refiltered() }
             }
         }
     }
@@ -310,7 +318,15 @@ class BoardViewModel(
         }
 
     private fun applyLoaded(loaded: BoardLoadState.Loaded) {
-        _state.update { it.copy(content = loaded).reconciled() }
+        _state.update { state ->
+            val labelIds =
+                state.filter.labelIds
+                    .intersect(loaded.labelsById.keys)
+            state
+                .copy(content = loaded, filter = state.filter.copy(labelIds = labelIds))
+                .reconciled()
+                .refiltered()
+        }
         pendingDialog?.let { saved ->
             pendingDialog = null
             _state.update { it.copy(dialog = it.dialog ?: saved.reopen(it)) }
@@ -749,8 +765,13 @@ class BoardViewModel(
     private fun updateContent(transform: (BoardContent) -> BoardContent) =
         _state.update { state ->
             val loaded = state.loaded ?: return@update state
-            state.copy(content = loaded.copy(content = transform(loaded.content)))
+            state.copy(content = loaded.copy(content = transform(loaded.content))).refiltered()
         }
+
+    private fun BoardState.refiltered(): BoardState {
+        val loaded = loaded ?: return this
+        return copy(content = loaded.copy(visibleCardIds = matcher.matchingIds(loaded.content, filter)))
+    }
 
     private fun updateField(transform: (InlineField) -> InlineField?) =
         _state.update { state ->
@@ -807,6 +828,20 @@ class BoardViewModel(
         ).revalidated()
     }
 
+    private fun restoreFilter(): BoardFilter =
+        BoardFilter(
+            query = savedStateHandle.get<String>(KEY_FILTER_QUERY).orEmpty(),
+            labelIds =
+                savedStateHandle
+                    .get<String>(KEY_FILTER_LABELS)
+                    .orEmpty()
+                    .split(LABEL_SEPARATOR)
+                    .filter { it.isNotEmpty() }
+                    .map(Uuid::parse)
+                    .toSet(),
+            isSearchOpen = savedStateHandle.get<Boolean>(KEY_FILTER_SEARCH_OPEN) ?: false,
+        )
+
     private fun restoreDialog(): SavedDialog? {
         val kind = savedStateHandle.get<String>(KEY_DIALOG_KIND) ?: return null
         val columnId = savedStateHandle.get<String>(KEY_DIALOG_COLUMN)?.let(Uuid::parse) ?: return null
@@ -852,6 +887,11 @@ class BoardViewModel(
         savedStateHandle[KEY_INLINE_COLUMN] = (field?.target as? InlineTarget.QuickAdd)?.columnId?.toString()
         savedStateHandle[KEY_INLINE_TEXT] = field?.text
         savedStateHandle[KEY_INLINE_SHOW_ERRORS] = field?.showErrors
+        savedStateHandle[KEY_FILTER_QUERY] = state.filter.query
+        savedStateHandle[KEY_FILTER_LABELS] =
+            state.filter.labelIds
+                .joinToString(LABEL_SEPARATOR)
+        savedStateHandle[KEY_FILTER_SEARCH_OPEN] = state.filter.isSearchOpen
         if (pendingDialog != null) return
         val dialog = state.dialog
         savedStateHandle[KEY_DIALOG_KIND] =
@@ -891,6 +931,10 @@ class BoardViewModel(
         private const val KEY_DIALOG_COLUMN = "board_dialog_column"
         private const val KEY_DIALOG_TEXT = "board_dialog_text"
         private const val KEY_DIALOG_SHOW_ERRORS = "board_dialog_show_errors"
+        private const val KEY_FILTER_QUERY = "board_filter_query"
+        private const val KEY_FILTER_LABELS = "board_filter_labels"
+        private const val KEY_FILTER_SEARCH_OPEN = "board_filter_search_open"
+        private const val LABEL_SEPARATOR = ","
         private const val KIND_ADD_COLUMN = "add_column"
         private const val KIND_QUICK_ADD = "quick_add"
         private const val KIND_RENAME = "rename"

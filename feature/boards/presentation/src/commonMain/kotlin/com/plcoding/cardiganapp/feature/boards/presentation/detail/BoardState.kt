@@ -26,11 +26,13 @@ data class BoardState(
     val headerKey: String? get() = loaded?.let { it.content.board.key } ?: headerHint?.key
 
     /** The number of matching cards, or of all cards when no filter is active. */
-    val matchCount: Int get() = TODO()
+    val matchCount: Int get() = loaded?.let { it.visibleCardIds?.size ?: it.content.cardCount } ?: 0
 
     /** The cards of [column] that match the filter, or all of them when no filter is active. */
-    @Suppress("UnusedParameter")
-    fun visibleCards(column: Column): List<Card> = TODO()
+    fun visibleCards(column: Column): List<Card> {
+        val visibleCardIds = loaded?.visibleCardIds ?: return column.cards
+        return column.cards.filter { it.id in visibleCardIds }
+    }
 
     fun column(id: Uuid): Column? =
         loaded
