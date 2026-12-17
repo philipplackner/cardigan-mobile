@@ -12,10 +12,10 @@
 ## 3. Session storage [S1]
 
 - [x] 3.1 [scaffold] Add `StoredSession`, `StoredSessionState`, `SessionStorageError` and `SessionStorage` (design §1) to `core.domain.session`, and `SecureStore` and `MarkedSessionStorage` (design §2, `TODO()` bodies) to `core.data.session`. Leave `NewSession` and `SessionStarter` to 4.1. Verify with `./gradlew :core:data:compileKotlinIosSimulatorArm64 :core:data:compileAndroidMain`.
-- [ ] 3.2 [red] Write C01-C06 from tests.md in `:core:data` commonTest as `MarkedSessionStorageTest`, with the fake `SecureStore`.
-- [ ] 3.3 [green] Implement `MarkedSessionStorage` as design §2 describes. Verify with the tests of 3.2 passing.
-- [ ] 3.4 [plain] Add `KSafeSecureStore`, and the `KSafe` instance in both `coreDataPlatformModule` actuals: the no-backup folder on Android, and on iOS the own folder with the backup exclusion set on the folder (design §2). Implement `deleteFile` with the folder given to KSafe. Bind `SecureStore` and `SessionStorage` in `coreDataModule`. Verify that both platforms compile and the existing tests pass; the behavior is checked by hand in 7.1 to 7.3.
-- [ ] 3.5 [plain] Update `CLAUDE.md` (tech stack, Authentication, Local data): KSafe stores the refresh token and the email, instead of "platform APIs, ask before adding a library". Verify by reading the changed sections.
+- [x] 3.2 [red] Write C01-C06 from tests.md in `:core:data` commonTest as `MarkedSessionStorageTest`, with the fake `SecureStore`.
+- [x] 3.3 [green] Implement `MarkedSessionStorage` as design §2 describes. Verify with the tests of 3.2 passing.
+- [x] 3.4 [plain] Add `KSafeSecureStore`, and the `KSafe` instance in both `coreDataPlatformModule` actuals: the no-backup folder on Android, and on iOS the own folder with the backup exclusion set on the folder (design §2). Implement `deleteFile` with the folder given to KSafe. Bind `SecureStore` and `SessionStorage` in `coreDataModule`. Verify that both platforms compile and the existing tests pass; the behavior is checked by hand in 7.1 to 7.3.
+- [x] 3.5 [plain] Update `CLAUDE.md` (tech stack, Authentication, Local data): KSafe stores the refresh token and the email, instead of "platform APIs, ask before adding a library". Verify by reading the changed sections.
 
 ## 4. Session manager [S2]
 
