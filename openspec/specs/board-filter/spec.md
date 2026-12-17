@@ -1,10 +1,10 @@
-# Spec Delta
+# board-filter Specification
 
 ## Purpose
 
 Defines how the user narrows the cards of the open board in the mobile app with a text search and a label filter: the controls per window class, which cards match, what a filtered board shows, and how long a filter lasts.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Filter controls in the header
 Once the board has loaded, its header SHALL offer a search and a label filter, also on a board without columns or cards. While the board loads and when the load failed, both SHALL be hidden. When the user has no labels, the label filter SHALL be hidden.
@@ -140,7 +140,7 @@ On the phone window class, the search icon SHALL open the search field below the
 - **THEN** the search field is closed
 
 ### Requirement: Search field on wide windows
-On the tablet and desktop window classes, the header SHALL always show the search field, with an X while it holds text. The field SHALL take the space that is left, up to 240 dp and down to 137 dp. If that isn't enough, the board name SHALL be cut off with an ellipsis. No header controls SHALL overlap.
+On the tablet and desktop window classes, the header SHALL always show the search field, with an X while it holds text. The field SHALL take the space that is left, up to 240 dp and down to 137 dp. If that isn't enough, the header SHALL leave out the card count first and then the board key, and cut off the board name with an ellipsis. No header controls SHALL overlap.
 
 #### Scenario: Tablet portrait
 - **WHEN** the board shows in an 834 dp wide window with the sidebar
@@ -155,7 +155,7 @@ On the tablet and desktop window classes, the header SHALL always show the searc
 - **THEN** the search field is 137 dp wide and the name ends with an ellipsis
 
 ### Requirement: Active filter summary
-While a filter is active, a bar SHALL show "{matches} of {all} cards match" and "Clear filters". On wide windows it SHALL also show the quoted search text and the selected labels. On phones the selected labels SHALL show above the bar as chips that can be removed. Selected labels SHALL be sorted by name and scroll sideways when they don't fit. The label filter button SHALL show the number of selected labels.
+While a filter is active, a bar SHALL show "{matches} of {all} cards match" and "Clear filters". On wide windows it SHALL also show the quoted search text, cut off with an ellipsis beyond 240 dp, and the selected labels. On phones the selected labels SHALL show above the bar as chips that can be removed. Selected labels SHALL be sorted by name and scroll sideways when they don't fit. The label filter button SHALL show the number of selected labels.
 
 #### Scenario: Wide window
 - **WHEN** the text is ` token `, `api` is selected and 2 of 12 cards match

@@ -1,10 +1,10 @@
-# Spec Delta
+# card-moves Specification
 
 ## Purpose
 
 Defines how cards are moved within and between the columns of the open board in the mobile app: by drag & drop, by accessibility action, how moves are saved in the background, and what happens when one fails.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Lifting a card
 A long press with a finger or stylus on a card tile SHALL lift the card. A mouse SHALL lift it once the pressed pointer has moved past the platform's drag threshold, without waiting. A smaller movement SHALL still count as a click. Lifting SHALL trigger a light vibration where the device supports it. A short tap or click SHALL still open the card, and a swipe SHALL still scroll.
@@ -92,8 +92,15 @@ While a card is dragged near the left or right edge of the board, the board SHAL
 - **WHEN** a column is scrolled down and the user holds a dragged card above the board's top edge, within that column's left and right edges
 - **THEN** the column scrolls up until its start, and releasing there puts the card back and sends nothing
 
+### Requirement: Auto-scroll next to a cutout
+On the left and right, the 56 dp of "Auto-scroll" SHALL start where a display cutout or system bar ends, and the part under it SHALL count as near too.
+
+#### Scenario: Cutout in landscape
+- **WHEN** a display cutout covers the left 52 dp of the board and the user holds a dragged card 30 dp to the right of the cutout, with more columns to the left
+- **THEN** the board scrolls left
+
 ### Requirement: Auto-scroll hint on phones
-On the phone window class, the left and right edge SHALL show the auto-scroll hint while a card is dragged near that edge and the board can still scroll that way. The tablet and desktop window classes SHALL show no hint.
+On the phone window class, the left and right edge SHALL show the auto-scroll hint while a card is dragged near that edge and the board can still scroll that way. The hint SHALL also cover a display cutout or system bar at that edge, with its arrow beside it. The tablet and desktop window classes SHALL show no hint.
 
 #### Scenario: More columns on the right
 - **WHEN** a card is dragged near the right edge on a phone and more columns follow
