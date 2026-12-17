@@ -72,7 +72,7 @@ The reports SHALL leave out every `@Composable` function, previews included. The
 
 #### Scenario: Generated and wiring code is excluded
 - **WHEN** a report is generated for all modules
-- **THEN** it lists no BuildKonfig class, no Compose resources (`Res`) class, no class in a `di` or `fixture` package, and no class whose name matches `*Debug*Overlay*` (today `DebugSessionOverlay`)
+- **THEN** it lists no BuildKonfig class, no Compose resources (`Res`) class, no class in a `di` or `fixture` package, and no class whose name matches `*Debug*Overlay*`
 
 #### Scenario: androidMain actual is excluded
 - **WHEN** a report is generated for `:core:domain`
@@ -92,6 +92,7 @@ The reports SHALL leave out every `@Composable` function, previews included. The
 #### Scenario: Mutation-only exclusions stay measured
 - **WHEN** a report is generated for all modules
 - **THEN** inline functions such as `safeCall`, the NavController helpers in `AppShellKt`, `UiText.asStringAsync` and `HttpClientFactory` are still measured
+
 ### Requirement: Report for a chosen set of modules
 `coverageReport` SHALL accept an optional `coverage.modules` property: a comma-separated list of Gradle project paths. With the property, the report SHALL cover exactly those modules. Without it, the report SHALL cover every opted-in module. An unknown path, or a module that hasn't opted in, SHALL fail the command before any test runs. Entries are trimmed, empty entries and duplicates are ignored, and an empty value means every opted-in module.
 
