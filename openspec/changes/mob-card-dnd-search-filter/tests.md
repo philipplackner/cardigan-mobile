@@ -1208,6 +1208,7 @@ The acceptance tests build `CardMoveQueue` and a fake `CardMoveRepository` only 
 - Act: `moveCard(...)`.
 - Expect: `Result.Error(CardMoveError.Failed)` both times.
 - Must fail when: the release build binds nothing or the temporary in-memory data.
+- Note: the binding part (`AppModulesTest.boardSourcesFailUntilTheConnectChanges`) was dropped. The user decided this on 2026-12-17: tests that only resolve Koin definitions or only test stand-ins are removed.
 
 ### `CardMoveQueue` (`:feature:boards:presentation`, package `detail`)
 
@@ -1750,6 +1751,7 @@ Arrange for all: `FakeCardMoveRepository`, `FakeToastController`, a real `BoardL
 - Act: resolve `CardMoveQueue` twice, `getAll<SessionScopedStore>()`, `AppToastController`, `ToastController`, `BoardViewModel` and `DeleteBoardViewModel`.
 - Expect: the same queue both times. The stores are exactly the board repository, that queue and the app's toast controller, in any order. `ToastController` is that same toast controller. Both ViewModels resolve.
 - Must fail when: sign-out clears another toast controller than the one that shows toasts, or the queue is a factory, so the delete dialog talks to another queue than the board.
+- Note: the part that resolves `BoardViewModel` and `DeleteBoardViewModel` was dropped. The user decided this on 2026-12-17: tests that only resolve Koin definitions or only test stand-ins are removed.
 
 ### C50: Many selected labels
 - Source: `board-filter` > Active filter summary ("sorted by name and scroll sideways")
