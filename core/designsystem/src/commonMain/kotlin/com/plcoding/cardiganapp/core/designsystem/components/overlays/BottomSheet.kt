@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.plcoding.cardiganapp.core.designsystem.components.inputs.Option
 import com.plcoding.cardiganapp.core.designsystem.components.labels.Label
@@ -33,6 +35,7 @@ import com.plcoding.cardiganapp.core.designsystem.components.labels.LabelColor
 import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.designsystem.theme.WindowClass
 import com.plcoding.cardiganapp.core.designsystem.theme.dropShadow
+import kotlin.math.roundToInt
 
 private val HandleWidth = 36.dp
 private val HandleHeight = 4.dp
@@ -53,9 +56,12 @@ fun BottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier =
-            modifier
-                .dropShadow(shape, AppTheme.shadows.popover)
-                .topBorder(shape),
+            modifier.atSheetOffset(
+                sheetState,
+                Modifier
+                    .dropShadow(shape, AppTheme.shadows.popover)
+                    .topBorder(shape),
+            ),
         sheetState = sheetState,
         shape = shape,
         containerColor = AppTheme.colors.background.surface,
@@ -67,6 +73,25 @@ fun BottomSheet(
         SheetContent(content = content)
     }
 }
+
+// why: ModalBottomSheet moves the sheet inside its modifier, so a plain decoration stays at the top of the screen.
+@OptIn(ExperimentalMaterial3Api::class)
+private fun Modifier.atSheetOffset(
+    sheetState: SheetState,
+    decoration: Modifier,
+): Modifier =
+    offset { IntOffset(0, sheetState.offsetOrZero()) }
+        .then(decoration)
+        .offset { IntOffset(0, -sheetState.offsetOrZero()) }
+
+@OptIn(ExperimentalMaterial3Api::class)
+private fun SheetState.offsetOrZero(): Int =
+    try {
+        requireOffset().roundToInt()
+    } catch (ignored: IllegalStateException) {
+        // The sheet has no offset before its first layout.
+        0
+    }
 
 @Composable
 private fun sheetShape(): Shape = RoundedCornerShape(topStart = AppTheme.radius.r16, topEnd = AppTheme.radius.r16)
