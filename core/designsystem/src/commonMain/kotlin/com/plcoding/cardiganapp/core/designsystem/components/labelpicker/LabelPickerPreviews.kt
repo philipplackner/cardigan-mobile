@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.plcoding.cardiganapp.core.designsystem.components.labels.LabelColor
 import com.plcoding.cardiganapp.core.designsystem.components.overlays.BottomSheetPreviewSurface
@@ -68,6 +69,7 @@ private fun PickerPreview(
 @Composable
 private fun PickerPreviewFrame(
     windowClass: WindowClass,
+    popoverWidth: Dp = 300.dp,
     content: @Composable () -> Unit,
 ) {
     Box(modifier = Modifier.background(AppTheme.colors.background.app).padding(top = AppTheme.space.s32)) {
@@ -75,7 +77,7 @@ private fun PickerPreviewFrame(
             BottomSheetPreviewSurface(modifier = Modifier.width(390.dp)) { content() }
         } else {
             Box(modifier = Modifier.padding(AppTheme.space.s24)) {
-                PopoverSurface(modifier = Modifier.width(300.dp)) { content() }
+                PopoverSurface(modifier = Modifier.width(popoverWidth)) { content() }
             }
         }
     }
@@ -179,3 +181,45 @@ private fun PickerWideNoMatchLightPreview() =
 @Composable
 private fun PickerWideNoMatchDarkPreview() =
     PickerPreview(PickerPreviewState.NoMatch, WindowClass.Desktop, darkTheme = true)
+
+@Composable
+private fun FilterPreview(
+    windowClass: WindowClass,
+    darkTheme: Boolean,
+    query: String = "",
+) {
+    AppTheme(darkTheme = darkTheme, windowClass = windowClass) {
+        PickerPreviewFrame(windowClass = windowClass, popoverWidth = 280.dp) {
+            LabelFilterContent(
+                options = previewOptions,
+                selectedIds = setOf("api"),
+                onToggle = {},
+                query = query,
+                onQueryChange = {},
+                matchCount = 6,
+                onClear = {},
+                onClose = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Label filter · Phone · Light", widthDp = 390)
+@Composable
+private fun FilterPhoneLightPreview() = FilterPreview(WindowClass.Phone, darkTheme = false)
+
+@Preview(name = "Label filter · Phone · Dark", widthDp = 390)
+@Composable
+private fun FilterPhoneDarkPreview() = FilterPreview(WindowClass.Phone, darkTheme = true)
+
+@Preview(name = "Label filter · Desktop · Light")
+@Composable
+private fun FilterDesktopLightPreview() = FilterPreview(WindowClass.Desktop, darkTheme = false)
+
+@Preview(name = "Label filter · Desktop · Dark")
+@Composable
+private fun FilterDesktopDarkPreview() = FilterPreview(WindowClass.Desktop, darkTheme = true)
+
+@Preview(name = "Label filter · Desktop · No match")
+@Composable
+private fun FilterDesktopNoMatchPreview() = FilterPreview(WindowClass.Desktop, darkTheme = false, query = "zzz")

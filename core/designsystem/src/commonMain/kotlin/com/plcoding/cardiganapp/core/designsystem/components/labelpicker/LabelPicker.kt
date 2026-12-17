@@ -179,10 +179,17 @@ private fun pickerBody(
         }
 
         else -> {
-            val matches = filterLabelOptions(options, query)
-            if (matches.isEmpty()) PickerBody.NoMatch(query.trim()) else PickerBody.Rows(matches)
+            optionsBody(options, query)
         }
     }
+
+internal fun optionsBody(
+    options: List<LabelPickerOption>,
+    query: String,
+): PickerBody {
+    val matches = filterLabelOptions(options, query)
+    return if (matches.isEmpty()) PickerBody.NoMatch(query.trim()) else PickerBody.Rows(matches)
+}
 
 @Composable
 private fun PhonePicker(

@@ -2,15 +2,18 @@ package com.plcoding.cardiganapp.feature.boards.presentation.boardlist
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -23,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isCloseTo
 import assertk.assertions.isGreaterThanOrEqualTo
 import cardiganapp.feature.boards.presentation.generated.resources.Res
 import cardiganapp.feature.boards.presentation.generated.resources.board_actions_description
@@ -276,4 +280,45 @@ class BoardListUiTest {
             show(BoardListState(content = BoardListContent.Loading), WindowClass.Desktop)
             onAllNodes(hasText("0 boards")).assertCountEquals(0)
         }
+
+    // The distance from the header's last button to the page's right edge, in dp.
+    private fun ComposeUiTest.lastButtonDistance(width: Dp): Float {
+        val buttons =
+            onAllNodes((hasText("Import") or hasText("New board")) and hasClickAction())
+                .fetchSemanticsNodes()
+                .map { it.boundsInRoot }
+        val headerTop = buttons.minOf { it.top }
+        val right = buttons.filter { it.top - headerTop < with(density) { 20.dp.toPx() } }.maxOf { it.right }
+        return with(density) { (width.toPx() - right).toDp().value }
+    }
+
+    private fun ComposeUiTest.assertLastButtonKeepsItsDistance(
+        windowClass: WindowClass,
+        narrow: Dp,
+        wide: Dp,
+    ) {
+        var width by mutableStateOf(narrow)
+        setContent {
+            AppTheme(darkTheme = false, windowClass = windowClass) {
+                Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(width, 900.dp)) {
+                    BoardListScreen(state = loaded(), onAction = {})
+                }
+            }
+        }
+        waitForIdle()
+        val atNarrow = lastButtonDistance(narrow)
+        runOnUiThread { width = wide }
+        waitForIdle()
+        assertThat(lastButtonDistance(wide)).isCloseTo(atNarrow, 1f)
+    }
+
+    // tests.md: mob-card-dnd-search-filter C72
+    @Test
+    fun headerButtonsStayAtTheRightEdgeOnTablets() =
+        runComposeUiTest { assertLastButtonKeepsItsDistance(WindowClass.Tablet, 700.dp, 834.dp) }
+
+    // tests.md: mob-card-dnd-search-filter C72
+    @Test
+    fun headerButtonsStayAtTheRightEdgeOnDesktops() =
+        runComposeUiTest { assertLastButtonKeepsItsDistance(WindowClass.Desktop, 1000.dp, 1440.dp) }
 }

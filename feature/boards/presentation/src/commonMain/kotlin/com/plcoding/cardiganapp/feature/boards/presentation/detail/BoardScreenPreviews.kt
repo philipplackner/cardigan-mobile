@@ -124,6 +124,22 @@ private val discardState =
         dialog = BoardDialog.DiscardInlineField(InlineTarget.QuickAdd(previewBoard.columns[3].id)),
     )
 
+private fun filtered(filter: BoardFilter) =
+    BoardState(
+        content =
+            BoardLoadState.Loaded(
+                previewBoard,
+                previewLabels.associateBy { it.id },
+                CardMatcher().matchingIds(previewBoard, filter),
+            ),
+        headerHint = hint,
+        filter = filter,
+    )
+
+private val filteredState =
+    filtered(BoardFilter(query = "token", labelIds = labels("api").toSet(), isSearchOpen = true))
+private val noResultsState = filtered(BoardFilter(query = "websocket", isSearchOpen = true))
+
 @Composable
 private fun Preview(
     state: BoardState,
@@ -226,3 +242,27 @@ private fun DeleteEmptyDesktopPreview() = Preview(deleteEmptyState, WindowClass.
 @Preview(name = "Discard changes · Phone", widthDp = 390, heightDp = 844)
 @Composable
 private fun DiscardPhonePreview() = Preview(discardState, WindowClass.Phone)
+
+@Preview(name = "Search + label filter · Phone", widthDp = 390, heightDp = 844)
+@Composable
+private fun FilteredPhonePreview() = Preview(filteredState, WindowClass.Phone)
+
+@Preview(name = "Search + label filter · Phone · Dark", widthDp = 390, heightDp = 844)
+@Composable
+private fun FilteredPhoneDarkPreview() = Preview(filteredState, WindowClass.Phone, darkTheme = true)
+
+@Preview(name = "Search + label filter · Tablet", widthDp = 610, heightDp = 1112)
+@Composable
+private fun FilteredTabletPreview() = Preview(filteredState, WindowClass.Tablet)
+
+@Preview(name = "Search + label filter · Desktop", widthDp = 1440, heightDp = 900)
+@Composable
+private fun FilteredDesktopPreview() = Preview(filteredState, WindowClass.Desktop)
+
+@Preview(name = "No results · Phone", widthDp = 390, heightDp = 844)
+@Composable
+private fun NoResultsPhonePreview() = Preview(noResultsState, WindowClass.Phone)
+
+@Preview(name = "No results · Desktop", widthDp = 1440, heightDp = 900)
+@Composable
+private fun NoResultsDesktopPreview() = Preview(noResultsState, WindowClass.Desktop)

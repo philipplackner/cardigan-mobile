@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,6 +94,12 @@ fun BoardScreen(
     focusRequest: FocusRequest? = null,
 ) {
     val phone = LocalWindowClass.current == WindowClass.Phone
+    val currentOnAction by rememberUpdatedState(onAction)
+    LaunchedEffect(phone) { currentOnAction(BoardAction.LayoutChange(phone)) }
+    // Always composed, so an inline field opened later still gets back first.
+    InlineFieldBackHandler(enabled = phone && state.loaded != null && state.filter.showsPhoneSearch) {
+        onAction(BoardAction.SearchClick)
+    }
     Box(
         modifier =
             modifier
@@ -101,20 +108,59 @@ fun BoardScreen(
     ) {
         ProvideConsumedInsets {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (phone) PhoneHeader(state, onAction) else DesktopHeader(state, onAction)
+                BoardHeader(state, phone, onAction)
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     BoardContent(state, onAction, stripState, focusRequest, phone)
                 }
             }
         }
-        BoardDialogs(state, onAction)
+        BoardOverlays(state, phone, onAction)
     }
+}
+
+@Composable
+private fun BoardHeader(
+    state: BoardState,
+    phone: Boolean,
+    onAction: (BoardAction) -> Unit,
+) {
+    var focusSearch by remember { mutableStateOf(false) }
+    if (phone) {
+        PhoneHeader(
+            state = state,
+            onAction = onAction,
+            onSearchClick = {
+                focusSearch = true
+                onAction(BoardAction.SearchClick)
+            },
+        )
+        if (state.loaded != null) {
+            PhoneFilterTools(state, focusSearch, onSearchFocus = { focusSearch = false }, onAction = onAction)
+        }
+    } else {
+        DesktopHeader(state, onAction)
+    }
+    if (state.loaded != null && state.filter.isActive) FilterBar(state, phone, onAction)
+}
+
+@Composable
+private fun BoardOverlays(
+    state: BoardState,
+    phone: Boolean,
+    onAction: (BoardAction) -> Unit,
+) {
+    if (state.loaded != null) {
+        MatchAnnouncement(state, phone)
+        if (phone) LabelFilterSheet(state, onAction)
+    }
+    BoardDialogs(state, onAction)
 }
 
 @Composable
 private fun PhoneHeader(
     state: BoardState,
     onAction: (BoardAction) -> Unit,
+    onSearchClick: () -> Unit,
 ) {
     val key = state.headerKey
     val loaded = state.loaded
@@ -149,7 +195,10 @@ private fun PhoneHeader(
         },
         actions =
             if (loaded != null) {
-                { BoardMenuButton(onAction, IconButtonSize.Large, IconButtonStyle.Ghost) }
+                {
+                    PhoneFilterButtons(state, onSearchClick, onAction)
+                    BoardMenuButton(onAction, IconButtonSize.Large, IconButtonStyle.Ghost)
+                }
             } else {
                 null
             },
@@ -169,7 +218,10 @@ private fun DesktopHeader(
         meta = if (count > 0) pluralStringResource(Res.plurals.card_count, count, count) else null,
         actions =
             if (loaded != null) {
-                { BoardMenuButton(onAction, IconButtonSize.Medium, IconButtonStyle.Boxed) }
+                {
+                    HeaderFilter(state, onAction)
+                    BoardMenuButton(onAction, IconButtonSize.Medium, IconButtonStyle.Boxed)
+                }
             } else {
                 null
             },
@@ -323,6 +375,7 @@ private fun ColumnStrip(
 ) {
     val board = loaded.content
     val columns = board.columns
+    val addColumnField = state.inlineField?.takeIf { it.target == InlineTarget.AddColumn }
     val columnWidth = if (phone) PhoneColumnWidth else DesktopColumnWidth
     val padding = stripPadding(phone) + contentInsets()
     val layoutDirection = LocalLayoutDirection.current
@@ -350,6 +403,8 @@ private fun ColumnStrip(
                 val field = state.inlineField?.takeIf { (it.target as? InlineTarget.QuickAdd)?.columnId == column.id }
                 BoardViewColumn(
                     column = column,
+                    cards = state.visibleCards(column),
+                    isFiltered = loaded.visibleCardIds != null,
                     boardKey = board.board.key,
                     labelsById = loaded.labelsById,
                     canMoveLeft = index > 0,
@@ -364,16 +419,17 @@ private fun ColumnStrip(
                             .heightIn(max = maxColumnHeight.coerceAtLeast(0.dp)),
                 )
             }
-            item(key = ADD_COLUMN_KEY) {
-                val field = state.inlineField?.takeIf { it.target == InlineTarget.AddColumn }
-                if (field != null) {
+            if (addColumnField != null) {
+                item(key = ADD_COLUMN_KEY) {
                     AddColumnForm(
-                        field = field,
+                        field = addColumnField,
                         focusRequest = focusRequest?.takeIf { it.target == InlineTarget.AddColumn },
                         onAction = onAction,
                         modifier = Modifier.width(DesktopColumnWidth),
                     )
-                } else {
+                }
+            } else if (loaded.visibleCardIds == null) {
+                item(key = ADD_COLUMN_KEY) {
                     AddColumnButton(
                         text = stringResource(Res.string.board_view_add_column),
                         onClick = { onAction(BoardAction.OpenAddColumn) },

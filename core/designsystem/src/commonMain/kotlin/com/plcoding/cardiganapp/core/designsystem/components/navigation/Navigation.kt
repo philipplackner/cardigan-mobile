@@ -33,12 +33,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.plcoding.cardiganapp.core.designsystem.components.actions.CardiganButton
@@ -55,6 +57,7 @@ import com.plcoding.cardiganapp.core.designsystem.theme.dropShadow
 
 private val NavIconSize = 16.dp
 private val PageHeaderMinHeight = 60.dp
+private val MinTitleWidth = 32.dp
 
 enum class NavItemState {
     Default,
@@ -240,8 +243,10 @@ fun Sidebar(
 }
 
 /**
- * Title bar of a page on tablet and desktop. Buttons, search and filters go in [actions]. Its
- * background runs under the status bar and display cutout; the content is padded by them.
+ * Title bar of a page on tablet and desktop. Buttons, search and filters go in [actions]. They stay
+ * at the end and can use all space the title leaves free. If even their minimum width doesn't fit,
+ * the title is cut off. Its background runs under the status bar and display cutout; the content is
+ * padded by them.
  */
 @Composable
 fun PageHeader(
@@ -254,7 +259,7 @@ fun PageHeader(
     val colors = AppTheme.colors
     val lineColor = colors.border.default
     val lineWidth = AppTheme.space.s1
-    Row(
+    PageHeaderLayout(
         modifier =
             modifier
                 .fillMaxWidth()
@@ -266,30 +271,79 @@ fun PageHeader(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ).heightIn(min = PageHeaderMinHeight)
                 .padding(horizontal = AppTheme.space.s20, vertical = AppTheme.space.s12),
-        horizontalArrangement = Arrangement.spacedBy(AppTheme.space.s10),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.semantics { heading() },
-            style = AppTheme.textStyles.sans18SemiBold120LsMinus1_5,
-            color = colors.text.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (boardKey != null) Key(key = boardKey)
-        if (meta !=
-            null
-        ) {
-            Text(text = meta, style = AppTheme.textStyles.mono12Regular100, color = colors.text.muted, maxLines = 1)
-        }
-        Box(modifier = Modifier.weight(1f))
-        if (actions != null) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(AppTheme.space.s10),
-                verticalAlignment = Alignment.CenterVertically,
-                content = actions,
+        gap = AppTheme.space.s10,
+        title = {
+            Text(
+                text = title,
+                modifier = Modifier.semantics { heading() },
+                style = AppTheme.textStyles.sans18SemiBold120LsMinus1_5,
+                color = colors.text.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+        },
+        details = {
+            if (boardKey != null) Key(key = boardKey)
+            if (meta != null) {
+                Text(text = meta, style = AppTheme.textStyles.mono12Regular100, color = colors.text.muted, maxLines = 1)
+            }
+        },
+        actions = {
+            if (actions != null) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(AppTheme.space.s10),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
+                )
+            }
+        },
+    )
+}
+
+// The details that don't fit next to the actions and a short piece of the title are left out, last one first.
+@Composable
+private fun PageHeaderLayout(
+    gap: Dp,
+    title: @Composable () -> Unit,
+    details: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        contents = listOf(title, details, actions),
+        modifier = modifier,
+    ) { (titles, detailItems, actionItems), constraints ->
+        val gapPx = gap.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val width = constraints.maxWidth
+        val minActions = actionItems.sumOf { it.minIntrinsicWidth(constraints.maxHeight) + gapPx }
+        val minTitle =
+            titles
+                .single()
+                .maxIntrinsicWidth(constraints.maxHeight)
+                .coerceAtMost(MinTitleWidth.roundToPx())
+
+        var free = width - minActions
+        val shownDetails =
+            detailItems.map { it.measure(loose) }.takeWhile { detail ->
+                free -= detail.width + gapPx
+                free >= minTitle
+            }
+        val detailsWidth = shownDetails.sumOf { it.width + gapPx }
+        val titlePlaceable =
+            titles.single().measure(loose.copy(maxWidth = (width - minActions - detailsWidth).coerceAtLeast(0)))
+        val actionsMaxWidth = (width - titlePlaceable.width - detailsWidth - gapPx).coerceAtLeast(0)
+        val shownActions = actionItems.map { it.measure(loose.copy(maxWidth = actionsMaxWidth)) }
+
+        val start = listOf(titlePlaceable) + shownDetails
+        val height = (start + shownActions).maxOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) {
+            var x = 0
+            start.forEach {
+                it.placeRelative(x, (height - it.height) / 2)
+                x += it.width + gapPx
+            }
+            shownActions.forEach { it.placeRelative(width - it.width, (height - it.height) / 2) }
         }
     }
 }

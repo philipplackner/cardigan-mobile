@@ -42,6 +42,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cardiganapp.feature.boards.presentation.generated.resources.Res
+import cardiganapp.feature.boards.presentation.generated.resources.board_filter_column_count
+import cardiganapp.feature.boards.presentation.generated.resources.board_filter_column_empty
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_add_card
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_add_card_to
 import cardiganapp.feature.boards.presentation.generated.resources.board_view_add_column
@@ -86,10 +88,12 @@ import com.plcoding.cardiganapp.core.designsystem.components.labels.Label as Lab
 import com.plcoding.cardiganapp.core.designsystem.components.labels.LabelColor as PaletteColor
 import com.plcoding.cardiganapp.core.domain.label.LabelColor as DomainLabelColor
 
-/** One column: header with its menu, the cards in a pull-to-refresh scroll, and quick add. */
+/** One column: header with its menu, the visible [cards] in a pull-to-refresh scroll, and quick add. */
 @Composable
 internal fun BoardViewColumn(
     column: Column,
+    cards: List<Card>,
+    isFiltered: Boolean,
     boardKey: String,
     labelsById: Map<Uuid, Label>,
     canMoveLeft: Boolean,
@@ -107,17 +111,30 @@ internal fun BoardViewColumn(
     BoardColumn(
         name = column.name,
         count =
-            column.cards.size
-                .toString(),
+            if (isFiltered) {
+                stringResource(Res.string.board_filter_column_count, cards.size, column.cards.size)
+            } else {
+                cards.size.toString()
+            },
         modifier = modifier.testTag(BoardTestTags.column(column.name)),
         menuButton = { ColumnMenuButton(column, canMoveLeft, canMoveRight, onAction) },
-        addCard = if (quickAdd == null) ({ ColumnAddCardButton(column, onAction) }) else null,
+        addCard = if (quickAdd == null && !isFiltered) ({ ColumnAddCardButton(column, onAction) }) else null,
     ) {
         RefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { onAction(BoardAction.Refresh(column.id)) },
         ) {
-            ColumnCards(column, boardKey, labelsById, quickAdd, focusRequest, scrollState, onAction)
+            ColumnCards(
+                column.name,
+                cards,
+                isFiltered,
+                boardKey,
+                labelsById,
+                quickAdd,
+                focusRequest,
+                scrollState,
+                onAction,
+            )
         }
     }
 }
@@ -145,7 +162,9 @@ private fun ColumnAddCardButton(
 
 @Composable
 private fun ColumnCards(
-    column: Column,
+    columnName: String,
+    cards: List<Card>,
+    isFiltered: Boolean,
     boardKey: String,
     labelsById: Map<Uuid, Label>,
     quickAdd: InlineField?,
@@ -158,13 +177,19 @@ private fun ColumnCards(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .testTag(BoardTestTags.columnCards(column.name)),
+                .testTag(BoardTestTags.columnCards(columnName)),
         verticalArrangement = Arrangement.spacedBy(AppTheme.space.s8),
     ) {
-        column.cards.forEach { card ->
+        cards.forEach { card ->
             CardTile(card, boardKey, labelsById, onAction)
         }
-        if (column.cards.isEmpty() && quickAdd == null) NoCardsYet()
+        if (cards.isEmpty() && quickAdd == null) {
+            EmptyColumn(
+                stringResource(
+                    if (isFiltered) Res.string.board_filter_column_empty else Res.string.board_view_no_cards,
+                ),
+            )
+        }
         if (quickAdd != null) QuickAddForm(quickAdd, focusRequest, onAction)
     }
 }
@@ -269,10 +294,10 @@ private fun CardTile(
 internal fun DomainLabelColor.toPalette(): PaletteColor = PaletteColor.valueOf(name)
 
 @Composable
-private fun NoCardsYet() {
+private fun EmptyColumn(text: String) {
     val shape = RoundedCornerShape(AppTheme.radius.r8)
     Text(
-        text = stringResource(Res.string.board_view_no_cards),
+        text = text,
         modifier =
             Modifier
                 .fillMaxWidth()

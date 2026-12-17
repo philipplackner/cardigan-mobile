@@ -1,5 +1,14 @@
 package com.plcoding.cardiganapp.feature.labels.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -18,9 +27,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isCloseTo
 import assertk.assertions.isTrue
+import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
 import com.plcoding.cardiganapp.core.designsystem.theme.WindowClass
 import com.plcoding.cardiganapp.core.domain.label.LabelColor
 import com.plcoding.cardiganapp.core.domain.util.Result
@@ -216,4 +229,44 @@ class LabelsRootStatesUiTest {
             onAllNodes(refreshButton, useUnmergedTree = true).assertCountEquals(0)
             onNodeWithTag(LabelsTestTags.LIST).assertExists()
         }
+
+    private fun ComposeUiTest.assertNewLabelKeepsItsDistance(
+        windowClass: WindowClass,
+        narrow: Dp,
+        wide: Dp,
+    ) {
+        repository.returnLabels(api, bug)
+        var width by mutableStateOf(narrow)
+        setContent {
+            AppTheme(darkTheme = false, windowClass = windowClass) {
+                Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(width, 900.dp)) {
+                    val viewModel = remember { LabelsViewModel(repository, toasts) }
+                    LabelsRoot(onBack = {}, viewModel = viewModel)
+                }
+            }
+        }
+        awaitRow(api)
+
+        fun distance(width: Dp): Float {
+            val right =
+                button("New label")
+                    .fetchSemanticsNode()
+                    .boundsInRoot.right
+            return with(density) { (width.toPx() - right).toDp().value }
+        }
+        val atNarrow = distance(narrow)
+        runOnUiThread { width = wide }
+        waitForIdle()
+        assertThat(distance(wide)).isCloseTo(atNarrow, 1f)
+    }
+
+    // tests.md: mob-card-dnd-search-filter C72
+    @Test
+    fun newLabelStaysAtTheRightEdgeOnTablets() =
+        runComposeUiTest { assertNewLabelKeepsItsDistance(WindowClass.Tablet, 700.dp, 834.dp) }
+
+    // tests.md: mob-card-dnd-search-filter C72
+    @Test
+    fun newLabelStaysAtTheRightEdgeOnDesktops() =
+        runComposeUiTest { assertNewLabelKeepsItsDistance(WindowClass.Desktop, 1000.dp, 1440.dp) }
 }

@@ -229,8 +229,9 @@ internal fun SearchField(
     )
 }
 
+/** A text button without padding, for links next to other text. */
 @Composable
-internal fun TextLink(
+fun TextLink(
     text: String,
     onClick: () -> Unit,
     style: TextStyle,
