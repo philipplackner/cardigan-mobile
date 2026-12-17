@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -187,16 +188,19 @@ internal fun BoxScope.CardDragOverlay(
     val card = dragState.card ?: return
     val density = LocalDensity.current
     dragState.line?.let { line ->
-        Box(
-            Modifier
-                .align(AbsoluteAlignment.TopLeft)
-                .graphicsLayer {
-                    translationX = line.start.x
-                    translationY = line.start.y - size.height / 2
-                }.width(with(density) { line.width.toDp() })
-                .testTag(BoardTestTags.DROP_INDICATOR),
-        ) {
-            DropIndicator()
+        // Clipped, so the line of a column that is partly scrolled out doesn't cover the sidebar.
+        Box(Modifier.matchParentSize().clipToBounds()) {
+            Box(
+                Modifier
+                    .align(AbsoluteAlignment.TopLeft)
+                    .graphicsLayer {
+                        translationX = line.start.x
+                        translationY = line.start.y - size.height / 2
+                    }.width(with(density) { line.width.toDp() })
+                    .testTag(BoardTestTags.DROP_INDICATOR),
+            ) {
+                DropIndicator()
+            }
         }
     }
     val tile = dragState.tile
