@@ -467,7 +467,7 @@ class BoardViewModel(
                         is Result.Error -> {
                             when (result.error) {
                                 BoardLoadError.BoardNotFound -> reportBoardMissing()
-                                BoardLoadError.Failed -> toast(BoardViewMessages.refreshFailed())
+                                BoardLoadError.Failed -> reportRefreshFailed()
                             }
                         }
                     }
@@ -565,8 +565,14 @@ class BoardViewModel(
     }
 
     private suspend fun reportBoardMissing() {
+        // A move already found it gone. The covering screen stays, and the return reports it (D25).
+        if (goneWhileCovered && !isOnScreen) return
         // The user's own delete explains a missing board, so only a failed delete lets the message through.
         if (!moves.awaitDelete(boardId)) showBoardMissing()
+    }
+
+    private suspend fun reportRefreshFailed() {
+        if (!moves.awaitDelete(boardId)) toast(BoardViewMessages.refreshFailed())
     }
 
     private fun showBoardMissing() {

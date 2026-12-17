@@ -195,7 +195,7 @@ class CardMoveQueue(
             }
 
             else -> {
-                toastController.show(BoardViewMessages.cardMoveFailed(move.displayId, line.sourceName(move)))
+                toastController.show(BoardViewMessages.cardMoveFailed(move.displayId, line.nameOfColumnBackIn(move)))
             }
         }
         _events.emit(CardMoveEvent.Undone(move.boardId, move))
@@ -310,12 +310,14 @@ class CardMoveQueue(
             return position.takeUnless { it == cardIds.indexOf(move.cardId) }
         }
 
-        fun sourceName(move: CardMove): String =
-            confirmed
-                ?.columns
-                ?.firstOrNull { it.id == move.fromColumnId }
-                ?.name
-                ?: move.fromColumnName
+        /** The column an undone [move] leaves the card in. A load may have put it in another one since the drop. */
+        fun nameOfColumnBackIn(move: CardMove): String {
+            val columns = confirmed?.columns.orEmpty()
+            val column =
+                columns.firstOrNull { column -> column.cards.any { it.id == move.cardId } }
+                    ?: columns.firstOrNull { it.id == move.fromColumnId }
+            return column?.name ?: move.fromColumnName
+        }
 
         suspend fun awaitDeleteAnswer() {
             while (true) {
