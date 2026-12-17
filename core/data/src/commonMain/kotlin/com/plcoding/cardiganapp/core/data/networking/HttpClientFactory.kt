@@ -20,7 +20,10 @@ object HttpClientFactory {
     /** Also used as the socket timeout. */
     val REQUEST_TIMEOUT: Duration = 30.seconds
 
-    /** [logHttp] logs every request and response in full through Kermit; pass `true` in debug builds only. */
+    /**
+     * [logHttp] logs every request and response in full through Kermit; pass `true` in debug builds only.
+     * With [accessTokens], requests carry the access token and share one refresh after a 401.
+     */
     fun create(
         engine: HttpClientEngine,
         logHttp: Boolean = false,
@@ -41,6 +44,7 @@ object HttpClientFactory {
                     logger = KermitHttpLogger
                 }
             }
+            if (accessTokens != null) installSessionAuth(accessTokens)
             defaultRequest {
                 contentType(ContentType.Application.Json)
             }

@@ -195,5 +195,7 @@ internal fun Exception.toCommonNetworkError(): DataError.Network =
         // Ktor wraps body decoding failures in JsonConvertException, not SerializationException.
         is SerializationException, is ContentConvertException -> DataError.Network.SERIALIZATION
 
+        is SessionRefreshException -> error
+
         else -> DataError.Network.UNKNOWN
     }
