@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -13,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.plcoding.cardiganapp.core.designsystem.icons.CardiganIcons
 import com.plcoding.cardiganapp.core.designsystem.theme.AppTheme
@@ -26,12 +28,14 @@ enum class ScrollHintDirection { Left, Right }
 
 /**
  * Shows at a phone's board edge that holding a dragged card there scrolls the board. The caller sets
- * the height and places it at the edge.
+ * the height and places it at the edge. [edgeInset] is the part of that edge under a display cutout or a
+ * system bar: the hint gets wider by it, and the arrow stays next to it.
  */
 @Composable
 fun AutoScrollHint(
     direction: ScrollHintDirection,
     modifier: Modifier = Modifier,
+    edgeInset: Dp = 0.dp,
 ) {
     val accent = AppTheme.colors.accent.default
     val isLeft = direction == ScrollHintDirection.Left
@@ -39,8 +43,9 @@ fun AutoScrollHint(
     Box(
         modifier =
             modifier
-                .width(HintWidth)
-                .background(Brush.horizontalGradient(if (isLeft) colors.reversed() else colors)),
+                .width(HintWidth + edgeInset)
+                .background(Brush.horizontalGradient(if (isLeft) colors.reversed() else colors))
+                .absolutePadding(left = if (isLeft) edgeInset else 0.dp, right = if (isLeft) 0.dp else edgeInset),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

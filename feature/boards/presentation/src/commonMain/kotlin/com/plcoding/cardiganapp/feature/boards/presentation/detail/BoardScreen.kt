@@ -389,11 +389,12 @@ private fun ColumnStrip(
     val columns = board.columns
     val addColumnField = state.inlineField?.takeIf { it.target == InlineTarget.AddColumn }
     val columnWidth = if (phone) PhoneColumnWidth else DesktopColumnWidth
-    val padding = stripPadding(phone) + contentInsets()
+    val insets = contentInsets()
+    val padding = stripPadding(phone) + insets
     val layoutDirection = LocalLayoutDirection.current
     val currentOnAction by rememberUpdatedState(onAction)
     val dragState = remember { BoardDragState() }
-    CardDragEffects(dragState, stripState, board)
+    CardDragEffects(dragState, stripState, board, insets)
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val maxColumnHeight = maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()
         LazyRow(
@@ -460,7 +461,7 @@ private fun ColumnStrip(
                 }
             }
         }
-        CardDragOverlay(dragState, board.board.key, loaded.labelsById, phone)
+        CardDragOverlay(dragState, board.board.key, loaded.labelsById, phone, insets)
     }
 }
 

@@ -4,6 +4,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
@@ -148,6 +149,7 @@ internal fun CardDragEffects(
     dragState: BoardDragState,
     stripState: LazyListState,
     board: BoardContent,
+    insets: PaddingValues,
 ) {
     val density = LocalDensity.current
     val lineGap =
@@ -155,11 +157,22 @@ internal fun CardDragEffects(
             AppTheme.space.s8
                 .toPx()
         }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val layoutDirection = LocalLayoutDirection.current
+    val isRtl = layoutDirection == LayoutDirection.Rtl
+    val leftInset = insets.calculateLeftPadding(layoutDirection)
+    val rightInset = insets.calculateRightPadding(layoutDirection)
     val isDragging = dragState.card != null
-    LaunchedEffect(isDragging, density, isRtl) {
+    LaunchedEffect(isDragging, density, isRtl, leftInset, rightInset) {
         if (!isDragging) return@LaunchedEffect
-        val limits = with(density) { AutoScrollLimits(AutoScrollEdge.toPx(), AutoScrollMaxSpeed.toPx()) }
+        val limits =
+            with(density) {
+                AutoScrollLimits(
+                    edgeSize = AutoScrollEdge.toPx(),
+                    maxSpeed = AutoScrollMaxSpeed.toPx(),
+                    leftInset = leftInset.toPx(),
+                    rightInset = rightInset.toPx(),
+                )
+            }
         var last = withFrameNanos { it }
         while (true) {
             withFrameNanos { now ->
@@ -184,6 +197,7 @@ internal fun BoxScope.CardDragOverlay(
     boardKey: String,
     labelsById: Map<Uuid, Label>,
     phone: Boolean,
+    insets: PaddingValues,
 ) {
     val card = dragState.card ?: return
     val density = LocalDensity.current
@@ -223,8 +237,15 @@ internal fun BoxScope.CardDragOverlay(
     val hint = dragState.hint
     if (phone && hint != null) {
         val isLeft = hint == ScrollHintDirection.Left
+        val layoutDirection = LocalLayoutDirection.current
         AutoScrollHint(
             direction = hint,
+            edgeInset =
+                if (isLeft) {
+                    insets.calculateLeftPadding(layoutDirection)
+                } else {
+                    insets.calculateRightPadding(layoutDirection)
+                },
             modifier =
                 Modifier
                     .align(if (isLeft) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)

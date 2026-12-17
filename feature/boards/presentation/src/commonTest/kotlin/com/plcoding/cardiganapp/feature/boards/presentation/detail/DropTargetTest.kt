@@ -164,4 +164,32 @@ class DropTargetTest {
         listOf(0f, -1f, -5000f).forEach { assertThat(speedAt(it), "position $it").isCloseTo(-900f, 0.01f) }
         listOf(400f, 401f, 5000f).forEach { assertThat(speedAt(it), "position $it").isCloseTo(900f, 0.01f) }
     }
+
+    private fun speedWithCutoutAt(position: Float) =
+        autoScrollSpeed(
+            position = position,
+            viewportSize = 400f,
+            edgeSize = 56f,
+            maxSpeed = 900f,
+            startInset = 50f,
+            endInset = 20f,
+        )
+
+    @Test
+    fun theEdgeZonesStartInsideTheCutout() {
+        assertThat(speedWithCutoutAt(106f), "start zone's inner end").isCloseTo(0f, 0f)
+        assertThat(speedWithCutoutAt(78f), "middle of the start zone").isCloseTo(-450f, 0.01f)
+        assertThat(speedWithCutoutAt(324f), "end zone's inner end").isCloseTo(0f, 0f)
+        assertThat(speedWithCutoutAt(352f), "middle of the end zone").isCloseTo(450f, 0.01f)
+    }
+
+    @Test
+    fun theSpeedIsHighestNextToTheCutoutAndUnderIt() {
+        listOf(50f, 25f, 0f).forEach {
+            assertThat(speedWithCutoutAt(it), "position $it").isCloseTo(-900f, 0f)
+        }
+        listOf(380f, 390f, 400f).forEach {
+            assertThat(speedWithCutoutAt(it), "position $it").isCloseTo(900f, 0f)
+        }
+    }
 }

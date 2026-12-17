@@ -110,7 +110,15 @@ internal class BoardDragState {
         isRtl: Boolean,
     ) {
         val size = strip?.size?.toSize() ?: return
-        val toTheRight = autoScrollSpeed(pointer.x, size.width, limits.edgeSize, limits.maxSpeed)
+        val toTheRight =
+            autoScrollSpeed(
+                position = pointer.x,
+                viewportSize = size.width,
+                edgeSize = limits.edgeSize,
+                maxSpeed = limits.maxSpeed,
+                startInset = limits.leftInset,
+                endInset = limits.rightInset,
+            )
         val canScrollRight = if (isRtl) stripState.canScrollBackward else stripState.canScrollForward
         val canScrollLeft = if (isRtl) stripState.canScrollForward else stripState.canScrollBackward
         hint =
@@ -201,10 +209,15 @@ internal data class DropLine(
     val width: Float,
 )
 
-/** How near the edge auto-scroll starts, in px, and its speed at the edge, in px per second. */
+/**
+ * How near the edge auto-scroll starts, in px, and its speed at the edge, in px per second. [leftInset] and
+ * [rightInset] are the parts of the strip under a display cutout or a system bar, in px.
+ */
 internal class AutoScrollLimits(
     val edgeSize: Float,
     val maxSpeed: Float,
+    val leftInset: Float,
+    val rightInset: Float,
 )
 
 /** Where a composed column and its tiles are. */

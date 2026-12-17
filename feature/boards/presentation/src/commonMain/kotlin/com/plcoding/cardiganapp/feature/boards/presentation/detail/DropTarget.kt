@@ -46,15 +46,18 @@ fun dropTargetAt(
 
 /**
  * Pixels per second: 0 outside the edge zones, rising to [maxSpeed] at the edge, negative towards the start.
- * Beyond the edge it stays at [maxSpeed].
+ * Beyond the edge it stays at [maxSpeed]. The edges are [startInset] and [endInset] inside the viewport, so
+ * a display cutout doesn't cover the zones.
  */
 fun autoScrollSpeed(
     position: Float,
     viewportSize: Float,
     edgeSize: Float,
     maxSpeed: Float,
+    startInset: Float = 0f,
+    endInset: Float = 0f,
 ): Float {
-    val towardsStart = ((edgeSize - position) / edgeSize).coerceIn(0f, 1f)
-    val towardsEnd = ((position - (viewportSize - edgeSize)) / edgeSize).coerceIn(0f, 1f)
+    val towardsStart = ((startInset + edgeSize - position) / edgeSize).coerceIn(0f, 1f)
+    val towardsEnd = ((position - (viewportSize - endInset - edgeSize)) / edgeSize).coerceIn(0f, 1f)
     return maxSpeed * (towardsEnd - towardsStart)
 }
