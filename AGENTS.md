@@ -18,7 +18,7 @@ This file is the project's system prompt. The `kmp-*` skills in `.claude/skills/
 | DI | Koin |
 | Networking | Ktor client (OkHttp on Android, Darwin on iOS), kotlinx.serialization |
 | API contract | Kotlin DTOs **generated** from the backend's OpenAPI spec with OpenAPI Generator, models only (see [API Contract](#api-contract)) |
-| Local storage | No database. Encrypted secure storage for the refresh token (see [Authentication](#authentication)). |
+| Local storage | No database. KSafe stores the refresh token and the signed-in email encrypted (see [Authentication](#authentication)). |
 | Config | BuildKonfig, values from `local.properties` |
 | Resources | Compose Multiplatform resources (`Res.string`, `Res.drawable`, `Res.font`) |
 | Icons | SVGs exported from Figma, converted to vector drawable XML in `:core:designsystem` |
@@ -170,7 +170,7 @@ The backend generates its OpenAPI spec from code and commits it as a snapshot. T
 Scope is **register, login, refresh, logout only**. No email verification, no password reset, no change password, no account or settings screen (log out lives in a menu, as in Figma). Don't build anything beyond that unless asked.
 
 - **Access token:** short-lived JWT, held **in memory only**, sent as `Authorization: Bearer` through Ktor's `Auth` bearer plugin.
-- **Refresh token:** returned in the response body for mobile clients. Stored **encrypted**: iOS Keychain, Android Keystore-backed encryption. Both behind one interface in `:core:domain`, implemented with `expect`/`actual` on the platform APIs in `:core:data`. This replaces the plain DataStore storage in `kmp-data-layer`. Ask before adding a library for it.
+- **Refresh token:** returned in the response body for mobile clients. Stored **encrypted** together with the signed-in email, with the KSafe library (keys in the Android Keystore and the iOS Keychain). It sits behind `SessionStorage` in `:core:domain`, implemented in `:core:data`; only `:core:data` uses it. The store has its own folder that is kept out of backups: the no-backup folder on Android, an excluded folder in Application Support on iOS. This replaces the plain DataStore storage in `kmp-data-layer`.
 - Refresh tokens rotate on every use. Persist the new refresh token before the refreshed request continues. Concurrent `401`s must lead to a single refresh call.
 - On app start, restore the session by calling the refresh endpoint with the stored refresh token.
 - Logout is triggered from menus in other features, so the logout call and session clearing sit behind an interface in `:core:domain`, implemented in `:core:data`.
@@ -181,7 +181,7 @@ Scope is **register, login, refresh, logout only**. No email verification, no pa
 
 ### Local data
 
-The app is network-only for now. There is no Room database and no offline-first sync. Data loaded from the backend lives in memory (ViewModels or in-memory data sources). Ignore the Room, DataStore and offline-first parts of `kmp-data-layer` and `kmp-integration-testing`. Adding persistence is a decision for the user.
+The app is network-only for now. There is no Room database and no offline-first sync. The only data kept on the device is the session (refresh token and email), stored with KSafe (see [Authentication](#authentication)). Data loaded from the backend lives in memory (ViewModels or in-memory data sources). Ignore the Room, DataStore and offline-first parts of `kmp-data-layer` and `kmp-integration-testing`. Adding persistence is a decision for the user.
 
 ### Theme
 
