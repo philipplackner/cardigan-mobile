@@ -84,8 +84,8 @@
 
 ## 11. Integration
 
-- [ ] 11.1 [plain] Run `openspec validate mob-card-dnd-search-filter --strict` and the full check from `.claude/tdd/project.md` (`./gradlew :androidApp:assembleDebug testAndroidHostTest iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64`). Verify both pass.
-- [ ] 11.2 [plain] Run `./gradlew detekt ktlintCheck konsist duplicationCheck coverageDiff`. Verify all pass.
+- [x] 11.1 [plain] Run `openspec validate mob-card-dnd-search-filter --strict` and the full check from `.claude/tdd/project.md` (`./gradlew :androidApp:assembleDebug testAndroidHostTest iosSimulatorArm64Test :composeApp:linkDebugFrameworkIosSimulatorArm64`). Verify both pass.
+- [x] 11.2 [plain] Run `./gradlew detekt ktlintCheck konsist duplicationCheck coverageDiff`. Verify all pass.
 
 ## Workflow follow-up
 
