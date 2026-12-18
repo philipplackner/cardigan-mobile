@@ -174,7 +174,8 @@ class LabelPickerContentUiTest {
             showPicker(host)
             searchField().performTextInput("b")
             waitForIdle()
-            assertThat(host.log).containsExactly(PickerHost.query("b"))
+            // Android's text field reports the old text again when the new one isn't kept.
+            assertThat(host.log - PickerHost.query("")).containsExactly(PickerHost.query("b"))
             assertTag(LabelPickerTestTags.row(apiOption.id), exists = true)
             assertTag(LabelPickerTestTags.row(bugOption.id), exists = true)
             searchField().assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
