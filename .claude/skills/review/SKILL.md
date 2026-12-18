@@ -13,6 +13,8 @@ Review one change and report only **provable BLOCKER and MAJOR findings**. No op
 
 Don't change any code. This skill only reports.
 
+**Run each shell command as its own Bash call**, without `&&`, `;` or `|` chains, `$(...)` or shell variables. Copy values such as the temp folder path from the previous output instead. In CI only single commands from an allowlist are permitted, so a chained command is denied. The local `diff_command` below is the one exception.
+
 ## Agents
 
 | Agent | Runs | Job |
