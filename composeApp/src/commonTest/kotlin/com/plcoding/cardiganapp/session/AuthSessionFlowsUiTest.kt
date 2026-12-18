@@ -30,7 +30,6 @@ import com.plcoding.cardiganapp.core.data.networking.get
 import com.plcoding.cardiganapp.core.domain.label.LabelSource
 import com.plcoding.cardiganapp.core.domain.session.NewSession
 import com.plcoding.cardiganapp.core.domain.session.SessionManager
-import com.plcoding.cardiganapp.core.domain.session.SessionStarter
 import com.plcoding.cardiganapp.core.domain.session.SessionState
 import com.plcoding.cardiganapp.core.domain.session.SessionStorage
 import com.plcoding.cardiganapp.core.domain.session.StoredSession
@@ -166,7 +165,7 @@ class AuthSessionFlowsUiTest {
         awaitLogin()
         val started =
             background.async {
-                koin.get<SessionStarter>().start(NewSession("AT1", "RT1", "ann@example.com"))
+                koin.get<SessionManager>().start(NewSession("AT1", "RT1", "ann@example.com"))
             }
         waitUntil(timeoutMillis = 5_000) { started.isCompleted }
         assertThat(started.getCompleted(), name = "sign-in").isEqualTo(Result.Success(Unit))

@@ -1,8 +1,10 @@
 package com.plcoding.cardiganapp.fakes
 
+import com.plcoding.cardiganapp.core.domain.session.NewSession
 import com.plcoding.cardiganapp.core.domain.session.SessionManager
 import com.plcoding.cardiganapp.core.domain.session.SessionScopedStore
 import com.plcoding.cardiganapp.core.domain.session.SessionState
+import com.plcoding.cardiganapp.core.domain.session.SessionStorageError
 import com.plcoding.cardiganapp.core.domain.session.SignOutReason
 import com.plcoding.cardiganapp.core.domain.util.EmptyResult
 import com.plcoding.cardiganapp.core.domain.util.Result
@@ -24,6 +26,11 @@ class FakeSessionManager(
     override suspend fun restore() {
         restoreCalls++
         restoreTo?.let { state.value = it }
+    }
+
+    override suspend fun start(session: NewSession): EmptyResult<SessionStorageError> {
+        signIn(session.email)
+        return Result.Success(Unit)
     }
 
     override suspend fun logout() {

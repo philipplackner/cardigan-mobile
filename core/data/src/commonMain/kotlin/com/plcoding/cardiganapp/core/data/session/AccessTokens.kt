@@ -3,7 +3,7 @@ package com.plcoding.cardiganapp.core.data.session
 import com.plcoding.cardiganapp.core.domain.util.DataError
 
 /** What the HTTP client needs to know about the session. Features use the `HttpClient` and don't inject this. */
-interface AccessTokens {
+internal interface AccessTokens {
     /** Identifies the running session, or null when signed out. A new login gets a new id. */
     val sessionId: Long?
     val accessToken: String?
@@ -27,7 +27,7 @@ interface AccessTokens {
     )
 }
 
-sealed interface RefreshOutcome {
+internal sealed interface RefreshOutcome {
     /** There is a newer access token; retry. */
     data object Ready : RefreshOutcome
 

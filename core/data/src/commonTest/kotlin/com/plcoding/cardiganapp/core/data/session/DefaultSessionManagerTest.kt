@@ -77,12 +77,12 @@ class DefaultSessionManagerTest {
                     backend.on(REFRESH) { _, _ -> answer() }
                     signInAnn()
 
-                    val outcome = manager.refresh(manager.sessionId, "AT1")
+                    val outcome = tokens.refresh(tokens.sessionId, "AT1")
                     advanceUntilIdle()
 
                     assertThat(outcome, name = name).isEqualTo(RefreshOutcome.Failed(error))
                     assertThat(state, name = name).isEqualTo(signedInAnn)
-                    assertThat(manager.accessToken, name = name).isEqualTo("AT1")
+                    assertThat(tokens.accessToken, name = name).isEqualTo("AT1")
                     assertThat(storage.state, name = name).isEqualTo(annStored)
                     assertThat(events.requests().map { it.path }, name = name).containsExactly(REFRESH)
                 }
@@ -95,7 +95,7 @@ class DefaultSessionManagerTest {
         sessionTest {
             manager.restore()
 
-            assertThat(manager.refresh(null, null)).isEqualTo(RefreshOutcome.SessionEnded)
+            assertThat(tokens.refresh(null, null)).isEqualTo(RefreshOutcome.SessionEnded)
             assertThat(events.requests()).isEmpty()
         }
 
@@ -105,10 +105,10 @@ class DefaultSessionManagerTest {
         sessionTest {
             signInAnn()
 
-            assertThat(manager.refresh(null, null)).isEqualTo(RefreshOutcome.SessionEnded)
+            assertThat(tokens.refresh(null, null)).isEqualTo(RefreshOutcome.SessionEnded)
             assertThat(events.requests()).isEmpty()
             assertThat(state).isEqualTo(signedInAnn)
-            assertThat(manager.accessToken).isEqualTo("AT1")
+            assertThat(tokens.accessToken).isEqualTo("AT1")
             assertThat(storage.state).isEqualTo(annStored)
         }
 
@@ -118,14 +118,14 @@ class DefaultSessionManagerTest {
         sessionTest {
             answerLogout()
             signInAnn()
-            val annId = manager.sessionId
+            val annId = tokens.sessionId
             manager.logout()
             manager.start(bobSession)
 
-            assertThat(manager.refresh(annId, "AT1")).isEqualTo(RefreshOutcome.SessionEnded)
+            assertThat(tokens.refresh(annId, "AT1")).isEqualTo(RefreshOutcome.SessionEnded)
             assertThat(backend.requests(REFRESH)).isEmpty()
             assertThat(state).isEqualTo(signedInBob)
-            assertThat(manager.accessToken).isEqualTo("BT1")
+            assertThat(tokens.accessToken).isEqualTo("BT1")
             assertThat(storage.state).isEqualTo(bobStored)
         }
 
@@ -141,14 +141,14 @@ class DefaultSessionManagerTest {
                 }
             }
             manager.restore()
-            assertThat(manager.accessToken).isNull()
+            assertThat(tokens.accessToken).isNull()
 
-            assertThat(manager.refresh(manager.sessionId, "AT0"), name = "no current token")
+            assertThat(tokens.refresh(tokens.sessionId, "AT0"), name = "no current token")
                 .isEqualTo(RefreshOutcome.Ready)
             assertThat(backend.requests(REFRESH)).hasSize(2)
-            assertThat(manager.accessToken).isEqualTo("AT2")
+            assertThat(tokens.accessToken).isEqualTo("AT2")
 
-            assertThat(manager.refresh(manager.sessionId, null), name = "request sent without a token")
+            assertThat(tokens.refresh(tokens.sessionId, null), name = "request sent without a token")
                 .isEqualTo(RefreshOutcome.Ready)
             assertThat(backend.requests(REFRESH)).hasSize(2)
         }
@@ -165,7 +165,7 @@ class DefaultSessionManagerTest {
             runCurrent()
             assertThat(backend.requests(REFRESH)).hasSize(1)
 
-            val outcome = async { manager.refresh(manager.sessionId, null) }
+            val outcome = async { tokens.refresh(tokens.sessionId, null) }
             runCurrent()
             assertThat(outcome.isCompleted).isFalse()
             assertThat(state).isEqualTo(SessionState.Restoring)
@@ -258,15 +258,15 @@ class DefaultSessionManagerTest {
             val gate = CompletableDeferred<Unit>()
             storage.saveGate = gate
 
-            val outcome = async { manager.refresh(manager.sessionId, "AT1") }
+            val outcome = async { tokens.refresh(tokens.sessionId, "AT1") }
             runCurrent()
             assertThat(backend.answeredCount(REFRESH)).isEqualTo(1)
-            assertThat(manager.accessToken, name = "token while saving").isEqualTo("AT1")
+            assertThat(tokens.accessToken, name = "token while saving").isEqualTo("AT1")
             assertThat(outcome.isCompleted, name = "has an outcome while saving").isFalse()
 
             gate.complete(Unit)
             runCurrent()
-            assertThat(manager.accessToken).isEqualTo("AT2")
+            assertThat(tokens.accessToken).isEqualTo("AT2")
             assertThat(outcome.await()).isEqualTo(RefreshOutcome.Ready)
         }
 
@@ -279,12 +279,12 @@ class DefaultSessionManagerTest {
             }
             answerLogout()
             signInAnn()
-            val id = manager.sessionId
+            val id = tokens.sessionId
 
-            assertThat(manager.refresh(id, "AT1")).isEqualTo(RefreshOutcome.Ready)
-            assertThat(manager.sessionId).isEqualTo(id)
-            assertThat(manager.refresh(id, "AT2")).isEqualTo(RefreshOutcome.Ready)
-            assertThat(manager.sessionId).isEqualTo(id)
+            assertThat(tokens.refresh(id, "AT1")).isEqualTo(RefreshOutcome.Ready)
+            assertThat(tokens.sessionId).isEqualTo(id)
+            assertThat(tokens.refresh(id, "AT2")).isEqualTo(RefreshOutcome.Ready)
+            assertThat(tokens.sessionId).isEqualTo(id)
             manager.logout()
             advanceUntilIdle()
 
@@ -305,23 +305,23 @@ class DefaultSessionManagerTest {
             runCurrent()
             assertThat(result.isCompleted, name = "returned while saving").isFalse()
             assertThat(state, name = "state while saving").isEqualTo(noSession)
-            assertThat(manager.sessionId, name = "id while saving").isNull()
-            assertThat(manager.accessToken, name = "token while saving").isNull()
+            assertThat(tokens.sessionId, name = "id while saving").isNull()
+            assertThat(tokens.accessToken, name = "token while saving").isNull()
 
             gate.complete(Unit)
             assertThat(result.await()).isEqualTo(Result.Success(Unit))
             assertThat(state).isEqualTo(signedInAnn)
-            assertThat(manager.accessToken).isEqualTo("AT1")
-            val firstId = manager.sessionId
+            assertThat(tokens.accessToken).isEqualTo("AT1")
+            val firstId = tokens.sessionId
             assertThat(firstId).isNotNull()
 
             manager.logout()
-            assertThat(manager.sessionId, name = "id after the logout").isNull()
-            assertThat(manager.accessToken, name = "token after the logout").isNull()
+            assertThat(tokens.sessionId, name = "id after the logout").isNull()
+            assertThat(tokens.accessToken, name = "token after the logout").isNull()
 
             signInAnn()
-            assertThat(manager.sessionId).isNotNull()
-            assertThat(manager.sessionId).isNotEqualTo(firstId)
+            assertThat(tokens.sessionId).isNotNull()
+            assertThat(tokens.sessionId).isNotEqualTo(firstId)
         }
 
     // tests.md: mob-auth-connect C17
@@ -356,8 +356,8 @@ class DefaultSessionManagerTest {
 
             assertThat(result).isEqualTo(Result.Error(SessionStorageError))
             assertThat(currentTime, name = "time after start").isEqualTo(before)
-            assertThat(manager.sessionId).isNull()
-            assertThat(manager.accessToken).isNull()
+            assertThat(tokens.sessionId).isNull()
+            assertThat(tokens.accessToken).isNull()
             advanceUntilIdle()
             assertThat(states).containsExactly(expired)
         }
@@ -408,7 +408,7 @@ class DefaultSessionManagerTest {
             val gate = CompletableDeferred<Unit>()
             storage.saveGate = gate
 
-            launch { manager.refresh(manager.sessionId, "AT1") }
+            launch { tokens.refresh(tokens.sessionId, "AT1") }
             runCurrent()
             assertThat(backend.answeredCount(REFRESH)).isEqualTo(1)
             launch { manager.logout() }
@@ -418,7 +418,7 @@ class DefaultSessionManagerTest {
 
             assertThat(storage.state).isEqualTo(StoredSessionState.None)
             assertThat(state).isEqualTo(loggedOut)
-            assertThat(manager.accessToken).isNull()
+            assertThat(tokens.accessToken).isNull()
             assertThat(backend.requests(LOGOUT)).hasSize(1)
         }
 
@@ -441,7 +441,7 @@ class DefaultSessionManagerTest {
                     }
                     answerLogout()
                     signInAnn()
-                    val outcome = async { manager.refresh(manager.sessionId, "AT1") }
+                    val outcome = async { tokens.refresh(tokens.sessionId, "AT1") }
                     runCurrent()
                     assertThat(backend.requests(REFRESH), name = name).hasSize(1)
 
@@ -452,7 +452,7 @@ class DefaultSessionManagerTest {
 
                     assertThat(outcome.await(), name = name).isEqualTo(RefreshOutcome.SessionEnded)
                     assertThat(state, name = name).isEqualTo(signedInBob)
-                    assertThat(manager.accessToken, name = name).isEqualTo("BT1")
+                    assertThat(tokens.accessToken, name = name).isEqualTo("BT1")
                     assertThat(storage.state, name = name).isEqualTo(bobStored)
                     assertThat(backend.sentRefreshTokens(LOGOUT), name = name).containsExactly("RT1")
                 }
@@ -465,17 +465,17 @@ class DefaultSessionManagerTest {
         sessionTest {
             answerLogout()
             signInAnn()
-            val annId = manager.sessionId
+            val annId = tokens.sessionId
             manager.logout()
             manager.start(bobSession)
 
             listOf(annId, null).forEach { id ->
-                manager.onRetryRejected(id, "BT1")
+                tokens.onRetryRejected(id, "BT1")
                 advanceUntilIdle()
 
                 assertThat(state, name = "id $id").isEqualTo(signedInBob)
                 assertThat(storage.state, name = "id $id").isEqualTo(bobStored)
-                assertThat(manager.accessToken, name = "id $id").isEqualTo("BT1")
+                assertThat(tokens.accessToken, name = "id $id").isEqualTo("BT1")
             }
         }
 
@@ -558,13 +558,13 @@ class DefaultSessionManagerTest {
                 }
             }
             signInAnn()
-            val id = manager.sessionId
-            assertThat(manager.refresh(id, "AT1")).isEqualTo(RefreshOutcome.Ready)
+            val id = tokens.sessionId
+            assertThat(tokens.refresh(id, "AT1")).isEqualTo(RefreshOutcome.Ready)
 
-            val current = async { manager.refresh(id, "AT2") }
+            val current = async { tokens.refresh(id, "AT2") }
             runCurrent()
             assertThat(backend.requests(REFRESH)).hasSize(2)
-            val old = async { manager.refresh(id, "AT1") }
+            val old = async { tokens.refresh(id, "AT1") }
             runCurrent()
             assertThat(old.isCompleted, name = "old request has an outcome before the answer").isFalse()
 
@@ -583,9 +583,9 @@ class DefaultSessionManagerTest {
     fun a_cancelled_caller_does_not_stop_the_end_of_a_session() =
         runTest {
             val cases =
-                listOf<Triple<String, Pair<SessionState, Int>, suspend DefaultSessionManager.() -> Unit>>(
-                    Triple("logout", loggedOut to 1) { logout() },
-                    Triple("rejected retry", expired to 0) { onRetryRejected(sessionId, "AT1") },
+                listOf<Triple<String, Pair<SessionState, Int>, suspend SessionHarness.() -> Unit>>(
+                    Triple("logout", loggedOut to 1) { manager.logout() },
+                    Triple("rejected retry", expired to 0) { tokens.onRetryRejected(tokens.sessionId, "AT1") },
                 )
 
             cases.forEach { (name, expected, end) ->
@@ -595,7 +595,7 @@ class DefaultSessionManagerTest {
                     val gate = CompletableDeferred<Unit>()
                     storage.clearGate = gate
 
-                    val caller = launch { manager.end() }
+                    val caller = launch { end() }
                     runCurrent()
                     caller.cancel()
                     gate.complete(Unit)
@@ -603,7 +603,7 @@ class DefaultSessionManagerTest {
 
                     val (expectedState, logoutRequests) = expected
                     assertThat(storage.state, name = name).isEqualTo(StoredSessionState.None)
-                    assertThat(manager.sessionId, name = name).isNull()
+                    assertThat(tokens.sessionId, name = name).isNull()
                     assertThat(state, name = name).isEqualTo(expectedState)
                     assertThat(backend.requests(LOGOUT), name = name).hasSize(logoutRequests)
                 }
@@ -646,16 +646,16 @@ class DefaultSessionManagerTest {
                 if (number == 1) respondTokens("AT2", "RT2") else respondTokens("AT3", "RT3")
             }
             signInAnn()
-            val id = manager.sessionId
-            manager.refresh(id, "AT1")
-            assertThat(manager.refresh(id, "AT2")).isEqualTo(RefreshOutcome.Ready)
+            val id = tokens.sessionId
+            tokens.refresh(id, "AT1")
+            assertThat(tokens.refresh(id, "AT2")).isEqualTo(RefreshOutcome.Ready)
 
-            manager.onRetryRejected(id, "AT2")
+            tokens.onRetryRejected(id, "AT2")
             advanceUntilIdle()
 
             assertThat(state).isEqualTo(signedInAnn)
-            assertThat(manager.sessionId).isEqualTo(id)
-            assertThat(manager.accessToken).isEqualTo("AT3")
+            assertThat(tokens.sessionId).isEqualTo(id)
+            assertThat(tokens.accessToken).isEqualTo("AT3")
             assertThat(storage.state).isEqualTo(annStoredWith("RT3"))
             assertThat(backend.requests(LOGOUT)).isEmpty()
         }
@@ -672,17 +672,17 @@ class DefaultSessionManagerTest {
                 }
             }
             signInAnn()
-            val id = manager.sessionId
-            manager.refresh(id, "AT1")
-            assertThat(manager.refresh(id, "AT2"))
+            val id = tokens.sessionId
+            tokens.refresh(id, "AT1")
+            assertThat(tokens.refresh(id, "AT2"))
                 .isEqualTo(RefreshOutcome.Failed(DataError.Network.SERVICE_UNAVAILABLE))
 
-            manager.onRetryRejected(id, "AT2")
+            tokens.onRetryRejected(id, "AT2")
             advanceUntilIdle()
 
             assertThat(state).isEqualTo(expired)
-            assertThat(manager.sessionId).isNull()
-            assertThat(manager.accessToken).isNull()
+            assertThat(tokens.sessionId).isNull()
+            assertThat(tokens.accessToken).isNull()
             assertThat(storage.state).isEqualTo(StoredSessionState.None)
             assertThat(backend.requests(LOGOUT)).isEmpty()
         }
@@ -717,24 +717,24 @@ class DefaultSessionManagerTest {
                         }
                     }
                     signInAnn()
-                    val id = manager.sessionId
-                    manager.refresh(id, "AT1")
-                    val refresh = async { manager.refresh(id, "AT2") }
+                    val id = tokens.sessionId
+                    tokens.refresh(id, "AT1")
+                    val refresh = async { tokens.refresh(id, "AT2") }
                     runCurrent()
                     assertThat(backend.requests(REFRESH), name = name).hasSize(2)
 
-                    val rejected = launch { manager.onRetryRejected(id, "AT2") }
+                    val rejected = launch { tokens.onRetryRejected(id, "AT2") }
                     runCurrent()
                     assertThat(rejected.isCompleted, name = "$name: returned before the answer").isTrue()
                     assertThat(state, name = "$name: before the answer").isEqualTo(signedInAnn)
-                    assertThat(manager.accessToken, name = "$name: before the answer").isEqualTo("AT2")
+                    assertThat(tokens.accessToken, name = "$name: before the answer").isEqualTo("AT2")
                     assertThat(storage.state, name = "$name: before the answer").isEqualTo(annStoredWith("RT2"))
 
                     gate.complete(Unit)
                     assertThat(refresh.await(), name = name).isEqualTo(late.outcome)
                     advanceUntilIdle()
                     assertThat(state, name = name).isEqualTo(signedInAnn)
-                    assertThat(manager.accessToken, name = name).isEqualTo(late.accessToken)
+                    assertThat(tokens.accessToken, name = name).isEqualTo(late.accessToken)
                     assertThat(storage.state, name = name).isEqualTo(annStoredWith(late.refreshToken))
                     assertThat(backend.requests(REFRESH), name = name).hasSize(2)
                     assertThat(backend.requests(LOGOUT), name = name).isEmpty()

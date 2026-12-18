@@ -281,7 +281,7 @@ class BearerAuthTest {
                 throw noConnectionException()
             }
             signInAnn()
-            val client = HttpClientFactory.create(backend.engine, accessTokens = manager)
+            val client = HttpClientFactory.create(backend.engine, accessTokens = tokens)
 
             val calls = List(3) { async { client.get<CurrentUserDto>(ME) } }
             runCurrent()

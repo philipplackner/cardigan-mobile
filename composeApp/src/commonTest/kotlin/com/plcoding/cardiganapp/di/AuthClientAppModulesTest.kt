@@ -5,7 +5,6 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import com.plcoding.cardiganapp.core.domain.session.NewSession
 import com.plcoding.cardiganapp.core.domain.session.SessionManager
-import com.plcoding.cardiganapp.core.domain.session.SessionStarter
 import com.plcoding.cardiganapp.core.domain.session.SessionState
 import com.plcoding.cardiganapp.core.domain.session.SessionStorage
 import com.plcoding.cardiganapp.core.domain.util.Result
@@ -51,7 +50,7 @@ class AuthClientAppModulesTest {
     fun a_wrong_password_while_signed_in_carries_no_token_and_causes_no_refresh() =
         runTest {
             val koin = app.koin
-            val started = koin.get<SessionStarter>().start(NewSession("AT1", "RT1", "ann@example.com"))
+            val started = koin.get<SessionManager>().start(NewSession("AT1", "RT1", "ann@example.com"))
             assertThat(started, name = "sign-in").isEqualTo(Result.Success(Unit))
 
             val result = koin.get<AuthRepository>().login("bob@example.com", "x")

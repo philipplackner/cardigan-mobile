@@ -5,12 +5,12 @@ import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
-import assertk.assertions.isSameInstanceAs
-import com.plcoding.cardiganapp.core.data.session.AccessTokens
 import com.plcoding.cardiganapp.core.domain.label.LabelSource
+import com.plcoding.cardiganapp.core.domain.session.NewSession
 import com.plcoding.cardiganapp.core.domain.session.SessionManager
-import com.plcoding.cardiganapp.core.domain.session.SessionStarter
+import com.plcoding.cardiganapp.core.domain.session.SessionState
 import com.plcoding.cardiganapp.core.domain.session.SessionStorage
+import com.plcoding.cardiganapp.core.domain.util.Result
 import com.plcoding.cardiganapp.fakes.FakeRemoteBoardDataSource
 import com.plcoding.cardiganapp.fakes.FakeSessionStorage
 import com.plcoding.cardiganapp.fakes.summary
@@ -51,22 +51,25 @@ class AppModulesTest {
 
     // tests.md: mob-auth-connect C38
     @Test
-    fun debugAndReleaseBuildsBindTheRealSession() {
-        listOf(true, false).forEach { isDebug ->
-            val koin =
-                koinApplication {
-                    modules(
-                        appModules(isDebug = isDebug) + module { single<SessionStorage> { FakeSessionStorage() } },
-                    )
-                }.also { apps += it }.koin
+    fun debugAndReleaseBuildsBindTheRealSession() =
+        runTest {
+            listOf(true, false).forEach { isDebug ->
+                val koin =
+                    koinApplication {
+                        modules(
+                            appModules(isDebug = isDebug) + module { single<SessionStorage> { FakeSessionStorage() } },
+                        )
+                    }.also { apps += it }.koin
 
-            val sessionManager = koin.get<SessionManager>()
-            assertThat(koin.get<SessionStarter>(), name = "starter, debug $isDebug").isSameInstanceAs(sessionManager)
-            assertThat(koin.get<AccessTokens>(), name = "tokens, debug $isDebug").isSameInstanceAs(sessionManager)
-            assertThat(koin.get<AuthRepository>(), name = "repository, debug $isDebug")
-                .isInstanceOf<KtorAuthRepository>()
+                val sessionManager = koin.get<SessionManager>()
+                val started = sessionManager.start(NewSession("AT1", "RT1", "ann@example.com"))
+                assertThat(started, name = "start, debug $isDebug").isEqualTo(Result.Success(Unit))
+                assertThat(sessionManager.state.value, name = "state, debug $isDebug")
+                    .isEqualTo(SessionState.SignedIn("ann@example.com"))
+                assertThat(koin.get<AuthRepository>(), name = "repository, debug $isDebug")
+                    .isInstanceOf<KtorAuthRepository>()
+            }
         }
-    }
 
     @Test
     fun keyOwnerLookupReadsTheLoadedBoards() =

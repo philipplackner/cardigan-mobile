@@ -41,7 +41,7 @@ class SessionAdversaryTest {
     private val timeout = Result.Error(NetworkError(DataError.Network.REQUEST_TIMEOUT))
 
     private fun SessionHarness.signedInClient(): HttpClient =
-        HttpClientFactory.create(backend.engine, accessTokens = manager)
+        HttpClientFactory.create(backend.engine, accessTokens = tokens)
 
     private fun SessionHarness.authorizations(): List<String?> = backend.requests(ME).map { it.authorization }
 
@@ -103,7 +103,7 @@ class SessionAdversaryTest {
             assertThat(errorType(annsCall.await())).isEqualTo(DataError.Network.UNAUTHORIZED)
             assertThat(authorizations()).containsExactly("Bearer AT1")
             assertThat(state).isEqualTo(SessionState.SignedIn("bob@example.com"))
-            assertThat(manager.accessToken).isEqualTo("BT1")
+            assertThat(tokens.accessToken).isEqualTo("BT1")
             assertThat(storage.state).isEqualTo(bobStored)
         }
 
@@ -202,8 +202,9 @@ class SessionAdversaryTest {
             val storage = FakeSessionStorage()
             backend.on(ME) { request, _ -> checkingToken(request, "AT2") { respondUser() } }
             backend.on(REFRESH) { _, _ -> respondTokens("AT2", "RT2") }
-            val manager = DefaultSessionManager(storage, SessionApi(HttpClientFactory.create(backend.engine)), scope)
-            val client = HttpClientFactory.create(backend.engine, accessTokens = manager)
+            val session = SessionParts(storage, SessionApi(HttpClientFactory.create(backend.engine)), scope)
+            val manager = session.manager
+            val client = HttpClientFactory.create(backend.engine, accessTokens = session.tokens)
             manager.start(annSession)
 
             val results =

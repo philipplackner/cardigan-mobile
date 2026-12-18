@@ -5,7 +5,7 @@ import com.plcoding.cardiganapp.core.data.generated.dto.LoginRequest
 import com.plcoding.cardiganapp.core.data.generated.dto.RegisterRequest
 import com.plcoding.cardiganapp.core.data.networking.post
 import com.plcoding.cardiganapp.core.domain.session.NewSession
-import com.plcoding.cardiganapp.core.domain.session.SessionStarter
+import com.plcoding.cardiganapp.core.domain.session.SessionManager
 import com.plcoding.cardiganapp.core.domain.util.EmptyResult
 import com.plcoding.cardiganapp.core.domain.util.NetworkError
 import com.plcoding.cardiganapp.core.domain.util.Result
@@ -16,7 +16,7 @@ import io.ktor.client.HttpClient
 /** Logs in and registers against the backend. [httpClient] is the public client, without an access token. */
 class KtorAuthRepository(
     private val httpClient: HttpClient,
-    private val sessionStarter: SessionStarter,
+    private val sessionManager: SessionManager,
 ) : AuthRepository {
     override suspend fun login(
         email: String,
@@ -42,7 +42,7 @@ class KtorAuthRepository(
 
     private suspend fun startSession(session: AuthSessionDto): EmptyResult<AuthError> {
         val refreshToken = session.refreshToken ?: return Result.Error(AuthError.Unavailable)
-        val started = sessionStarter.start(NewSession(session.accessToken, refreshToken, session.user.email))
+        val started = sessionManager.start(NewSession(session.accessToken, refreshToken, session.user.email))
         return if (started is Result.Error) Result.Error(AuthError.Unavailable) else Result.Success(Unit)
     }
 

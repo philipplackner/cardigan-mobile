@@ -13,7 +13,6 @@ import com.plcoding.cardiganapp.core.data.generated.dto.LabelListDto
 import com.plcoding.cardiganapp.core.data.networking.get
 import com.plcoding.cardiganapp.core.domain.session.NewSession
 import com.plcoding.cardiganapp.core.domain.session.SessionManager
-import com.plcoding.cardiganapp.core.domain.session.SessionStarter
 import com.plcoding.cardiganapp.core.domain.session.SessionState
 import com.plcoding.cardiganapp.core.domain.session.SessionStorage
 import com.plcoding.cardiganapp.core.domain.session.SignOutReason
@@ -92,7 +91,7 @@ class SessionClientIntegrationTest {
 
     private suspend fun signedIn(): Koin =
         startKoin().also {
-            assertThat(it.get<SessionStarter>().start(ann), name = "sign-in").isEqualTo(Result.Success(Unit))
+            assertThat(it.get<SessionManager>().start(ann), name = "sign-in").isEqualTo(Result.Success(Unit))
         }
 
     private val Koin.sessionState: SessionState get() = get<SessionManager>().state.value
@@ -354,7 +353,7 @@ class SessionClientIntegrationTest {
             val annsCall = async { koin.getMe() }
             awaitUntil("Ann's request arrived") { backend.requests(ME).size == 1 }
             koin.get<SessionManager>().logout()
-            koin.get<SessionStarter>().start(NewSession("BT1", "BR1", "bob@example.com"))
+            koin.get<SessionManager>().start(NewSession("BT1", "BR1", "bob@example.com"))
             gate.complete(Unit)
 
             val result = annsCall.await()

@@ -5,6 +5,7 @@ import assertk.assertions.isEqualTo
 import com.plcoding.cardiganapp.core.data.networking.HttpClientFactory
 import com.plcoding.cardiganapp.core.domain.session.NewSession
 import com.plcoding.cardiganapp.core.domain.session.SessionState
+import com.plcoding.cardiganapp.core.domain.session.SessionStorage
 import com.plcoding.cardiganapp.core.domain.session.StoredSession
 import com.plcoding.cardiganapp.core.domain.session.StoredSessionState
 import com.plcoding.cardiganapp.core.domain.util.Result
@@ -30,8 +31,19 @@ internal val bobStored = StoredSessionState.Found(StoredSession("BR1", "bob@exam
 
 internal fun annStoredWith(refreshToken: String) = StoredSessionState.Found(StoredSession(refreshToken, ANN_EMAIL))
 
+/** The real session classes, wired as `coreDataModule` wires them. */
+internal class SessionParts(
+    storage: SessionStorage,
+    api: SessionApi,
+    scope: CoroutineScope,
+) {
+    private val store = SessionStore(storage)
+    val tokens = TokenRefresher(store, api, scope)
+    val manager = DefaultSessionManager(store, tokens, api, scope)
+}
+
 /**
- * The real [DefaultSessionManager] and [SessionApi] with a fake storage and backend, all on the
+ * The real [DefaultSessionManager], [TokenRefresher] and [SessionApi] with a fake storage and backend, all on the
  * virtual time of [testScope]. While a gate is closed, use [runCurrent]: advancing until idle would
  * also run the 30-second request timeout.
  */
@@ -45,11 +57,16 @@ internal class SessionHarness(
     val events = EventLog()
     val storage = FakeSessionStorage(stored, events)
     val backend = FakeBackend(events, dispatcher)
-    val manager = newManager()
+    private val parts = newParts()
+    val manager = parts.manager
+    val tokens = parts.tokens
     val state: SessionState get() = manager.state.value
     val currentTime: Long get() = testScope.currentTime
 
-    fun newManager() = DefaultSessionManager(storage, SessionApi(HttpClientFactory.create(backend.engine)), appScope)
+    /** A second set of session classes on the same storage and backend, as after an app restart. */
+    fun newManager() = newParts().manager
+
+    private fun newParts() = SessionParts(storage, SessionApi(HttpClientFactory.create(backend.engine)), appScope)
 
     suspend fun signInAnn() {
         assertThat(manager.start(annSession), name = "sign-in").isEqualTo(Result.Success(Unit))

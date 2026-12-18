@@ -71,8 +71,8 @@ class KtorAuthRepositoryTest {
 
     private fun repository(
         engine: MockEngine,
-        sessionStarter: FakeSessionStarter,
-    ) = KtorAuthRepository(HttpClientFactory.create(engine), sessionStarter)
+        sessionManager: FakeSessionManager,
+    ) = KtorAuthRepository(HttpClientFactory.create(engine), sessionManager)
 
     private fun HttpRequestData.line() = "${method.value} $url"
 
@@ -86,7 +86,7 @@ class KtorAuthRepositoryTest {
             listOf(login, register).forEach { call ->
                 val engine = engineAnswering(call)
 
-                repository(engine, FakeSessionStarter()).(call.send)(email, password)
+                repository(engine, FakeSessionManager()).(call.send)(email, password)
 
                 assertThat(engine.requestHistory.map { it.line() })
                     .containsExactly("POST ${constructRoute(call.route)}")
@@ -111,12 +111,12 @@ class KtorAuthRepositoryTest {
     fun a_success_starts_the_session_with_the_returned_values() =
         runTest {
             listOf(login, register).forEach { call ->
-                val starter = FakeSessionStarter()
+                val session = FakeSessionManager()
 
-                val result = repository(engineAnswering(call), starter).(call.send)("ANN@example.com", "secret")
+                val result = repository(engineAnswering(call), session).(call.send)("ANN@example.com", "secret")
 
                 assertThat(result, name = call.route).isEqualTo(Result.Success(Unit))
-                assertThat(starter.started, name = call.route)
+                assertThat(session.started, name = call.route)
                     .containsExactly(NewSession("AT1", "RT1", "ann@example.com"))
             }
         }
@@ -126,13 +126,13 @@ class KtorAuthRepositoryTest {
     fun a_success_without_a_refresh_token_is_a_failure() =
         runTest {
             listOf(login, register).forEach { call ->
-                val starter = FakeSessionStarter()
+                val session = FakeSessionManager()
                 val engine = engineAnswering(call, JsonObject(authSessionDtoJson - "refreshToken"))
 
-                val result = repository(engine, starter).(call.send)("ann@example.com", "secret")
+                val result = repository(engine, session).(call.send)("ann@example.com", "secret")
 
                 assertThat(result, name = call.route).isEqualTo(Result.Error(AuthError.Unavailable))
-                assertThat(starter.started, name = call.route).isEmpty()
+                assertThat(session.started, name = call.route).isEmpty()
             }
         }
 
@@ -140,13 +140,13 @@ class KtorAuthRepositoryTest {
     @Test
     fun a_session_that_could_not_start_is_a_failure() =
         runTest {
-            val starter = FakeSessionStarter(Result.Error(SessionStorageError))
+            val session = FakeSessionManager(Result.Error(SessionStorageError))
             val engine = engineAnswering(register)
 
-            val result = repository(engine, starter).register("ann@example.com", "secret")
+            val result = repository(engine, session).register("ann@example.com", "secret")
 
             assertThat(result).isEqualTo(Result.Error(AuthError.Unavailable))
-            assertThat(starter.started).containsExactly(NewSession("AT1", "RT1", "ann@example.com"))
+            assertThat(session.started).containsExactly(NewSession("AT1", "RT1", "ann@example.com"))
             assertThat(engine.requestHistory.map { it.line() })
                 .containsExactly("POST ${constructRoute("/auth/register")}")
         }
