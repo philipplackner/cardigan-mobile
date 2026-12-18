@@ -28,6 +28,7 @@ kotlin = "2.4.20"
 kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.13.0"
+ksafe = "3.3.2"
 ktlint = "1.8.0"
 ktlintGradle = "14.2.0"
 kermit = "2.2.1"
@@ -95,6 +96,8 @@ ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "k
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+
+ksafe = { module = "eu.anifantakis:ksafe", version.ref = "ksafe" }
 
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 
