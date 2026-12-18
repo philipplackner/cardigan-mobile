@@ -1,0 +1,46 @@
+<resources>
+    <string name="brand_wordmark">Cardigan</string>
+    <string name="password_rule_met">Met</string>
+    <string name="password_rule_not_met">Not met</string>
+    <string name="toast_close">Close</string>
+    <string name="label_color_red">Red</string>
+    <string name="label_color_orange">Orange</string>
+    <string name="label_color_amber">Amber</string>
+    <string name="label_color_yellow">Yellow</string>
+    <string name="label_color_lime">Lime</string>
+    <string name="label_color_green">Green</string>
+    <string name="label_color_emerald">Emerald</string>
+    <string name="label_color_teal">Teal</string>
+    <string name="label_color_cyan">Cyan</string>
+    <string name="label_color_sky">Sky</string>
+    <string name="label_color_blue">Blue</string>
+    <string name="label_color_indigo">Indigo</string>
+    <string name="label_color_violet">Violet</string>
+    <string name="label_color_purple">Purple</string>
+    <string name="label_color_fuchsia">Fuchsia</string>
+    <string name="label_color_pink">Pink</string>
+    <string name="label_color_rose">Rose</string>
+    <string name="label_color_brown">Brown</string>
+    <string name="label_color_olive">Olive</string>
+    <string name="label_color_slate">Slate</string>
+    <string name="label_picker_title">Labels</string>
+    <string name="label_picker_manage">Manage labels</string>
+    <string name="label_picker_search">Find a label</string>
+    <string name="label_picker_done">Done</string>
+    <string name="label_picker_footer">Labels are shared across boards</string>
+    <string name="label_picker_load_failed">Couldn't load your labels</string>
+    <string name="label_picker_load_failed_body">Check your connection and try again.</string>
+    <string name="label_picker_retry">Try again</string>
+    <string name="label_picker_no_match">No labels match “%1$s”.</string>
+    <string name="label_picker_empty_title">You don’t have any labels yet</string>
+    <string name="label_picker_empty_body">Create labels on the Labels page, then come back to add them to this card.</string>
+    <string name="label_picker_go_to_labels">Go to Labels</string>
+    <string name="label_filter_title">Filter by label</string>
+    <string name="label_filter_any">Any selected label</string>
+    <string name="label_filter_hint">Shows cards with any selected label</string>
+    <string name="label_filter_clear">Clear</string>
+    <plurals name="label_filter_show">
+        <item quantity="one">Show %1$d card</item>
+        <item quantity="other">Show %1$d cards</item>
+    </plurals>
+</resources>

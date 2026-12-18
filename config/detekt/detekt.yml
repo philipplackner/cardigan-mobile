@@ -1,0 +1,193 @@
+# Overrides only. Everything else comes from detekt's default config (buildUponDefaultConfig).
+
+config:
+  excludes:
+    # build-logic runs without the :tooling plugin, so the cardigan rule set is unknown there.
+    - 'cardigan'
+
+comments:
+  DocumentationOverPrivateFunction:
+    active: true
+  DocumentationOverPrivateProperty:
+    active: true
+  OutdatedDocumentation:
+    active: true
+    exhaustive: true
+
+complexity:
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 12
+  CyclomaticComplexMethod:
+    active: false
+  LargeClass:
+    active: false
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+    ignoreDefaultParameters: true
+  NestedBlockDepth:
+    # Counts if, when, loops, try and scope-function lambdas; 3 levels pass, the 4th is reported.
+    allowedDepth: 3
+  TooManyFunctions:
+    active: false
+
+coroutines:
+  GlobalCoroutineUsage:
+    active: true
+  SuspendFunInFinallySection:
+    active: true
+  SuspendFunSwallowedCancellation:
+    active: true
+  InjectDispatcher:
+    # Koin modules are where dispatchers get injected.
+    excludes: ['**/di/**', '**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**', '**/iosArm64Test/**', '**/iosSimulatorArm64Test/**']
+
+empty-blocks:
+  EmptyClassBlock:
+    # ktlint: standard:no-empty-class-body
+    active: false
+  EmptyKotlinFile:
+    # ktlint: standard:no-empty-file
+    active: false
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: false
+
+naming:
+  ClassNaming:
+    # ktlint: standard:class-naming
+    active: false
+  ConstructorParameterNaming:
+    # Type token names follow Figma, e.g. mono11_5Regular100 for size 11.5.
+    excludes: ['**/core/designsystem/theme/TextStyles.kt']
+  EnumNaming:
+    # ktlint: standard:enum-entry-name-case
+    active: false
+  FunctionNaming:
+    # ktlint: standard:function-naming
+    active: false
+  MatchingDeclarationName:
+    # ktlint: standard:filename
+    active: false
+  ObjectPropertyNaming:
+    # ktlint: standard:property-naming
+    active: false
+  PackageNaming:
+    # ktlint: standard:package-name
+    active: false
+  TopLevelPropertyNaming:
+    # ktlint: standard:property-naming
+    active: false
+
+performance:
+  SpreadOperator:
+    active: false
+
+style:
+  AbstractClassCanBeConcreteClass:
+    active: false
+  AbstractClassCanBeInterface:
+    active: false
+  ForbiddenImport:
+    active: true
+    forbiddenImports:
+      - value: 'kotlinx.coroutines.GlobalScope'
+        reason: 'GlobalScope is forbidden. Use a lifecycle-bound scope.'
+  ForbiddenMethodCall:
+    active: true
+    # Replaces detekt's default list on purpose: only the project's bans apply.
+    methods:
+      - value: 'kotlinx.coroutines.runBlocking'
+        reason: 'runBlocking blocks the thread. Use suspend functions, or runTest in tests.'
+      - value: 'kotlin.runCatching'
+        reason: 'runCatching catches CancellationException and breaks coroutine cancellation. Use try/catch with the specific exception.'
+      - value: 'androidx.compose.runtime.collectAsState'
+        reason: 'Use collectAsStateWithLifecycle instead of collectAsState.'
+      - value: 'kotlin.io.println'
+        reason: 'Use a real logger (Kermit) instead of console output.'
+      - value: 'kotlin.io.print'
+        reason: 'Use a real logger (Kermit) instead of console output.'
+  MagicNumber:
+    # Design tokens and preview sample data are literal values by nature.
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**', '**/iosArm64Test/**', '**/iosSimulatorArm64Test/**', '**/*.kts', '**/core/designsystem/theme/**', '**/*Preview.kt', '**/*Previews.kt']
+    ignoreAnnotated: ['Preview']
+  MaxLineLength:
+    # ktlint: standard:max-line-length
+    active: false
+  ModifierOrder:
+    # ktlint: standard:modifier-order
+    active: false
+  NewLineAtEndOfFile:
+    # ktlint: standard:final-newline
+    active: false
+  ReturnCount:
+    max: 3
+    excludeGuardClauses: true
+  UnusedPrivateFunction:
+    # Only the IDE calls @Preview functions.
+    ignoreAnnotated: ['Preview']
+  UseOrEmpty:
+    active: false
+  WildcardImport:
+    # ktlint: standard:no-wildcard-imports
+    active: false
+
+cardigan:
+  NoMockingLibraries:
+    active: true
+    includes:
+      - '**/commonTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+      - '**/iosTest/**'
+      - '**/iosArm64Test/**'
+      - '**/iosSimulatorArm64Test/**'
+      - '**/src/test/**'
+  NoKotlinResult:
+    active: true
+  ObserveEventsWithObserveAsEvents:
+    active: true
+  NoStringResourceInUiState:
+    active: true
+    excludes:
+      - '**/commonTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+      - '**/iosTest/**'
+      - '**/iosArm64Test/**'
+      - '**/iosSimulatorArm64Test/**'
+      - '**/src/test/**'
+  HardcodedUiText:
+    active: true
+    includes:
+      - '**/feature/*/presentation/src/**'
+      - '**/core/presentation/src/**'
+      - '**/core/designsystem/src/**'
+      - '**/composeApp/src/**'
+    excludes:
+      - '**/commonTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+      - '**/iosTest/**'
+      - '**/iosArm64Test/**'
+      - '**/iosSimulatorArm64Test/**'
+      - '**/src/test/**'
+  NoSpacesInDeviceTestNames:
+    active: true
+    # commonTest is compiled into the device test APK too (sourceSetTreeName = "test").
+    includes:
+      - '**/commonTest/**'
+      - '**/androidDeviceTest/**'
+  LongComment:
+    active: true
+    # A warning, so the run doesn't fail: the agent keeps a why-comment with a `why:` prefix or removes it.
+    severity: warning
+    maxLines: 2
+    maxLength: 149
+  ClassCouldBeObject:
+    active: true
+  NonCancellableOutsideFinally:
+    active: true

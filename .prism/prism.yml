@@ -1,0 +1,80 @@
+# PRISM checks for this repository. See .prism/CONFIG.md for every key.
+# Written by the PRISM manual install: no tool was set up.
+
+modules:                       # only the modules a change touches are checked
+  find: build.gradle.kts       # every folder with this file is a module
+  naming: colon
+  ignore: [build-logic, feature/auth/data, feature/auth/domain, feature/auth/presentation, feature/boards/data, feature/boards/domain, feature/boards/presentation, feature/cards/data, feature/cards/domain, feature/cards/presentation, feature/labels/data, feature/labels/domain, feature/labels/presentation, feature/transfer/data, feature/transfer/domain, feature/transfer/presentation]
+  dependents: '"$PRISM_PY" .prism/recipes/gradle-deps.py dependents --root . {modules}'   # also checks what depends on a change
+
+# The git pre-commit hook in .githooks/ runs the commit gate for commits made
+# outside the agent. The push gate runs only for the agent's pushes.
+gates:
+  edit:                        # right after the agent edits a file
+    - name: ktlint
+      files: "**/*.{kt,kts}"
+      fix: ./gradlew -q ktlintFile -Pktlint.file={file} -Pktlint.format=true
+      run: ./gradlew -q ktlintFile -Pktlint.file={file}
+
+  # Build steps run when sources, resources, build scripts, the version catalog
+  # or the API spec (which the DTOs are generated from) change.
+  turn:                        # before the agent hands its turn back
+    - name: konsist
+      files: ["**/*.{kt,kts}", "tooling/**", "gradle/libs.versions.toml"]
+      run: ./gradlew konsist
+    - name: detekt
+      files: ["**/*.{kt,kts}", "config/detekt/**", "tooling/**", "gradle/libs.versions.toml"]
+      run: ./gradlew detekt
+    - name: duplication
+      files: ["**/*.kt", ".jscpd.json"]
+      run: ./gradlew duplicationCheck
+
+  commit:                      # before a commit
+    - name: ktlint
+      files: ["**/*.{kt,kts}", ".editorconfig", "gradle/libs.versions.toml"]
+      run: ./gradlew ktlintCheck --continue
+    - name: openapi drift
+      files: ["api/openapi.json", "core/data/**", "feature/*/data/**"]
+      run: ./gradlew -q checkOpenApiSpec
+    - name: android build
+      files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
+      run: ./gradlew :androidApp:assembleDebug
+    - name: ios link
+      files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
+      run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
+    - name: unit tests
+      files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
+      run: ./gradlew testAndroidHostTest :tooling:test
+
+  push:                        # before a push
+    - name: diff coverage
+      files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
+      run: ./gradlew coverageDiff
+
+baseBranch: master             # what turn and push compare against
+
+# The agent asks before it edits these, so it can't loosen a gate to make something pass.
+protect:
+  - ".prism/**"
+  - prism
+  - prism.cmd
+  - ".githooks/**"
+  - ".claude/settings.json"
+  - ".claude/settings.local.json"
+  - ".claude/hooks/**"
+  - ".claude/tdd/*.sh"
+  - ".claude/tdd/tdd.conf"
+  - ".editorconfig"
+  - ".jscpd.json"
+  - "config/detekt/**"
+  - "**/detekt-baseline.xml"
+  - "**/baseline.xml"
+  - "tooling/**"
+  - scripts/android-device-tests.sh
+  - build-logic/build.gradle.kts
+  - build-logic/convention/build.gradle.kts
+  - "build-logic/pitest-filters/**"
+  - "build-logic/convention/src/main/kotlin/{Detekt,Ktlint,Kover,Coverage,Mutation,MutationRoot,DuplicationRoot,StaticAnalysisRoot,OpenApi,OpenApiRoot}ConventionPlugin.kt"
+  - "build-logic/convention/src/main/kotlin/com/plcoding/cardiganapp/convention/{CheckOpenApiSpecTask,CodeExclusions,Coverage,CoverageDiffTask,CoverageSummaryTask,DuplicationCheckTask,KtlintFile,Mutation,MutationCounts,MutationExclusions,MutationReportTask,Percent,PitestAggregateAction,PitestTask,StaticAnalysis,StaticAnalysisVerifyTask}.kt"
+
+harness: claude-code

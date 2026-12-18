@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs the PRISM commit gate for commits made outside the agent.
+# The agent's own commits are already gated by PRISM's Claude Code hook (CLAUDECODE=1).
+[ "${CLAUDECODE:-}" = "1" ] && exit 0
+cd "$(git rev-parse --show-toplevel)" || exit 1
+exec ./prism run commit

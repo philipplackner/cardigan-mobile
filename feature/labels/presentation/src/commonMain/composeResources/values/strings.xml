@@ -1,0 +1,34 @@
+<resources>
+    <string name="labels_title">Labels</string>
+    <string name="labels_hint">Labels are shared across all your boards.</string>
+    <string name="labels_new_label">New label</string>
+    <plurals name="labels_count">
+        <item quantity="one">1 label</item>
+        <item quantity="other">%1$d labels</item>
+    </plurals>
+    <string name="labels_back">Back</string>
+    <string name="labels_edit_description">Edit “%1$s”</string>
+    <string name="labels_delete_description">Delete “%1$s”</string>
+    <string name="labels_empty_title">No labels yet</string>
+    <string name="labels_empty_description">Labels work across all your boards. Create one, then add it to cards from the card detail.</string>
+    <string name="labels_load_error_title">Couldn’t load your labels</string>
+    <string name="labels_load_error_description">Check your connection and try again.</string>
+    <string name="labels_try_again">Try again</string>
+    <string name="labels_refreshing">Refreshing</string>
+    <string name="labels_refresh_failed">Couldn't refresh your labels. Check your connection and try again.</string>
+    <string name="labels_dialog_name">Name</string>
+    <string name="labels_dialog_color">Color</string>
+    <string name="labels_dialog_preview">Preview</string>
+    <string name="labels_dialog_cancel">Cancel</string>
+    <string name="labels_create">Create label</string>
+    <string name="labels_edit_title">Edit label</string>
+    <string name="labels_save">Save</string>
+    <string name="labels_name_taken">You already have a label named “%1$s”.</string>
+    <string name="labels_create_failed">Couldn't create the label. Check your connection and try again.</string>
+    <string name="labels_save_failed">Couldn't save “%1$s”. Check your connection and try again.</string>
+    <string name="labels_delete_failed">Couldn't delete “%1$s”. Check your connection and try again.</string>
+    <string name="labels_no_longer_exists">“%1$s” no longer exists.</string>
+    <string name="labels_delete_title">Delete label “%1$s”?</string>
+    <string name="labels_delete_body">It will be removed from every card that uses it, on all boards. This can’t be undone.</string>
+    <string name="labels_delete_confirm">Delete label</string>
+</resources>

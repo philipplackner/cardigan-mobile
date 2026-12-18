@@ -19,6 +19,21 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 - Android app: `./gradlew :androidApp:assembleDebug`
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
 
+### Git hooks
+
+The pre-commit hook in [/.githooks](./.githooks) runs the PRISM commit checks
+from [.prism/prism.yml](./.prism/prism.yml). Turn it on once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The push checks run only for pushes made by the agent, not for pushes from the IDE or the command line.
+They run the Android device tests. With no device connected, they start an emulator
+through the Android CLI: the AVD in `ANDROID_TEST_AVD`, or else the first one `android emulator list` shows.
+To run them by hand without colliding with another run on the same machine:
+`./prism lock device -- sh scripts/android-device-tests.sh`.
+
 ### Running tests
 
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
