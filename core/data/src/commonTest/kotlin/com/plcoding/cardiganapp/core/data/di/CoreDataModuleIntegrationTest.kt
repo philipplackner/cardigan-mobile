@@ -4,12 +4,18 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import com.plcoding.cardiganapp.core.data.BuildKonfig
+import com.plcoding.cardiganapp.core.data.networking.CapturingLogWriter
 import com.plcoding.cardiganapp.core.data.networking.get
+import com.plcoding.cardiganapp.core.data.session.FakeSessionStorage
+import com.plcoding.cardiganapp.core.domain.session.SessionStorage
 import com.plcoding.cardiganapp.core.domain.util.Result
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpTimeoutCapability
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.pluginOrNull
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import org.koin.core.context.startKoin
@@ -32,7 +38,10 @@ class CoreDataModuleIntegrationTest {
                 startKoin {
                     modules(
                         coreDataModule(logHttp = false),
-                        module { single<HttpClientEngine> { engine } },
+                        module {
+                            single<HttpClientEngine> { engine }
+                            single<SessionStorage> { FakeSessionStorage() }
+                        },
                     )
                 }.koin
 
@@ -41,5 +50,50 @@ class CoreDataModuleIntegrationTest {
             assertThat(result).isEqualTo(Result.Success(Unit))
             assertThat(engine.requestHistory.map { it.url.toString() })
                 .containsExactly("${BuildKonfig.BASE_URL}/ping")
+        }
+
+    // tests.md: mob-auth-connect C40
+    @Test
+    fun the_public_client_has_the_engine_the_limits_and_the_logging_of_the_signed_in_one() =
+        runTest {
+            val logs = CapturingLogWriter()
+            logs.install()
+            try {
+                listOf(true, false).forEach { logHttp ->
+                    val limits = mutableListOf<List<Long?>>()
+                    val engine =
+                        MockEngine { request ->
+                            val timeout = request.getCapabilityOrNull(HttpTimeoutCapability)
+                            limits +=
+                                listOf(
+                                    timeout?.connectTimeoutMillis,
+                                    timeout?.requestTimeoutMillis,
+                                    timeout?.socketTimeoutMillis,
+                                )
+                            respond(content = "", status = HttpStatusCode.NoContent)
+                        }
+                    val koin =
+                        startKoin {
+                            modules(
+                                coreDataModule(logHttp = logHttp),
+                                module {
+                                    single<HttpClientEngine> { engine }
+                                    single<SessionStorage> { FakeSessionStorage() }
+                                },
+                            )
+                        }.koin
+
+                    val client = koin.get<HttpClient>(PublicHttpClient)
+                    val result = client.get<Unit>("/ping")
+                    stopKoin()
+
+                    assertThat(result, "logHttp = $logHttp").isEqualTo(Result.Success(Unit))
+                    assertThat(limits, "logHttp = $logHttp").containsExactly(listOf(15_000L, 30_000L, 30_000L))
+                    assertThat(client.pluginOrNull(Logging) != null, "logging, logHttp = $logHttp")
+                        .isEqualTo(logHttp)
+                }
+            } finally {
+                logs.restore()
+            }
         }
 }

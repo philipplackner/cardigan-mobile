@@ -170,12 +170,12 @@ The backend generates its OpenAPI spec from code and commits it as a snapshot. T
 Scope is **register, login, refresh, logout only**. No email verification, no password reset, no change password, no account or settings screen (log out lives in a menu, as in Figma). Don't build anything beyond that unless asked.
 
 - **Access token:** short-lived JWT, held **in memory only**, sent as `Authorization: Bearer` through Ktor's `Auth` bearer plugin.
+- **Two HTTP clients**, both bound in `coreDataModule`: the unqualified `HttpClient` attaches the access token, and after a `401` waits for the shared refresh and retries once. Data sources inject this one and do nothing else for auth. The client under the `PublicHttpClient` qualifier sends no access token and never refreshes. Only register, login, refresh and logout use it.
 - **Refresh token:** returned in the response body for mobile clients. Stored **encrypted** together with the signed-in email, with the KSafe library (keys in the Android Keystore and the iOS Keychain). It sits behind `SessionStorage` in `:core:domain`, implemented in `:core:data`; only `:core:data` uses it. The store has its own folder that is kept out of backups: the no-backup folder on Android, an excluded folder in Application Support on iOS. This replaces the plain DataStore storage in `kmp-data-layer`.
 - Refresh tokens rotate on every use. Persist the new refresh token before the refreshed request continues. Concurrent `401`s must lead to a single refresh call.
 - On app start, restore the session by calling the refresh endpoint with the stored refresh token.
 - Logout is triggered from menus in other features, so the logout call and session clearing sit behind an interface in `:core:domain`, implemented in `:core:data`.
-- On logout or a failed refresh: clear both tokens, clear the Ktor bearer token cache, clear in-memory feature data, go to login. The "Session expired" state in Figma is shown when the session ended without an explicit logout.
-- **Backend dependency:** the body-based refresh token for mobile needs a backend change. Until the spec shows it, don't build the refresh flow against a guessed contract. Ask.
+- On logout or a failed refresh: clear both tokens, clear in-memory feature data, go to login. Ktor caches no tokens (`cacheTokens = false`), so there is no token cache to clear. The "Session expired" state in Figma is shown when the session ended without an explicit logout.
 - **Temporary auth fixture:** `InMemorySessionManager`, `FixtureAuthRepository` and `FixtureAuthModule` in `:feature:auth:data` (`fixture/`) and the debug overlay in `:composeApp` are the only `SessionManager` and `AuthRepository` bindings, debug builds only. The change that binds the real ones must delete the fixture, the overlay, their bindings and their tests (task 9.1 of the archived `add-auth-ui`). Done when `grep -rn "Fixture\|DebugOverlay" feature/auth composeApp` finds nothing. Put this into that change's `tasks.md` when you plan it, then remove this bullet.
 - Rate limiting follows the shared `api-auth-tokens` and `api-errors` specs. Only login and register are rate limited, counted per email only (normalized and lowercased), separately for each, with no IP limit. Refresh and logout are never rate limited and never answer `429`. A request over the limit gets `429` with code `RATE_LIMITED` and a `Retry-After` header in whole seconds. Use only `Retry-After` to decide when to try again. There is no design for this state yet, so ask before building its UI.
 
@@ -273,7 +273,6 @@ Tasks that don't exist yet get added in the change that sets up the tool.
 
 Ask before building anything that depends on these:
 
-- The backend change for the body-based refresh token for mobile.
 - Designs for: rate limit (`429`), network error, offline.
 - Production URL and any staging environment.
 - Drag & drop implementation (Compose foundation or a library).
