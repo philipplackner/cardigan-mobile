@@ -689,17 +689,29 @@ apply:
        (`git merge-base <base branch> <bottom branch>`) must be on
        `origin/<base branch>`. If it isn't, the base branch has unpushed
        commits that would show up in the pull request: stop and tell the user.
-    2. Show the user each branch, the branch it builds on, its commits and its
-       diffstat. Ask once, with AskUserQuestion, whether to push and open the
-       pull requests, and say in the question that a yes also covers pushing
-       later fixes and restacks to these branches.
-    3. For each branch from the bottom up: check it out with `git switch`,
+    2. With several slices, run `gh stack --help`. If gh has no `stack`
+       command, the stack can't be created on GitHub: stop before pushing and
+       tell the user to install the extension with
+       `gh extension install github/gh-stack` (it needs gh 2.90.0 or later).
+    3. Show the user each branch, the branch it builds on, its commits and its
+       diffstat. Ask once, with AskUserQuestion, whether to push, open the
+       pull requests and link them into a stack, and say in the question that
+       a yes also covers pushing later fixes and restacks to these branches.
+    4. For each branch from the bottom up: check it out with `git switch`,
        then run `git push -u origin <branch>` as a command of its own. Push
        gates check the files that are checked out, so never push a slice
        while another one is checked out.
-    4. Open the pull requests from the bottom up:
+    5. Open the pull requests from the bottom up:
        `gh pr create --base <branch below, or the base branch for the bottom one> --head <branch> --title "<title>" --body-file <file> --label <risk label>`.
-    5. Switch back to the top branch and report the links in order.
+    6. With several slices, link them into a stack on GitHub, bottom first:
+       `gh stack link --base <base branch> <bottom pull request number> ... <top pull request number>`.
+       Pass the pull request numbers, not the branch names: for branch names
+       the command pushes the branches itself, past the push gates. If it
+       fails, for example because stacked pull requests aren't enabled for the
+       repository, show the user its message. The pull requests stay open and
+       chained by their bases.
+    7. Switch back to the top branch and report the links in order, and the
+       stack's link.
 
     **Title, body and label.** Follow the `open-pr` skill, but only its
     sections on the description, the risk label and opening the pull request.
