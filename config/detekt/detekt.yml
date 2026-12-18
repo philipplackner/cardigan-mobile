@@ -36,6 +36,8 @@ complexity:
 coroutines:
   GlobalCoroutineUsage:
     active: true
+  SuspendFunInFinallySection:
+    active: true
   SuspendFunSwallowedCancellation:
     active: true
   InjectDispatcher:
@@ -186,4 +188,6 @@ cardigan:
     maxLines: 2
     maxLength: 149
   ClassCouldBeObject:
+    active: true
+  NonCancellableOutsideFinally:
     active: true

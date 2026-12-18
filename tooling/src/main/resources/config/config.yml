@@ -18,3 +18,5 @@ cardigan:
     active: false
     ignoredSupertypes:
       - 'dev.detekt.api.RuleSetProvider'
+  NonCancellableOutsideFinally:
+    active: false

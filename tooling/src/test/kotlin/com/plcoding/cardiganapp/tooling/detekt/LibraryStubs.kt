@@ -13,7 +13,9 @@ internal object LibraryStubs {
         object GlobalScope : CoroutineScope
         interface Job
         interface Deferred<out T> : Job
+        object NonCancellable : Job
 
+        suspend fun <T> withContext(context: Job, block: suspend CoroutineScope.() -> T): T = TODO()
         fun CoroutineScope.launch(block: suspend CoroutineScope.() -> Unit): Job = TODO()
         fun <T> CoroutineScope.async(block: suspend CoroutineScope.() -> T): Deferred<T> = TODO()
         fun <T> runBlocking(block: suspend CoroutineScope.() -> T): T = TODO()

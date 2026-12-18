@@ -20,6 +20,7 @@ class CardiganRuleSetProvider : RuleSetProvider {
                 ::LongComment,
                 ::NoSpacesInDeviceTestNames,
                 ::ClassCouldBeObject,
+                ::NonCancellableOutsideFinally,
             ),
         )
 }
