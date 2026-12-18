@@ -362,19 +362,30 @@ artifacts:
       - A foundation that later work builds on deserves its own careful
         review, such as a new public interface or module boundary.
 
-      **Risk.** Give every slice the highest grade that applies:
-      - **High**: touches security, user data, money or regulations, for
-        example login, tokens, permissions, payments, consent, deleting or
-        migrating user data. "User data" means code that can leak, lose or
-        corrupt it, or changes who can see it; loading and showing it through
-        a simple repository is low. A flag doesn't lower this grade.
-      - **Medium**: complex code in the core functionality where bugs are
-        likely, for example a Bluetooth integration, very complex business
-        logic, or complex state with a lot of parallelism.
-      - **Low**: everything else, for example visual changes, docs, copy,
-        additions behind a flag, build setup, simple repositories, data
-        sources, DAOs, REST calls and DB schemas, and screens that only show
-        loading, data and errors.
+      **Risk.** Give every slice the highest grade that applies. The
+      examples are typical cases, not a complete list:
+      - **High**, needs a line-by-line review: touches security, user data,
+        money or regulations. For example authentication (login, tokens,
+        permissions), cryptography, payments, consent, DB tables that hold
+        user data and their migrations, deleting user data, and code that
+        implements legal rules, where a mistake could cost the company a lot
+        of money. "User data" means code that can leak, lose or corrupt it, or
+        changes who can see it; loading and showing it through a simple
+        repository is low. A flag doesn't lower this grade.
+      - **Medium**, needs at least a skim: complex code where bugs are likely.
+        For example complex state management, code where race conditions can
+        happen, very complex business logic, and code that uses platform APIs
+        such as Bluetooth or location tracking. Android especially has many
+        platform quirks that are easy to miss, and behavior that differs
+        between SDK levels.
+      - **Low**: everything else, usually code that unit tests can check well.
+        For example UI components, simple state management, data layer
+        boilerplate (simple DB schemas, DAOs, REST calls, repositories, data
+        sources), DTOs, DB entities and mappers, test code, visual changes,
+        docs, copy, additions behind a flag, build setup, and screens that only
+        show loading, data and errors. A UI component is medium when it is
+        really complex, its performance matters and it is reused across the
+        app.
 
       Also write down, in one short sentence each, the blast radius (if it is
       wrong, who notices and how bad is it) and whether reverting the pull
