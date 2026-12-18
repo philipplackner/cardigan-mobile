@@ -100,12 +100,19 @@ class CardMoveQueue(
             return result
         } finally {
             run.answer.complete(deleted)
-            scope.launch {
-                // Lets the caller handle the result first, so a missing board shows after its failure toast.
-                yield()
-                if (line.delete === run) line.delete = null
-                run.settled.complete(Unit)
-            }
+            settleLater(line, run)
+        }
+    }
+
+    private fun settleLater(
+        line: BoardLine,
+        run: DeleteRun,
+    ) {
+        scope.launch {
+            // Lets the caller handle the result first, so a missing board shows after its failure toast.
+            yield()
+            if (line.delete === run) line.delete = null
+            run.settled.complete(Unit)
         }
     }
 
