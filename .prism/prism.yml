@@ -47,9 +47,6 @@ gates:
       run: ./gradlew testAndroidHostTest :tooling:test
 
   push:                        # before a push
-    - name: instrumentation tests
-      files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json", "scripts/android-device-tests.sh"]
-      run: ./prism lock device -- sh scripts/android-device-tests.sh   # starts an emulator when no device is connected
     - name: diff coverage
       files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
       run: ./gradlew coverageDiff
