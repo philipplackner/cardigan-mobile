@@ -51,7 +51,7 @@ gates:
       files: ["**/*.{kt,kts}", "**/src/**", "gradle/**", "gradle.properties", "api/openapi.json"]
       run: ./gradlew coverageDiff
 
-baseBranch: master             # what turn and push compare against
+baseBranch: dev                # what turn and push compare against
 
 # The agent asks before it edits these, so it can't loosen a gate to make something pass.
 protect:
