@@ -17,7 +17,6 @@ import com.plcoding.cardiganapp.core.domain.util.Result
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,12 +24,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
 
 /**
  * Owns the one session of the app, so restore, refresh, login and logout always agree on which
- * session is current. Refreshes run in [scope], so a caller that leaves doesn't cancel them.
+ * session is current. Refreshes, sign-in, logout and the end of an expired session run in [scope], so a
+ * caller that leaves doesn't cancel them halfway.
  *
  * The session, the state and the storage only change while [lock] is held, and network calls run
  * outside it. So a save can't land after the clear of a logout.
@@ -58,7 +57,7 @@ internal class DefaultSessionManager(
     override suspend fun restore() = restoration.join()
 
     override suspend fun start(session: NewSession): EmptyResult<SessionStorageError> =
-        withContext(NonCancellable) {
+        outlivingCaller {
             lock.withLock {
                 val saved = storage.save(StoredSession(session.refreshToken, session.email))
                 if (saved is Result.Error) {
@@ -73,7 +72,7 @@ internal class DefaultSessionManager(
         }
 
     override suspend fun logout() =
-        withContext(NonCancellable) {
+        outlivingCaller {
             lock.withLock {
                 active?.let { session ->
                     end(SignOutReason.LoggedOut)
@@ -103,7 +102,7 @@ internal class DefaultSessionManager(
     override suspend fun onRetryRejected(
         sessionId: Long?,
         rejectedToken: String?,
-    ) = withContext(NonCancellable) {
+    ) = outlivingCaller {
         lock.withLock {
             val session = active?.takeIf { it.id == sessionId } ?: return@withLock
             // A 401 about a token that is being or was replaced says nothing about the renewed session.
@@ -197,6 +196,9 @@ internal class DefaultSessionManager(
         storage.clear()
         _state.value = SessionState.SignedOut(reason)
     }
+
+    private suspend fun <T> outlivingCaller(block: suspend CoroutineScope.() -> T): T =
+        scope.async(block = block).await()
 
     private fun sendLogout(refreshToken: String) {
         scope.launch { api.logout(refreshToken) }
