@@ -28,6 +28,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: '/review ${{ github.event.pull_request.number }} --comment'
+          # The PRISM hooks need a full local checkout and only gate code changes, which a review doesn't make.
           claude_args: >-
+            --settings '{"disableAllHooks": true}'
             --allowedTools
             "Read,Write,Grep,Glob,Agent,Task,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh api repos/*/pulls/*/reviews:*),Bash(git rev-parse:*),Bash(git fetch:*),Bash(git worktree:*),Bash(git diff:*),Bash(git show:*),Bash(git log:*),Bash(git ls-files:*),Bash(git blame:*),Bash(mktemp:*),Bash(rm -rf /tmp/*)"
