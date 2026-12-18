@@ -20,19 +20,14 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Run review skill
+      - name: Run Claude Code Review
         id: claude-review
         uses: anthropics/claude-code-action@v1
         env:
           GH_TOKEN: ${{ github.token }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # The workflow token posts the review, so it must be able to write pull requests.
-          github_token: ${{ github.token }}
-          # The skill sets disable-model-invocation and its name clashes with the built-in /review, so it is run from its file.
-          prompt: |
-            Follow the skill in .claude/skills/review/SKILL.md exactly, with these arguments:
-            ${{ github.event.pull_request.number }} --comment
+          prompt: '/review ${{ github.event.pull_request.number }} --comment'
           claude_args: >-
             --allowedTools
             "Read,Write,Grep,Glob,Agent,Task,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh api repos/*/pulls/*/reviews:*),Bash(git rev-parse:*),Bash(git fetch:*),Bash(git worktree:*),Bash(git diff:*),Bash(git show:*),Bash(git log:*),Bash(git ls-files:*),Bash(git blame:*),Bash(mktemp:*),Bash(rm -rf /tmp/*)"
