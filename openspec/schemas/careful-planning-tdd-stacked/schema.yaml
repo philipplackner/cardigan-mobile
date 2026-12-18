@@ -338,6 +338,14 @@ artifacts:
       branch that is checked out as the first option. Never assume `main` or
       `master`. Write its exact name on the `Base branch` line.
 
+      **Branch names.** Every slice, a single one too, gets a `Branch` line:
+      `<change-id>/<topic>`, for example `mob-auth-connect/encrypted-storage`.
+      The topic says in two to four lowercase words, joined by hyphens, what
+      the slice does, so a person can tell the branches apart. It never holds
+      the slice number: the workflow finds a slice by its `## S<n>` heading
+      and this line. Every branch of the change is different, and none is
+      `<change-id>` alone, because git can't keep a branch `x` next to `x/y`.
+
       **One slice, one goal.** A slice serves one goal and is reviewed by a
       person. Several behaviors in one slice are fine when the goal needs
       them all. Avoid tiny slices as much as huge ones. Default to one slice;
@@ -625,12 +633,15 @@ apply:
 
     ## One branch per slice
 
-    With a single slice, all work happens on the current branch and only
-    "Open the pull requests" below applies.
+    Every slice's branch is the one its `Branch` line in slices.md names,
+    `<change-id>/<topic>`. Within this workflow a slice is still S<n>, from its
+    heading in slices.md; the branch name doesn't say it.
 
-    With several slices, the openspec-apply-tdd skill creates one branch per
-    slice, `<change-id>-s1`, `<change-id>-s2`, ..., each starting at the tip
-    of the one below, and runs its whole loop once per slice:
+    With a single slice, the openspec-apply-tdd skill creates its branch and
+    does all work there; of the rest, only "Open the pull requests" applies.
+
+    With several slices, the skill creates each slice's branch at the tip of
+    the one below and runs its whole loop once per slice:
 
     - Everything committed while a slice's branch is checked out belongs to
       that slice. Nothing of a higher slice exists yet, so the full check
@@ -711,14 +722,15 @@ apply:
 
     From here the script may rewrite the slice branches. This is the one
     exception to the project's rule against rewriting commits. It covers only
-    the branches `<change-id>-s<n>`, and only through the script.
+    the slice branches that slices.md names, and only through the script.
 
     - **A bug or review feedback**, whoever finds it and whichever branch is
       checked out: the fix goes into the slice whose change made the code
       wrong.
       1. Find the slice: `git blame <top branch> -L <from>,<to> -- <file>`,
-         then the lowest branch that
-         `git branch --list '<change-id>-s*' --contains <sha>` prints. If
+         then of the branches that
+         `git branch --list '<change-id>/*' --contains <sha>` prints, the one
+         of the lowest slice in slices.md. If
          behavior is missing rather than wrong, take the slice that delivers
          it in slices.md. If the commit is already on the base branch and
          isn't part of this change, the fix doesn't belong to this stack:

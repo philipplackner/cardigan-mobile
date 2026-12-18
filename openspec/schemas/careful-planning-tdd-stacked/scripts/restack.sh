@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Keeps the slice branches of a change (<change>-s1, <change>-s2, ...) stacked:
-# each branch starts at the tip of the one below it, the lowest open one on the
-# base.
+# Keeps the slice branches of a change stacked: each branch starts at the tip
+# of the one below it, the lowest open one on the base. The slices and their
+# branches come from openspec/changes/<change>/slices.md: a "## S<n>" heading
+# per slice, with a line "- **Branch**: `<change>/<topic>`" below it.
 #
 # A run does three things:
 #   1. Moves fixes down. A commit that carries the trailer "Slice: S<n>" of a
@@ -26,7 +27,7 @@ Usage: restack.sh --change <id> [options]
        restack.sh --change <id> --continue [--check "<cmd>"]
        restack.sh --change <id> --abort
 
-  --change <id>     Change id; slice S2 is the branch <id>-s2
+  --change <id>     Change id; slices.md of the change names each slice's branch
   --base <ref>      Put the lowest open slice on this ref. Without it, that
                     slice stays where it is.
   --merged S1[,S2]  Slices already merged into the base. Needs --base.
@@ -66,7 +67,6 @@ run_dir="$(cd "$(git rev-parse --git-common-dir)" && pwd)/tdd-state/$change/rest
 
 g() { git -c core.editor=true -c rebase.updateRefs=false -c rebase.autoSquash=false -c rebase.autoStash=false "$@"; }
 tip() { git rev-parse --verify --quiet "refs/heads/$1^{commit}"; }
-number() { printf '%s' "${1##*-s}"; }
 rebasing() { [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; }
 clean() { git diff --quiet && git diff --cached --quiet; }
 is_merged() { case ",$merged," in *",S$1,"*) return 0 ;; *) return 1 ;; esac; }
@@ -86,10 +86,46 @@ trap switch_back EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# "<n> <branch>" per slice, from slices.md, lowest first. Filled before a new run.
+slice_map=""
+number() { printf '%s' "$slice_map" | awk -v b="$1" '$2 == b { print $1 }'; }
+branch_of() { printf '%s' "$slice_map" | awk -v n="$1" '$1 == n { print $2 }'; }
+# The slice branches that exist, lowest slice first.
 all_branches() {
-  git for-each-ref --format='%(refname:short)' "refs/heads/$change-s*" \
-    | awk -v p="$change-s" 'index($0, p) == 1 { n = substr($0, length(p) + 1); if (n ~ /^[0-9]+$/) print n }' \
-    | sort -n | sed "s|^|$change-s|"
+  local n b
+  printf '%s\n' "$slice_map" | while read -r n b; do
+    [ -z "$(tip "$b")" ] || echo "$b"
+  done
+}
+
+read_slices() {
+  local file="openspec/changes/$change/slices.md" n b topic seen=""
+  [ -f "$file" ] || die "$file not found; check out a branch of the change"
+  slice_map="$(awk '
+    /^## S[0-9]+([^0-9]|$)/ {
+      if (n != "") print n, "-"
+      n = $2; sub(/^S/, "", n); sub(/[^0-9].*$/, "", n); next
+    }
+    /^## / { if (n != "") print n, "-"; n = ""; next }
+    n != "" && /^- \*\*Branch\*\*:/ {
+      v = $0; sub(/^- \*\*Branch\*\*:[[:space:]]*/, "", v); gsub(/`/, "", v); sub(/[[:space:]]+$/, "", v)
+      print n, (v == "" ? "-" : v); n = ""
+    }
+    END { if (n != "") print n, "-" }
+  ' "$file" | sort -n)"
+  [ -n "$slice_map" ] || die "$file defines no slices (## S<n> headings)"
+  while read -r n b; do
+    [ "$b" != "-" ] || die "S$n in $file has no '- **Branch**: \`$change/<topic>\`' line"
+    topic="${b#"$change"/}"
+    [ "$topic" != "$b" ] && [[ "$topic" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] \
+      || die "branch '$b' of S$n in $file is not $change/<topic> (lowercase words joined by hyphens)"
+    case " $seen " in *" $n "*) die "S$n appears twice in $file" ;; *" $b "*) die "two slices use the branch $b in $file" ;; esac
+    seen="$seen $n $b"
+  done <<EOF2
+$slice_map
+EOF2
+  [ -z "$(tip "$change")" ] \
+    || die "a branch named '$change' exists; git can't keep it next to $change/<topic>. Rename it first: git branch -m $change <other name>"
 }
 
 stop_at_conflict() {
@@ -201,8 +237,9 @@ if [ -n "$base" ]; then
   git rev-parse --verify --quiet "$base^{commit}" >/dev/null || die "base '$base' not found"
 fi
 
+read_slices
 branches="$(all_branches)"
-[ -n "$branches" ] || die "no slice branches $change-s<n> found"
+[ -n "$branches" ] || die "none of the branches slices.md names for $change exists"
 open=""
 for b in $branches; do is_merged "$(number "$b")" || open="$open$b
 "; done
@@ -261,7 +298,8 @@ for b in $open; do
     [[ "$s" =~ ^S[0-9]+$ ]] || continue
     [ "${s#S}" -lt "$(number "$b")" ] || continue
     case " $keep " in *" $c "*) continue ;; esac
-    target="$change-s${s#S}"
+    target="$(branch_of "${s#S}")"
+    [ -n "$target" ] || die "commit $c names $s, which slices.md doesn't define; undo with --abort"
     if is_merged "${s#S}"; then target="$lowest"; fi
     [ "$target" != "$b" ] || continue
     [ -n "$(tip "$target")" ] || die "commit $c names $s, but there is no branch $target; undo with --abort"

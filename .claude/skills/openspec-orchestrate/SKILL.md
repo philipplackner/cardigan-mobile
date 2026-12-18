@@ -384,8 +384,9 @@ applies. Otherwise the change gets one branch named `<change-id>`.
 Coordinated changes: several sub-agents work in the worktree one after
 another, so you create the branch yourself before the first one starts:
 `git -C "$wt" switch -c <change-id>`, or `git -C "$wt" switch <change-id>`
-if it already exists. Not for stacked changes: their apply procedure creates
-one branch per slice, so leave a new worktree detached.
+if it already exists. Not for changes with a `slices.md`: their apply
+procedure creates the branches slices.md names, so leave a new worktree
+detached.
 
 ## Step 10: Start the sub-agents
 
@@ -774,9 +775,9 @@ continuation prompt from H1.
 # Part 5: Stacked changes
 
 A change is stacked when its folder has a `slices.md` that defines more than
-one slice. Its apply procedure builds one branch per slice, `<change-id>-s1`,
-`<change-id>-s2`, ..., each on top of the one below, and each becomes a pull
-request of its own. The graph doesn't change: the unit is still the change,
+one slice. Its apply procedure builds one branch per slice, named in
+slices.md as `<change-id>/<topic>`, each on top of the one below, and each
+becomes a pull request of its own. The graph doesn't change: the unit is still the change,
 and a change that waits for a stacked one waits until **every** slice is
 merged.
 
@@ -784,7 +785,8 @@ merged.
 
 - **Status**: count the unchecked tasks on the highest existing slice branch,
   not in the worktree's files, because a lower slice can be checked out there:
-  `git show <change-id>-s<n>:openspec/changes/<change-id>/tasks.md`. Missing
+  `git show <branch>:openspec/changes/<change-id>/tasks.md`, with the branch
+  slices.md names for that slice. Missing
   branches of higher slices mean `in progress`.
 - **A slice is merged** when no group with its tag has an unchecked task in
   tasks.md on the integration branch. Show it in the Status column, for

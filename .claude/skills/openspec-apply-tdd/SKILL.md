@@ -88,8 +88,11 @@ Tell the user in one line which branch the commits go to.
 
 Some schemas plan a change as a stack of pull requests. Then the change
 folder has a `slices.md`, and every `##` group heading in `tasks.md` ends with
-its slice (`[S1]`). If slices.md defines only one slice, or there is no
-slices.md, ignore everything this skill says about slices.
+its slice (`[S1]`), and every slice has a `Branch` line with its branch,
+`<change-id>/<topic>`. Without a slices.md, ignore everything this skill says
+about slices. If slices.md defines only one slice, only do this before 2:
+create its branch from HEAD, `git -C "$ws" switch -c <branch>`, or switch to
+it if it exists; ignore the rest about slices.
 
 With several slices, the whole loop (2 to 5) runs once per slice, lowest
 first, each on its own branch. Check this first, and stop and tell the user
@@ -113,7 +116,9 @@ Then for each slice S<n>:
 
 1. Create its branch from the current HEAD, which is the base for the lowest
    slice and the finished slice below for every other one:
-   `git -C "$ws" switch -c <change-id>-s<n>`.
+   `git -C "$ws" switch -c <branch>`, with the branch the slice's `Branch`
+   line in slices.md names. If a branch named exactly `<change-id>` exists,
+   stop and tell the user: git can't create `<change-id>/<topic>` next to it.
 2. Give it its own state folder. While this slice runs, `$state` means that
    folder everywhere in this skill, also in prompts. `start` stays in the
    change's own state folder.
@@ -328,8 +333,8 @@ skill, go on with them now. Otherwise end with one line on what is left.
 
 A later session finds the change part-way. Read `$state`:
 
-- With slices: the highest existing branch `<change-id>-s<n>` is the slice in
-  progress. Check it out if the working tree is clean and no rebase or
+- With slices: the highest slice whose branch (its `Branch` line in
+  slices.md) exists is the slice in progress. Check it out if the working tree is clean and no rebase or
   restack is running, use its state folder for the points below, and then go
   on with the slices that have no branch yet. If
   `tdd-state/<change-id>/restack` exists, a restack was interrupted: follow

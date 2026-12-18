@@ -9,6 +9,7 @@
 
 ## S1 — <title, as it will appear in the pull request>
 
+- **Branch**: `<change-id>/<topic>`
 - **Purpose**: <one sentence: what this pull request does>
 - **Why separate**: <high risk | separate goal, too large to combine | foundation others build on>
 - **Task groups**: <topics of the tasks.md groups this slice owns, e.g. "Setup", "Preferences storage">
@@ -24,6 +25,7 @@
 
 ## S2 — <title>
 
+- **Branch**: `<change-id>/<topic>`
 - **Purpose**:
 - **Why separate**:
 - **Builds on**: S1 — <what it uses from S1>
