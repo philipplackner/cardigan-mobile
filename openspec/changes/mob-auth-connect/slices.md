@@ -7,6 +7,7 @@ PR-prep isn't on origin yet. It has to be pushed, with all its commits, before t
 
 ## S1 — feat(auth): store the session encrypted on the device
 
+- **Branch**: `mob-auth-connect/encrypted-storage`
 - **Purpose**: Adds the encrypted, device-only storage for the refresh token and the email, with KSafe behind our own interface.
 - **Why separate**: high risk, and a foundation the session manager builds on
 - **Task groups**: "Storage setup", "Session storage"
@@ -25,6 +26,7 @@ PR-prep isn't on origin yet. It has to be pushed, with all its commits, before t
 
 ## S2 — feat(auth): add the session manager and the signed-in http client
 
+- **Branch**: `mob-auth-connect/session-manager`
 - **Purpose**: Adds the one owner of the session and the HTTP client that attaches the access token and shares one refresh after a 401.
 - **Why separate**: high risk with a lot of concurrency, and every later connect change builds on it
 - **Builds on**: S1 — `SessionStorage`, `StoredSession` and their Koin binding
@@ -48,6 +50,7 @@ PR-prep isn't on origin yet. It has to be pushed, with all its commits, before t
 
 ## S3 — feat(auth): connect login and register to the backend
 
+- **Branch**: `mob-auth-connect/backend-login`
 - **Purpose**: Replaces the temporary debug login with real login, register, restore and logout in every build.
 - **Why separate**: high risk, and the only part users can see
 - **Builds on**: S2 — `SessionStarter`, `PublicHttpClient` and the session manager
