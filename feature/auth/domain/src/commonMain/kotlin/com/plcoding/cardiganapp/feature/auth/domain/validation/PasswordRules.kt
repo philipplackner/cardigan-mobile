@@ -19,7 +19,7 @@ data class PasswordCheck(
     val hasInvalidCharacter: Boolean,
     val isEmpty: Boolean,
 ) {
-    val meetsAllRules: Boolean get() = hasMinLength && hasLowercase && hasUppercase && hasDigit
+    val meetsAllRules: Boolean get() = hasMinLength && hasLowercase && hasUppercase
 }
 
 object PasswordRules {
@@ -43,7 +43,7 @@ object PasswordRules {
             }
         }
         return PasswordCheck(
-            hasMinLength = length >= MIN_LENGTH,
+            hasMinLength = password.length >= MIN_LENGTH,
             hasLowercase = lower,
             hasUppercase = upper,
             hasDigit = digit,

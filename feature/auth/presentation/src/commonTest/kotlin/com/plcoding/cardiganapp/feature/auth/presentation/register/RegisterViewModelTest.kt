@@ -165,7 +165,7 @@ class RegisterViewModelTest {
     @Test
     fun unmetRuleOnSubmitHasErrorStateAndNoMessage() {
         val viewModel = viewModel()
-        viewModel.fill(password = "Correct horse!")
+        viewModel.fill(password = "correct horse 7")
         viewModel.onAction(RegisterAction.Submit)
         assertThat(viewModel.s.passwordError).isNull()
         assertThat(viewModel.s.passwordIsError).isTrue()

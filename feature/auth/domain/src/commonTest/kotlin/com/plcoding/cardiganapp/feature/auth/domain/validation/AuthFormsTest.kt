@@ -41,7 +41,7 @@ class AuthFormsTest {
             listOf(
                 goodPassword to null,
                 "" to PasswordProblem.Required,
-                "Correct horse!" to PasswordProblem.RulesUnmet,
+                "correct horse 7" to PasswordProblem.RulesUnmet,
             )
         for ((email, emailProblem) in emails) {
             for ((password, passwordProblem) in passwords) {

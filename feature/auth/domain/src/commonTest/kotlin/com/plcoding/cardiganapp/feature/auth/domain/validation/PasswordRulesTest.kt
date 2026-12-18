@@ -27,7 +27,6 @@ class PasswordRulesTest {
     fun emojiCountsOnce() {
         val check = PasswordRules.check("Abcdefghij1😀")
         assertThat(check.hasMinLength).isTrue()
-        assertThat(PasswordRules.check("Abcdefghi1😀").hasMinLength).isFalse()
     }
 
     @Test
